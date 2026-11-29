@@ -10,6 +10,7 @@ times (round completions, `#carry-overs` anchors, code comments, tools).
 ## Active (not yet built, or the live plan)
 
 - [round80-plan.md](round80-plan.md): Round 80, accounts phase 2.
+- [nether-concept.md](nether-concept.md): the first version of the Nether (the user's rulings of 2026-11-29, proposals and open points); the source for Rounds 90–92.
 - [accounts-concept.md](accounts-concept.md): the long-term accounts model and the order of the later phases.
 - [work-package-scopes.md](work-package-scopes.md): scope detail of the work packages BACKLOG still lists.
 
