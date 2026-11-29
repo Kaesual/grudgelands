@@ -57,14 +57,14 @@ layer 0
 
 layer 1
 |DCDDCDDCDCCCCCCCCCCCC|
-|D...D...CDDDDDDDDDD.C|
-|D...D...CDDCCCCCCCC.C|
+|D...D...CDDDDDDDDDDDC|
+|D...D...CDDCCCCCCCCDC|
 |C...D...CBDDDDDDDDDBC|
-|....D...C.......DDD.C|
-|....D...C.......DDD.C|
-|....D...........DDD.C|
-|....D...........DDD.C|
-|C...D...........DDD.C|
+|....D...C.......DDDDC|
+|....D...C.......DDDDC|
+|....D...........DDDDC|
+|....D...........DDDDC|
+|C...D...........DDDDC|
 |D...D....B......DDDBC|
 |D...D...C.......BCC.C|
 |D.......C.......LMM.C|
@@ -90,8 +90,8 @@ layer 1
 
 layer 2
 |DCDDCDDCDDDDDDCDDDDDC|
-|D...D...DDDDDDDDDDD.D|
-|D...D...DDDDDDDDDDD.D|
+|D...D...DDDDDDDDDDDDD|
+|D...D...DDDDDDDDDDDDD|
 |C...D...CBDDDDDDDDDBC|
 |....D...D.......DDD.D|
 |....D...D.......DDD.D|
@@ -123,8 +123,8 @@ layer 2
 
 layer 3
 |DCDDCDDCDDDDIIBIIDDDC|
-|D...D...DDDDDDDDDDD.D|
-|D...D...DDDDDDDDDDD.D|
+|D...D...DDDDDDDDDDDDD|
+|D...D...DDDDDDDDDDDDD|
 |C...D...CBDDDDDDDDDBC|
 |....D...D.......DDD.D|
 |....D...D.......DDD.D|
@@ -156,8 +156,8 @@ layer 3
 
 layer 4
 |DCDDCDDCDDDDIIBIIDDDC|
-|D...D...DDDDDDDDCCC.D|
-|D...D...DDDDDDDDCCC.D|
+|D...D...DDDDDDDDCCCCD|
+|D...D...DDDDDDDDCCCCD|
 |C...D...CBDDDDDDBCCBC|
 |....D...D.......BCC.D|
 |....D...D.......LMM.D|

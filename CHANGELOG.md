@@ -13,6 +13,27 @@ The development record behind each round (lanes, reviews, tests) is in its
 round plan, section "Completion", linked from the
 [project status](docs/STATUS.md).
 
+## 0.89.1 — no more pockets beside the arena halls' stairs (2026-11-29)
+
+**Migration** needed: the server's host runs the migration tool once on the
+stopped world, as for 0.89.0. No map reset, no new world.
+
+- **Arena halls:** in each of Breach Road's halls the lower stair left a gap
+  one block wide toward the wall, and the pillars split it into two pockets a
+  player could drop into and only leave with Return Home. Beside the landing
+  the gap is now filled up to the landing, so the landing reaches the wall;
+  beside the steps it has a floor one block high, level with the lowest full
+  step, from which one jump brings you back onto the stair.
+- **For the server's host:** stop the server, back the world up, run
+  `python3 tools/migrate.py --world <world directory>` from the new version's
+  checkout and start it. The game then rebuilds the two halls once more, as
+  after 0.89.0 (a few seconds per hall). A world still on 0.88.0 or older
+  takes 0.89.0 and 0.89.1 in the same update and rebuilds the halls once.
+  A character who logged out in a pocket beside the steps stands on the new
+  floor and jumps out; one beside the landing joins inside a block, where it
+  suffocates: it gets out with Return Home, or dies and respawns if that is on
+  its cooldown.
+
 ## 0.89.0 — effect timers on the icons, the shield bubble, home names, the arena's balconies (2026-11-28)
 
 **Migration** needed: the server's host runs the migration tool once on the

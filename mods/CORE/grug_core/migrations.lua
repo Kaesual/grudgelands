@@ -289,6 +289,17 @@ local function world_0_89_0()
 	grug_mapgen.hall_rewrite.request()
 end
 
+--
+-- 0.89.1, the world part (Round 89.1; tools/migration/steps/v0_89_1.py, the
+-- world marker only). The halls' templates close the two pockets beside each
+-- lower stair, inside the same boxes, so the same job runs again: a world
+-- that took 0.89.0 gets the closed pockets, and a world coming from before
+-- 0.89.0 records the one key twice and rewrites once, with these templates.
+
+local function world_0_89_1()
+	grug_mapgen.hall_rewrite.request()
+end
+
 grug_core.migrations = {
 	-- The declaration's `migrate` list, ascending: the guard refuses a world
 	-- whose record lies before one of them. tools/check_upgrade.py proves this
@@ -302,6 +313,7 @@ grug_core.migrations = {
 		"0.67.0", -- metal rods refunded as bars in every store; offline only
 		"0.69.0", -- the camps under construction rewritten; a world part
 		"0.89.0", -- the arena Breach Road's two halls rewritten; a world part
+		"0.89.1", -- the two halls rewritten again, their stair pockets closed; a world part
 	},
 	-- Online work, only for a step that leaves some:
 	--   handlers["x.y.z"] = {
@@ -315,5 +327,6 @@ grug_core.migrations = {
 		["0.53.0"] = {character = character_0_53_0},
 		["0.69.0"] = {world = world_0_69_0},
 		["0.89.0"] = {world = world_0_89_0},
+		["0.89.1"] = {world = world_0_89_1},
 	},
 }

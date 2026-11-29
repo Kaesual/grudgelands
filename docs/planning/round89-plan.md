@@ -334,6 +334,43 @@ ones fixed before the squash: the tools index line of the balcony draft and two 
 that called the bubble's mesh a sphere). Its note: the cover stops at 71 of 72 steps, so
 "fully covered" leaves a 5° wedge clear, invisible at 40 px.
 
+## Follow-up 0.89.1 (2026-11-29)
+
+**The user's report** (2026-11-29): each hall's lower stair left a one-wide gap toward the
+outer wall, and the pillars split it into two pockets a player falls into and leaves only with
+/home, one at the first landing and one at the stair's base. **The user's fix:** fill the
+pocket at the base toward the wall; beside the steps a horizontal plate one block thick, level
+with the lowest step, so one walks out again.
+
+**What shipped** (the coordinator, branch `round89.1`): 13 cells per hall, the Accord at
+template x 19 and the Throng mirrored at x 1. Beside the landing (Accord z 1–2, Throng z 28–29)
+layers 1–4 are filled, the top flush with the landing and of its material; beside the steps
+(Accord z 4–8, Throng z 22–26) a plate at layer 1, top 2.0, level with the lowest full step,
+one jump below the step at Accord z 8 / Throng z 22. The boxes are unchanged, so the release is
+**migrate**: step 0.89.1 leaves a world marker and its handler records the same `hall_rewrite`
+job as 0.89.0; a world taking both in one update records the key twice and rewrites once.
+
+**Checks:** a reachability model (walk, jump, drop) finds exactly these 7 trap positions per
+hall in 0.89.0, none in 0.88.0 and none after the fix, and nothing else unreachable;
+`r89_halls/check_escape.py` finds no held position a player could have stood in without
+suffocating; fixtures r89_halls, r89_rewrite, r85_build, r85_world, r85_territory, r41_up,
+r43_gs, r69_camp, r37_dc, r29_mgeo, r50_pgame pass (the targeted selection for a follow-up:
+the arena, its templates and the migration list); `building_templates/check.py` (286
+templates, 0 errors), `check_upgrade.py` (0.89.1) and `check_fresh_server.py` pass; the
+tool's tests in the `debian:trixie` container pass (a record-less world lists 0.89.1 as due).
+The end-to-end test `r89_rewrite/run.sh` with `OLD=52a8896b NEW_VERSION=0.89.1` (now its
+defaults): 38 of 40 checks passed, every box cell of the migrated world equal to a new world's
+in both halls, 13 changed cells per hall, the crash and resume, the repeat and the map reset as
+in Round 89; the two failures were the check that the changed cells meet both sides of the
+mapchunk border y = 128, a property of the templates (the 13 cells lie on one side), which is a
+note since then for any step but 0.89.0 (the changed test was not rerun). **Review**
+(independent, Opus): templates and migration correct; a Medium (no §5.8 row for 0.89.1 in the
+upgrade contract) and Lows (the e2e default, the 0.89.1 handler fixture, two CHANGELOG
+sentences, a comment) fixed by the coordinator, text and test only.
+
+**For the host:** run `python3 tools/migrate.py --world <dir>` once on the stopped world, as
+for 0.89.0. The path from 0.88.0 straight to 0.89.1 (both steps due) is read in code only.
+
 ## Carry-overs
 
 - **The raycast wrapper's owner:** a `grug_core` registry beside `aim_raycast`, installed

@@ -78,14 +78,14 @@ layer 1
 |E.LLM.......E.......C|
 |E.AAD.......E...C...C|
 |CCCDD......C....C...C|
-|E.CDD...........C...C|
-|E.CDD...........C....|
-|E.CDD...........C....|
-|E.CDD.......E...C....|
-|E.CDD.......E...C....|
+|EDCDD...........C...C|
+|EDCDD...........C....|
+|EDCDD...........C....|
+|EDCDD.......E...C....|
+|EDCDD.......E...C....|
 |CCCDDDDDCDDCC...C...C|
-|E.CCCCCCCCDDE...C...C|
-|E.CDDDDDCDDDE...C...C|
+|EDCCCCCCCCDDE...C...C|
+|EDCDDDDDCDDDE...C...C|
 |CEEEEECEEEEEDCDDCDDCD|
 
 layer 2
@@ -117,8 +117,8 @@ layer 2
 |D.CDD.......D...C....|
 |D.CDD.......D...C....|
 |CCCDDDDDCDDCC...C...C|
-|D.CDDDDDCDDDD...C...C|
-|D.CDDDDDCDDDD...C...C|
+|DDCDDDDDCDDDD...C...C|
+|DDCDDDDDCDDDD...C...C|
 |CDDDDDCDDDDDDCDDCDDCD|
 
 layer 3
@@ -150,8 +150,8 @@ layer 3
 |A.CDD.......A...C....|
 |A.CDD.......A...C....|
 |ACCDDDDDCDDCA...C...C|
-|A.CDDDDDCDDDA...C...C|
-|A.CDDDDDCDDDA...C...C|
+|ADCDDDDDCDDDA...C...C|
+|ADCDDDDDCDDDA...C...C|
 |AAAAIICIIAAADCDDCDDCD|
 
 layer 4
@@ -183,8 +183,8 @@ layer 4
 |D.LLM.......D...C....|
 |D.AAD.......D...C....|
 |CCAADDDDCDDCC...C...C|
-|D.AAADDDCDDDD...C...C|
-|D.AAADDDCDDDD...C...C|
+|DAAAADDDCDDDD...C...C|
+|DAAAADDDCDDDD...C...C|
 |CDDDIICIIDDDDCDDCDDCD|
 
 layer 5

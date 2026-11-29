@@ -488,15 +488,19 @@ do
 	_G.grug_mapgen = {camp_rewrite = {request = function() end},
 		hall_rewrite = {request = function() requests = requests + 1 end}}
 	dofile(repo .. "/mods/CORE/grug_core/migrations.lua")
-	local listed = false
-	for _, version in ipairs(grug_core.migrations.versions) do
-		listed = listed or version == "0.89.0"
+	-- 0.89.0 and, since Round 89.1, 0.89.1: the same job.
+	for _, step in ipairs({"0.89.0", "0.89.1"}) do
+		local listed = false
+		for _, version in ipairs(grug_core.migrations.versions) do
+			listed = listed or version == step
+		end
+		check(listed, "H the step " .. step .. " is registered")
+		local handlers = grug_core.migrations.handlers[step]
+		check(handlers.world and not handlers.character, "H " .. step .. ": a world part only")
+		requests = 0
+		handlers.world("1")
+		handlers.world("1")
+		check(requests == 2, "H " .. step .. " records the job, safe to run again")
 	end
-	check(listed, "H the step is registered")
-	local handlers = grug_core.migrations.handlers["0.89.0"]
-	check(handlers.world and not handlers.character, "H a world part only")
-	handlers.world("1")
-	handlers.world("1")
-	check(requests == 2, "H it records the job, safe to run again")
 end
 print(("portable_test: PASS (%d checks)"):format(checks))

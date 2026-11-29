@@ -78,9 +78,9 @@ grug_mapgen.camp_rewrite = dofile(modpath .. "/camp_rewrite.lua")(core,
 	grug_core.severe)
 grug_mapgen.wp40.camp_sites = nil
 
--- The one-off rewrite of the arena Breach Road's two halls (Round 89):
--- resumes a pending rewrite at this start, and the migration 0.89.0
--- requests it.
+-- The rewrite of the arena Breach Road's two halls (Round 89):
+-- resumes a pending rewrite at this start, and the migrations 0.89.0 and
+-- 0.89.1 request it.
 grug_mapgen.hall_rewrite = dofile(modpath .. "/hall_rewrite.lua")(core,
 	core.get_mod_storage(), dofile(modpath .. "/wp40/r89_hall_sites.lua")(modpath .. "/wp40",
 		core, grug_mapgen.wp40.placement_layout_text,

@@ -8,7 +8,8 @@ at the top of the table, drops the oldest row and replaces the lines that change
 ## Now
 
 - **Game:** 0.89.0 (Round 89), **migrate** from 0.88.0, squash commit `1738af89`, tag
-  `round-89`, pushed on 2026-11-28 and synced to the user's game.
+  `round-89`, pushed on 2026-11-28. Round 89.1 (0.89.1, **migrate**: the arena halls' stair
+  pockets closed) is on the local branch `round89.1`, synced to the user's game for the test.
 - **Production:** 0.87.0 on the map of 0.86.0 (the user, 2026-11-28).
 - **Last change besides rounds:** the read-only code audit of 2026-11
   ([audit](audit-2026-11/README.md)), whose findings Rounds 81 and 82 fixed or left as
@@ -28,14 +29,15 @@ at the top of the table, drops the oldest row and replaces the lines that change
 
 - The end-to-end account test on the rehearsal realm once the platform side is ready
   (Round 79; [contract §9](technical/web-accounts.md#9-testing)).
-- Moving production to 0.89.0 means running the migration tool once on the stopped world
-  before the start ([CHANGELOG](../CHANGELOG.md), 0.89.0).
+- Moving production (or the user's local world) to 0.89.0 or 0.89.1 means running the
+  migration tool once on the stopped world before the start ([CHANGELOG](../CHANGELOG.md),
+  0.89.0 and 0.89.1).
 
 ## Last five rounds
 
 | Round | Version | Upgrade | Pushed | Completion |
 |---|---|---|---|---|
-| 89 | 0.89.0 | migrate | yes | [Round 89](planning/round89-plan.md#completion-2026-11-28) |
+| 89 | 0.89.0–0.89.1 | migrate | 0.89.0 yes | [Round 89](planning/round89-plan.md#completion-2026-11-28), [89.1](planning/round89-plan.md#follow-up-0891-2026-11-29) |
 | 88 | 0.88.0 | compatible | yes | [Round 88](planning/round88-plan.md#completion-2026-11-27) |
 | 87 | 0.87.0 | compatible | yes | [Round 87](planning/round87-plan.md#completion-2026-11-22) |
 | 86 | 0.86.0–0.86.1 | map reset | yes | [Round 86](planning/round86-plan.md#completion-2026-11-22), [86.1](planning/round86-plan.md#follow-up-0861-2026-11-22) |

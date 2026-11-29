@@ -1,5 +1,6 @@
--- The one-off box rewrite of the two halls of the arena Breach Road (Round 89,
--- the migration 0.89.0; the deliberate exception of
+-- The box rewrite of the two halls of the arena Breach Road (Round 89, the
+-- migration 0.89.0, run again by 0.89.1 for the closed stair pockets; the
+-- deliberate exception of
 -- docs/technical/upgrade-contract.md §5.9, the pattern of Round 69's
 -- camp_rewrite.lua): every cell of each hall template's box becomes what a
 -- fresh world's mapgen writes there, without a map reset. No player can have

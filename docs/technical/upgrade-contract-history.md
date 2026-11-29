@@ -1,7 +1,7 @@
 # Upgrade contract: the declared releases
 
 The per-release case history of the [upgrade contract](upgrade-contract.md) §2 (the
-declaration): why each release from 0.41.0 to 0.89.0 declared its map reset, step or
+declaration): why each release from 0.41.0 to 0.89.1 declared its map reset, step or
 neither. Section numbers (§) refer to the upgrade contract. The rules are in the
 contract; this file only records the cases.
 
@@ -200,3 +200,8 @@ contract; this file only records the cases.
   leaves a world marker and the game rewrites the arena's two hall boxes
   online (§5.9); the arena's outer measures do not change. The production
   world moves from 0.87.0 to 0.89.0 with this step alone.
+- 0.89.1 (Round 89.1, the halls' stair pockets closed) declares the ninth
+  step, 0.89.1: the hall templates change again inside the same boxes, so the
+  step leaves the same kind of world marker and its handler records the same
+  rewrite job (§5.8, §5.9). A world that skips 0.89.0 marks both steps and rewrites
+  once, with 0.89.1's templates.

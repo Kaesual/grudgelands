@@ -7,7 +7,8 @@
 # Round 43 IT's (tools/r43_it/Containerfile), built once. The job's fixture
 # is tools/r89_rewrite/portable_test.lua.
 #
-# Usage: [OLD=<commit>] [TEST_TEMPLATES=1] tools/r89_rewrite/run.sh [EVIDENCE_DIR]
+# Usage: [OLD=<commit>] [NEW_VERSION=x.y.z] [TEST_TEMPLATES=1] tools/r89_rewrite/run.sh [EVIDENCE_DIR]
+#   Defaults since Round 89.1: OLD=round-89 (0.89.0), NEW_VERSION=0.89.1.
 #   Start it through the round's process queue (one slot). KEEP=1 keeps the
 #   run directory. Exit 0 only when every check passed.
 set -euo pipefail
