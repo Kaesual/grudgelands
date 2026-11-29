@@ -19,8 +19,8 @@ at the top of the table, drops the oldest row and replaces the lines that change
   [Carry-overs](planning/round89-plan.md#carry-overs). Road selection and home preservation:
   [Round 87](planning/round87-plan.md#carry-overs), [BACKLOG](../BACKLOG.md); the
   platform follow-ups of Rounds 80, 80.1 and 83 remain in their Completions.
-- **Other branches:** `round89.1`, `round89` and `round88` (kept local) with their lane worktrees
-  `r89-*` and `r88-*`; `town-viewer` (kept on purpose: the three.js town viewer);
+- **Other branches:** `round89.1`, `round89` and `round88` (kept local, no worktrees; the lane
+  branches went on 2026-11-29); `town-viewer` (kept on purpose: the three.js town viewer);
   `study-dwarf-architecture` and `study-website-screenshots` (unmerged studies of
   2026-11-11).
 - **GUI acceptance is not tracked** (the user, 2026-11-16): an agent proposes a human test
