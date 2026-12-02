@@ -20,7 +20,8 @@
 --     "enemy" | nil: the ground at pos for a player of that faction, the same
 --     rule the location flag follows (nil: deep ocean, dragon channels, no
 --     faction); the zone banner's status (grug_map location.lua). Inside a
---     hall of the arena Breach Road (Round 85) its faction's peaceful ground.
+--     hall of the arena Breach Road (Round 85) its faction's peaceful ground;
+--     the Nether (Round 90) contested, its arrival hall friendly for both.
 --   grug_pvp.stats(player)   -> copy of {kills, killing_blows, deaths, guards,
 --     captains, generals, kings}
 --   grug_pvp.register_on_change(fn(player, state)): whenever `flagged`,
@@ -263,9 +264,10 @@ end
 
 -- grug_zones' answers for a position: its PvP rule and, on peaceful ground,
 -- the faction owning it; a hall's friendly boxes are its faction's peaceful
--- ground.
+-- ground; the Nether (Round 90) answers first: contested, its arrival hall
+-- peaceful for both factions.
 local function zone_answers(zones, pos)
-	return R.zone_answers(zones, hall_boxes(), pos)
+	return R.zone_answers(zones, hall_boxes(), pos, grug_core.nether)
 end
 
 function grug_pvp.territory_at(pos, faction)

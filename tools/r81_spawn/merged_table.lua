@@ -49,6 +49,10 @@ return function(repo)
 	}
 	_G.mobs = {}
 	_G.grug_mobs = gm
+	-- The real band (Round 90): spawn_abms.lua lifts a group's min_y above
+	-- the Nether, and the roster's permissive grug_core has no table there.
+	local saved_nether = rawget(grug_core, "nether")
+	rawset(grug_core, "nether", dofile(repo .. "/mods/CORE/grug_core/nether.lua"))
 	dofile(repo .. "/mods/ENTITIES/grug_mobs/spawn_abms.lua")
 
 	local lines, kept = {}, {}
@@ -71,6 +75,7 @@ return function(repo)
 		assert(#lines == before)
 	end
 	for _, fn in ipairs(loaded) do fn() end
+	rawset(grug_core, "nether", saved_nether)
 	for name, value in pairs(saved) do rawset(_G, name, value) end
 
 	lines[#lines + 1] = "kept rows " .. #kept

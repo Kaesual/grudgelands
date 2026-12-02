@@ -17,7 +17,8 @@
 --   R  runtime: banner element on join, the join banner, DISPLAY s then
 --      hidden, the debounce through the real globalstep, text_of for the
 --      minimap line, no zone-marker provider (Round 44), HUD traffic
---      only on changes, nothing during character creation; L layout: the
+--      only on changes, nothing during character creation; N the Nether's
+--      names below its border (Round 90), no town or capital there; L layout: the
 --      flight-boundary warning between the zone and level-up banners. The
 --      per-sample cost is measured by the engine probe
 --      (tools/r28_m1/probe.sh), not on this fake world.
@@ -283,6 +284,40 @@ do
 	for _, fn in ipairs(leaves) do fn(p) end
 	players.p1 = nil
 	check(M.text_of("p1") == "", "R leave clears the player")
+end
+
+-- The Nether (Round 90 lane ZONE, the real grug_core/nether.lua): below the
+-- border its places' names, whatever lies above (here the Highcourt city,
+-- whose capital would play its music); back up, the zone's name again.
+do
+	grug_core.nether = dofile(repo .. "/mods/CORE/grug_core/nether.lua")
+	grug_core.nether.set_hall({min = {x = -10, y = -5210, z = -1510}, max = {x = 10, y = -5200, z = -1490}})
+	local p = new_player("p3", {x = 0, y = 10, z = -1500})
+	players.p3 = p
+	for _, fn in ipairs(joins) do fn(p) end
+	local banner
+	for id, def in pairs(p.huds) do
+		if def.type == "text" and def.position and def.position.y == 0 and def.size then
+			banner = id
+		end
+	end
+	step(1.1)
+	check(M.text_of(p) == "Highcourt", "N the city above")
+	p.pos = {x = 0, y = -6000, z = -1500}
+	step(1.1)
+	check(p.huds[banner].text == "The Nether" and M.text_of(p) == "The Nether",
+		"N below the border: The Nether")
+	check(M.capital_of("p3") == nil and not M.in_town("p3"), "N no capital and no town down there")
+	check(M.text_at({x = 0, y = -6000, z = -1500}) == "The Nether", "N text_at agrees")
+	p.pos = {x = 0, y = -5209.5, z = -1500}
+	step(1.1)
+	check(p.huds[banner].text == "Arrival Hall" and M.text_of(p) == "Arrival Hall", "N the hall's name")
+	p.pos = {x = 300, y = -4000, z = -2600}
+	step(1.1)
+	check(M.text_of(p) == "Dawnmere Fields", "N above the border the zone again")
+	for _, fn in ipairs(leaves) do fn(p) end
+	players.p3 = nil
+	grug_core.nether = nil
 end
 
 -- Character creation: the player waits at the engine's spawn spot in

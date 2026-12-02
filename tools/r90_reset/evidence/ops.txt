@@ -1,0 +1,13 @@
+boot 1: runner status 0
+delete: 637 band blocks of 17414, 16777 blocks left
+boot 2: runner status 0
+raise only: grug_reset_nether = 2
+boot 3: runner status 1
+restart without the repair
+boot 4: runner status 1
+delete: 637 band blocks of 19262, 18625 blocks left
+boot 5: runner status 0
+delete: 294 band blocks of 18919, 18625 blocks left
+boot 6: runner status 1
+raise only: grug_reset_nether = 3
+boot 7: runner status 1

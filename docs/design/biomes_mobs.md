@@ -1122,7 +1122,11 @@ relaxed only when no spot is found):
 ## 4. Spawn parameter table
 
 Mechanism: mobs_redo `mobs:spawn` plus the spawn policy
-(`spawn_policy.lua`). Every zone spawns its surface mobs from its spawn
+(`spawn_policy.lua`). No row reaches the Nether (Round 90): the policy refuses
+every row at or below its border chunk's top (y = −4993), the water
+authorities' too, and the merged spawn ABMs' range ends above it; the
+Nether's mobs are placed by its layout (`grug_mobs.add_mob`, which never
+asks the policy). Every zone spawns its surface mobs from its spawn
 recipe's regions (§4.2): on the surface the policy admits only the recipe's
 critters and the Rift Spawn's surface row, and outside every zone no surface
 row.
@@ -1245,6 +1249,10 @@ Depth is a danger axis, not only a material axis (`combat_stats.md` §3,
 `world.md` §4c). Because regular mobs cap at level 60, deeper danger is
 bought with **frequency**: arrivals that keep a miner under pressure. This
 section owns them.
+
+**No pulse in the Nether (Round 90):** a player at or below its border
+chunk's top (y = −4993) rolls nothing; the Nether's mobs are placed by its
+layout. The same holds for every spawn row (§4).
 
 **Mechanism: a player-centric pulse in a throttled
 `register_globalstep`, never an ABM.** `mobs:spawn` registers a static ABM
@@ -1999,3 +2007,159 @@ of both capitals' own lakes lies in the protected city, where the protected
 surface refuses every non-critter (tortoise and frog included) and the drift
 band keeps aggressive mobs 16 nodes off (measured on the production seed,
 `tools/r51_mobs/lakes.sh`).
+
+## Round 90 the Nether's cast
+
+The first three creatures of the Nether (round90-plan.md §2.2, §2.4, §4 MOBS; the
+creature draft's mechanics, Astra's models): the **Suturemaw**, a worm at its vent, the
+**Wickling**, a small runner that sets off gas, and the **Cradleback**, the worms' brood
+mother, the first mini-boss. The names are proposals (plan §3.6); the ids are neutral
+(`grug_mobs:nether_worm`, `nether_imp`, `nether_worm_boss`). All level 65, monsters,
+aggressive, silent (no sound picked). Their numbers are one table per creature in
+`grug_mobs/nether_cast.lua`, a first version the user tunes after playing.
+
+**After the user's first test (2026-11-30; lane FIGHT):** the Suturemaw shoots a homing
+shot without any warning, turns to its target all the time and is always normally
+vulnerable; the creatures act across their cavern's bounds; the Cradleback's clutch
+fills two grooves across their whole width and leaves its poison for some seconds; no
+creature hops or holds a pose. Rulings 4 to 7 and 9 of round90-plan.md "After the first
+test".
+
+**After the user's second test (2026-12-01; lane LURK):** a Suturemaw is an ambush. It
+lies buried, only its broken rim showing, until a player is well inside its range, and
+then every worm of its cavern breaks out together; without a target it goes back under.
+The Cradleback's clutch goes at the player its warning names, on whatever side of her he
+stands. Rulings 16 and 19 of round90-plan.md "After the first test".
+
+**One hit box** (plan §3.4). A window is a state of the whole mob: inside it a hit deals
+raised damage, outside it less. Only the Cradleback has a window, her shoulder (0.4
+outside it); the Suturemaw is always normally vulnerable. A window ends by its own clock;
+a stun never stretches it. A stun during a warning cancels the warning: the creature
+rests, and its next clutch follows a fresh, complete warning (the Cradleback cannot be
+stunned: she refuses stuns as every boss does; the Suturemaw has no warning).
+
+**The rooted bodies** (step 2, the artist's lane SKIN; Lacquer, the user's ruling 11):
+the Suturemaw stands 0.55 nodes and the Cradleback 0.42 nodes in the ground, and every
+clip ends in the stand loop's first pose. Their selection boxes are the bodies above the
+tread over the clips they play (the Suturemaw x −0.65..0.5, z −0.35..1.4, 1.2 high; the
+Cradleback x −1.45..1.6, z −1.6..2.2, 2.2 high, needle and tail aside), so a hit lands
+on what the player sees and none on the air above a sunk body. A scripted
+creature keeps a target anywhere within its reach, so a player shooting from its edge
+does not heal it. A side is a test of where the attacker stands against the mob's
+facing. Every hit, a swing or an ability, reads it.
+
+**Its reach** (ruling 4: creatures may act into neighbouring caverns and ways). A
+creature acts on any player it can reach, whatever cavern or way the player stands in:
+in the Nether proper, never in the arrival hall (a shot that arrives after its target
+stepped into the hall hurts nobody), and for the Suturemaw and the Cradleback within
+their shot's range (24 and 20 nodes from where they stand, measured to the player's
+feet). The Wickling reaches 12 rows up or down from its own feet (a cavern's relief of −5 to +5
+and a player's height and jump: a player on a bridge or ledge a floor up is out of its
+reach) and chases by the
+ordinary chase leash (20 nodes dragged from where the
+chase began, the 15 s contact rule and the give-up of an unreachable target,
+`aggro.lua`) and resets home when its target steps into the hall or out of its rows; a
+Wickling that itself stands in the hall goes home. A punch from a player
+the creature cannot reach does nothing (no damage, no answer, no reset); the attacker's
+flash line says "Out of its reach" (at most once every 3 s). A creature's sight stops
+only at what stops a body (rock, a slab's or a stair's half) and at poison water; a
+torch, a plant, Nether lava (no liquid to the engine, and not pointable) or anything else
+a player walks through never hides him. The arrival hall stays
+calm: no creature takes a player there, and the generator keeps every creature's place
+far enough from it (lane COMPACT). Rock can still stand between: a spot where rock stops
+every strike at a player (a terrace's lip in front of a worm, rare) is answered by
+giving that player up after three tries in a row (about a second). A creature keeps
+every player it gave up, each for 15 s or until that player moves 8 nodes: no target,
+punches void (the flash line says "It cannot reach you here", at most once every 3 s),
+threat and taunt refused. It then turns to the nearest other player it sees and can
+strike now, else it resets home healed to full. **The rule, for any number of
+players:** a player rock shields from every strike gets about a second of hits, then
+none for 15 s, and while nobody the creature can strike is there every give-up ends in
+a full heal, so damage done from shielded spots never stays. (Beside a player it can
+strike, the fight is an ordinary group fight: it strikes that one.)
+
+**No hop, no held pose.** The two worms never move: no walk, no knockback, jump height
+0 (mobs_redo's jump rule asks the height, not `jump`; the first version hopped through
+every fight). Every one-shot clip is followed by the next at its end, the idle loop
+included, a loop that plays already is never restarted, and clips blend into each other
+over 0.2 s.
+
+| | Suturemaw | Wickling | Cradleback |
+|---|---|---|---|
+| Tier | normal, 3,134 HP | normal, 0.6 of the level's health: 1,880 HP | elite, twice an elite's health: 18,802 HP |
+| Where | fixed at a worm spot, one or two in a cavern of any kind (a worm field's, plain's or chasm's diagonals, between a statue gallery's statues, the altar's lake's shore or a lava lake's island or shore, a grotto's bank, the far side of a drop's hole or of the arrival hall; never a poison lake's own shore: the user's ruling 8), never moves; mostly beside a Wickling pack (the user's ruling 16: worms alone only where no pack's spot fits, in the large statue galleries, the lava lakes, the altar's lake and the grottos the lava runs through) | a pack of 2 to 5 (the layout's `size`, mean 3.1) at a pack place (worm field, sulphur grotto, plain, chasm and a statue gallery small enough for the pack rule: its centre, or the bank beside the lava's pool; a poison lake: one or two packs on its shore, its own guards instead of worms), spots outside every gas cloud; roams 20 nodes idle | fixed at every mini-boss site (one or two a floor, worm fields first), alone (no worms in her nest) |
+| Takes a target | buried, none: a player in sight within 11 nodes wakes it and its field (below); out of the ground, a player in sight within its reach (24), and keeps one there | sight within 14 (its pack joins when one is hit); chases by its leash | in sight within 16; keeps one within her reach (20) |
+| Drops | one branded coin | one branded coin | ten branded coins to each player her kill credits; once per character and Nether reset an item of the boss-drop band (item level 65, gold 50 %, else blue) |
+| Back after | 5 minutes | 10 minutes after the pack's last member | 30 minutes |
+
+### The Suturemaw
+
+| | |
+|---|---|
+| Buried | Its place fills with the worm buried (the user's ruling 16): a player sees only its broken rim on the floor, the seven torn lips round its vent, the tell an attentive player reads by torchlight. Buried it is no creature: no name tag, no health bar, nothing to point at, hit, shoot, target or catch in an area, a gas burst or lava, and it does not shoot. |
+| Breaking out | A player it may reach (the Nether proper, never the arrival hall) who stands within **11 nodes** of it, feet to feet, in its sight wakes it (checked once a second; a player it gave up does not, while the give-up lasts). Its rim plays the emerge (`emerge`, 1.4 s) while its body rises out of the vent over 0.7 s; until the body is out it is still no creature (no name tag, no health bar, nothing to point at or hurt), then the worm takes the rim's place in the same pose (the clip's frame 80) and only after the clip looks and shoots: never hurt where it cannot be seen, no shot before the clip has shown it, and it comes out whole. **Every other buried worm of its cavern that would take a player** (a player within its reach, 24, in its sight) **breaks out with it**, the nearest to the waking player first, 0.3 s apart; one that would take nobody then stays buried, so no worm comes out only to sink again, and wakes later when a player stands within its reach and sight while a worm of its cavern is out, or within its own 11 nodes. A wake whose player is gone or dead before the body is out ends with the body sinking back into the rim. |
+| Back under | When it has nobody within its reach and its shot's cycle is over (a lost fight, the reset after a give-up, every player gone or dead), its body slides down (0.6 s) and its rim takes its place again: it is whole when it next breaks out. A worm that died comes back buried after its time, also while the rest of its field fights. |
+| Warning | None (ruling 5). It turns to its target at every step while it has one. |
+| Strike | At once when it takes a target, then every 8.2 s: one shot of venom (`attack`, 0.65 s, then its stand loop), 2.5 times its hit and three poison ticks. The shot leaves 0.28 nodes over the rooted body's mouth (1.01 over the tread, where a lock's line clears a stair's lip in front of it) and homes like the surface mobs' homing shots (the same target lock): it is fired only when no rock stands on the line from the worm's eye (the shot's height over its feet) to the player's chest, else the head, within its range of 24 nodes, and once fired it follows the player's body and cannot be stepped out of (a dodge still can); 12 nodes a second, at most 2 s of flight. While rock stops both lines it does not shoot and tries again every half second; after three such tries in a row it gives that player up (above). |
+| Vulnerable | Always, to full damage: no window (ruling 5). |
+| Numbers (unchanged, ruling 9) | 3,134 health; a shot's hit 2.5 × 63.9 = 159.75 before the player-side fit (×2.605 at level 60: 415 health), plus 3 × 9 poison: about 442 health a shot before armour, dodge and absorbs; one worm about 54 health a second, three about 162 (a level 60 Warrior's 3,235 without gear lasts 60 s against one, 20 s against three). |
+| Alone | Read the rims by torchlight and choose where to cross: coming within 11 nodes of one brings out its whole cavern. Then close in and hit it; break its line of sight between shots, or use rock as cover for a moment. |
+| In a group | Everybody hits it; the healer covers the target. At a poison crossing, clear the shot from the shore first (an attack throws a boat's rider out). |
+
+### The Wickling
+
+| | |
+|---|---|
+| Warning | In a fight, standing in a ready gas cloud, it crouches and its fuse burns down (`fuse_warn`, 2.05 s, sparks at the fuse); its nametag reads "!!"; it does not move. |
+| Burst | The cloud bursts through the hazards' gas (`grug_nether.gas.ignite_at`): a quarter of the maximum health of every player in it, and the chain of linked clouds; no creature is hurt, the Wickling and its pack in the cloud included (ruling 13: gas is for players to dodge, not a weapon against the creatures; a pack in a cloud no longer pays for its own burst, and a player can no longer burn a pack down with it). It recoils (`flash`, 0.85 s) and lights no fuse for 8 s. A spent cloud grows back in 30 s. |
+| While it burns | From the fuse's start to the end of its recoil no hit moves it or changes its pose (no push, no hop); a stun or its reset home puts the fuse out (no burst) and it rests as after a burst. One fuse per cloud at a time; twenty orange motes on the floor show the burst's reach for the fuse's two seconds: on the floor as it is, each where a body standing there is just inside the sphere the burst hurts (so the ring draws in where the floor rises or falls away from the cloud). It lights no fuse for a target outside its place. A player a burst kills has no killer (no PvP credit), like any gas death. |
+| Outside gas | It scratches like any melee mob. It removes no torch (the draft gives it no reason; a burst throws torches down anyway). |
+| Alone | Pull it out of the vapour and kill it for its coin, or wait for the crouch and leave the cloud: two seconds to cross four nodes. |
+| In a group | Fight the pack outside its clouds; when one crouches, everybody leaves that cloud. Setting a cloud off yourself only clears it for 30 s. |
+
+### The Cradleback
+
+Her cycle, repeated while she has a target (15.75 s): her strike, then her clutch. Her
+strike is the worm's since the user's ruling 12, so the clutch is her one warning: the
+only "!!", the only marks and the only warning line of her fight.
+
+| | |
+|---|---|
+| Strike | The Suturemaw's (ruling 12): at once, no warning, one homing shot from her mouth (1.52 over the tread), 2.5 times her hit (about 750 health at level 60) and three poison ticks of 12, 20 nodes far; no window after it. She turns to her target through her shot and the 5.55 s that follow, then the clutch. A player rock shields from every strike is given up after three tries, and in a group she turns to another player she can strike. |
+| Clutch warning | She turns her mouth toward her target where he stands at the warning's start, whatever side of her that is (the user's ruling 19; the first version laid her grooves one fixed way from her site), and lays her three grooves that way: parallel lanes, three nodes apart and each three wide, so together nine across, three to ten nodes out, read from the floor's heights (a groove follows a step of one and ends at a wall or a step of two; they are no shape in the terrain). Her needle stands (`clutch_warn`, 1.25 s) and two grooves are marked in orange along both their edges, node by node on the floor's surface: **the groove her target stands in (the middle one) and a neighbour** (either outer one); a warning line goes to the players of her fight ("The Cradleback raises her needle at <name>."). The eggs leave at the release's eighth frame: **1.65 s of warning** (the first version: 2.2 s). |
+| The sweep | Each egg sweeps its groove at 10 nodes a second (an eight-node groove in 0.7 s) **across the groove's whole width**: every player in the band it passes is hit, once a clutch whatever the eggs (three times her hit, 345 before the player-side fit, about 900 health at level 60, and two poison ticks), without a push (the first version's push of 3 m/s down the groove moved a player about 0.23 nodes, a client braking a push in the air at 20 nodes/s², and was dropped). The third groove stays dry. |
+| Poison | Each egg cracks at its groove's end into poison over the **last five nodes of the groove, its whole width**: six ticks a second apart from the crack (5 s, the motes 6 s); a player in it takes her hit (about 300 health) at each tick, however many pools overlap, **without a push** (a punch reason naming her: dodge, armour, absorbs and the level's fit apply, but nothing moves him out). |
+| Shoulder window | After the release she lays her left shoulder open (`shoulder_open`): from its 5th to its 45th frame (2 s), a hit from her exposed side deals 1.5 times its damage, from anywhere else 0.4 (as everywhere outside the window: 0.25 with the first version's 3 s stuck window at full damage, so that four players need as long as before: a cycle's mean 0.54 from her side, 0.40 without it; the first version 0.55 and 0.39; about 29 s and 39 s for four players at level 60). Then 4.5 s of rest. |
+| Alone | When the needle stands, step out of your groove to its unlit side (a groove's width, three nodes; the marks show which), walk up to her exposed side and hit the shoulder. A careless player who stays in a lit groove's far part takes the sweep and, standing there, all six ticks of its poison: about 2,700 health in 5 s. |
+| In a group | The warning line names her target, and the grooves run at him; the others are safe unless they stand in the two lit grooves. Keep the healer off the tank's line from her; the tank chooses where her clutch runs by where he stands. |
+
+Her elite size comes from the elite path (×1.4) and keeps the picked colours (no tint);
+the elite's generic frontal wind-up does not run on her: her cycle is her fight. Her
+site holds a dry floor of 9 × 9 with four free rows and, in her facing at the start,
+grooves of at least four nodes (checked over generated layouts, `tools/r90_mobs`); a
+shorter groove is logged. Toward a target the grooves run as far as the floor allows.
+
+### Placement, leash and return
+
+- **Placed by the layout** (`grug_mapgen.nether.placements`, read once when every mod
+  has loaded; spots from its walk data), never by a spawn row: a place fills when a
+  player in the Nether (not the arrival hall) comes within 48 nodes and its map block is
+  active; a worm's place fills buried (its rim only) and breaks out with its cavern's
+  worms (the placements' `site`, one field) when a player wakes one. The creatures are
+  never saved: a Nether reset or an unload takes them (a worm that was out comes back
+  buried).
+- **Reach:** a creature takes and keeps a player within its reach (above), never one in
+  the arrival hall; the Wickling's chase is bounded by its ordinary chase leash and
+  ends when its target steps into the hall, which resets it home: healed, threat and
+  loot tag gone, the evade run back. Without a target the two worms reset at once
+  (the Cradleback's ledger cleared; the Suturemaw then goes back under). A chase over a link to another floor is not part
+  of the design (tried once in the engine in the first version: not solid).
+- **Return:** a cleared place stays empty for its time above, counted from its last
+  member's death in wall-clock time and kept over a restart; members lost to an unload
+  come back when a player returns, the dead do not. A Nether reset clears the times.
+- **The Cradleback's reward** is settled by the bosses' ledger (who fought or healed in
+  her fight and stood within 60 nodes, or died in it in the last minute): ten coins each
+  kill; the item once per character and Nether reset, also for a character that was not
+  in the band at the reset.
+- **The branded coin** (`grug_mobs:branded_coin`, name a proposal) has no use yet:
+  Round 91's boss is summoned with it.

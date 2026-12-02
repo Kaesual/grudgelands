@@ -195,22 +195,25 @@ safe".
 Every report names each LuaJIT and engine run it made, with the reason.
 
 **Upgrade classification** (release mode since 0.41.0, Round 41 ruling 10;
-four outcomes since Round 43;
+four outcomes since Round 43, a fifth since Round 90;
 [upgrade contract](../technical/upgrade-contract.md)). Every code or data
 lane's report says whether its change is *compatible* (a world of the version
 before boots and plays on), needs a *map reset* (map-bound state or world
 generation changed), *migrate* (saved state the new code cannot read,
 converted by a declared step of `tools/migrate.py`: a removed item,
-restructured character state) or a *new server* (such state the round
+restructured character state), a *new server* (such state the round
 decides not to migrate, or a validated world-creation scalar the game does
-not force over `map_meta.txt`), with the
+not force over `map_meta.txt`) or a *Nether reset* (what the Nether's
+generator writes changed, or Nether-bound state the new code cannot read;
+contract §6), with the
 reason; a new-server change is reported before it is built. The reviewer
 checks the statement. The round's declaration follows from the
-classifications: `tools/web_data/upgrade.json` carries the version
-`game.conf` names, and the round's version goes into `map_reset`,
-`migrate` or `new_server` when a lane needs it (new server wins; map reset
-and migrate combine). The coordinator runs `tools/check_upgrade.py` at the
-round end.
+classifications: `tools/web_data/upgrade.json` (schema 4) carries the
+version `game.conf` names, and the round's version goes into `map_reset`,
+`migrate`, `new_server` or `nether_reset` when a lane needs it (new server
+wins; map reset and migrate combine; a map reset includes a Nether reset; a
+Nether reset and migrate combine). The coordinator runs
+`tools/check_upgrade.py` at the round end.
 
 **Migration steps** (contract R8; the user, 2026-10-08). Each declared step
 has its test: a minimal world at the previous version, the step, a headless
@@ -330,10 +333,11 @@ Point reviewers at this section verbatim.
    guard (`grug_core.world_alterable`), ability and resource bypasses, PvP
    flag rules, relog resets.
 6. **Upgrade classification:** the lane's statement (compatible, map
-   reset, migrate, new server) matches the change ([§3](#3-gates)); saved
-   state keeps its ids and format or the statement says why not; new
-   map-bound state has its map-reset clear
-   ([upgrade contract](../technical/upgrade-contract.md) §3.4); a migration
+   reset, migrate, new server, Nether reset) matches the change
+   ([§3](#3-gates)); saved state keeps its ids and format or the statement
+   says why not; new map-bound state has its map-reset clear
+   ([upgrade contract](../technical/upgrade-contract.md) §3.4), new
+   Nether-bound state its Nether-reset clear (upgrade contract §6.4); a migration
    step keeps the baseline rule and the data API's limits, has its test and
    leaves online work only through grug_core's runner (upgrade contract
    §5).

@@ -293,7 +293,8 @@ amounts are the user's accepted ones of 2026-11-07
 - **Common rules:**
   - the effect lasts **30 minutes** (one mining session);
   - "works only in its depth": the item can be used only inside its tier's band
-    (`grug_materials.tier_at(y) == tier`), and while the effect runs it marks
+    (`grug_materials.tier_at(y) == tier`; the T6 band ends at the Nether's
+    border chunk, y −1001 to −4992, Round 90), and while the effect runs it marks
     or places nothing outside that band; its time keeps running everywhere
     (simple, and the effect is not combat-relevant);
   - an effect that runs is **never replaced**: using a second item while one

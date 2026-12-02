@@ -240,9 +240,18 @@ through migration steps.
   turtle, underwater places for quests), without redefining the open sea or
   the dragon channels. Coral, kelp, seagrass, shipwrecks, fishing and five
   water families by band have shipped.
-- [ ] **V2's main content update: the walkable Nether**, with its own mapgen,
-  story line and mob cast. The Fire Dragon and the Nether reserve from the mob
-  plan remain reserve content for that update.
+- [ ] **V2's main content update: the walkable Nether**
+  ([rules](docs/design/world.md#10-the-nether),
+  [concept](docs/planning/nether-concept.md)), a generated demonic cave land below
+  the world for level 60 characters, in three rounds. Round 90 built its ground:
+  the band and its generator, the Nether reset, the portal at the rift and the
+  arrival hall, the hazards, the zone's rules and three creatures. Next: Round 91,
+  the other three creature families and three mini-bosses, the places of interest
+  as a lane of their own (several of a kind per layout), the coins' altar and the
+  boss Yokehorn on the bosses' skill kit; then Round 92, the demonic material and
+  armour. The Nether goes to the production realm only once all three rounds are
+  finished and accepted by the user. The Fire Dragon and the Nether reserve from
+  the mob plan remain reserve content.
 - [ ] WP42 bounded war-front encounters (scripted NPC battles, after V1).
 - [ ] Player trading, later through an auction house (the user, 2026-11-16).
   Dungeons shipped in a first version as Expeditions, reputation with the

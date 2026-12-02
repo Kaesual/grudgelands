@@ -346,6 +346,9 @@ water. Flight and its geography (§3.2, §4) do not apply to them.
   period**: geographic warnings exist because a player cannot see an exact
   rules boundary, while a hit is unambiguous and the whole point of this rule
   is that it lands at the moment of the hit.
+- A boat's rider differs since Round 90 (ruling 4): hazard damage keeps
+  them seated, only an attack ejects ([boats.md](boats.md) §6). A mount's
+  rider is still dismounted by the environment too.
 - **A lower maximum HP is not damage** (Round 37): when an HP buff (food,
   the Elixir of Vigor) runs out or gear with +HP % comes off, the engine
   lowers HP to the new maximum; the rider stays mounted, also in flight
@@ -467,6 +470,15 @@ the hard town footprints.
 No mount or boat is summoned inside an Expedition's box, by any path: every summon
 asks `grug_mounts.register_summon_guard`, which `grug_expeditions/guard.lua` fills,
 and the refusal goes to the message feed. A rider is dismounted by the teleport in.
+
+### 4.0a The Nether (Round 90)
+
+No riding or flying mount in the Nether, from its border chunk's top
+(y = −4993) down: a summon there is refused ("Mounts cannot be used in the
+Nether.", the message feed), and a ride whose node change reaches the band
+ends there (`grug_mounts.nether_refusal`, asked with the enemy-town rule).
+Boats are no mount in this sense: they are summoned and sail on the Nether's
+water like anywhere else.
 
 ### 4.1 Ocean: warned edge, then forced flight dismount
 

@@ -15,6 +15,12 @@
 --     an item (falling.lua on_step). This also catches sand whose support was
 --     dug.
 --
+--   * In the Nether (Round 90) a player places nothing but a torch (group
+--     torch: the ordinary and the Anthracite torch). core.is_protected
+--     refuses the band (protection.lua); while the seam below places a torch
+--     it names the placer in `placement.torch_placer`, and protection.lua lets
+--     exactly that placement through.
+--
 -- One seam round core.item_place_node (every node without placement code of
 -- its own, and the wrappers that call it: stairs, slabs, decor shapes,
 -- torches, packed containers); the paths that write their nodes with their
@@ -160,6 +166,10 @@ end
 
 local builtin_item_place_node = core.item_place_node
 
+-- The player placing a torch through the seam right now, or nil: the Nether's
+-- one placement (protection.lua reads it during builtin's protection check).
+placement.torch_placer = nil
+
 function core.item_place_node(itemstack, placer, pointed_thing, param2, prevent_after_place)
 	local def = itemstack:get_definition()
 	if def and def.type == "node" and pointed_thing and pointed_thing.type == "node" then
@@ -172,6 +182,13 @@ function core.item_place_node(itemstack, placer, pointed_thing, param2, prevent_
 				grug_core.feed(placer, "combat", line, FEED_KEY)
 			end
 			return itemstack, nil
+		end
+		if is_player(placer) and (def.groups and def.groups.torch or 0) > 0 then
+			placement.torch_placer = placer:get_player_name()
+			local stack, pos = builtin_item_place_node(itemstack, placer, pointed_thing,
+				param2, prevent_after_place)
+			placement.torch_placer = nil
+			return stack, pos
 		end
 	end
 	return builtin_item_place_node(itemstack, placer, pointed_thing, param2,

@@ -19,9 +19,11 @@ eligibility and flag".
 |---|---|---|
 | A faction's level-1–30 zones and its three capitals (its territory) | peaceful | own faction: clears it; the other faction: flags it ("Enemy Territory") |
 | Every level-31–60 zone (the six contested approaches, the four Battlegrounds zones, Ashenward March and Bannerbreak Mesa included) and both dragon islands | contested | flags it ("Contested Territory") |
-| Every non-ocean land column at **y = −501 and below** (depth tier T4 and deeper), under any surface zone | contested | flags it |
+| Every non-ocean land column at **y = −501 and below** (depth tier T4 and deeper) down to the Nether's border chunk, under any surface zone | contested | flags it |
 | Inside a hall of the arena Breach Road (its interior, upper stair and balcony boxes, in 3D; §6.4) | peaceful, the hall's faction | own faction: clears it; the other faction: flags it ("Enemy Territory") |
-| Deep ocean and the dragon channels | neither | keeps the last value |
+| **The Nether** (Round 90): everything at and below the border chunk's top, **y = −4993**, under every column, deep ocean included | contested | flags it |
+| The Nether's **arrival hall** (its box, in 3D) | peaceful, no faction | clears it for **both** factions ("Friendly Territory") |
+| Deep ocean and the dragon channels (above the Nether) | neither | keeps the last value |
 
 - **Depth (round31-plan §6 item 15):** under peaceful land the tiers T1–T3
   (down to y = −500) behave like the surface above: the owners stay
@@ -35,6 +37,19 @@ eligibility and flag".
   ([world.md](world.md) §4c).
 - Enemy territory is the other faction's start, home and capital zones
   (`grug_zones.faction_at`).
+- **The Nether (Round 90):** one zone answers for it, before every other rule
+  (`grug_core.nether.place_at`, read by `rules.lua` `R.zone_answers`); the
+  deep rule above thus ends at the border chunk's top. Its arrival hall is a
+  class of place of its own: peaceful for both factions, so the location
+  flag ends there for everyone. The standing timers stay: the contact and
+  the button keep a player flagged for 60 s inside it, a flagged player
+  there can still fight and be fought, and an unflagged player in it can
+  neither attack out of it nor heal a flagged ally (§2). Leaving it (its
+  portal, its waystone, Return Home) asks only the ordinary in-combat check
+  (while a creature fights you, 5 s after any other hit, 10 s after PvP contact; Return Home also its own cooldown), nothing special,
+  never the flag, so a player still flagged may leave (the user's ruling of
+  2026-11-29; [home_travel.md](home_travel.md)). Eligibility by
+  faction, the combat logout and the kill credit are unchanged there (§3).
 
 ## 2. The flag
 

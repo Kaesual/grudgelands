@@ -1,0 +1,2 @@
+surface registered (protocol 52), stayed 6.0 s
+deep registered (protocol 52), stayed 14.0 s

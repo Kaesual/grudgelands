@@ -33,6 +33,8 @@
 --      a window or GUI scaling change, gone with the minimap and back with
 --      it, hidden for no track; since Round 48 it moves to the corner with
 --      the minimap hidden;
+--   N  the Nether (Round 90): below its border no map and no marker on a
+--      dark disc, no party arrow across the border either way;
 --   H  the side elements (Round 48 lane HUD, one row since follow-up lane
 --      HUD2): the daytime band and the mail icon in one row left of the
 --      bezel, top-aligned with it; the row right-aligned in the top-right
@@ -761,6 +763,41 @@ do
 		format(count, count2))
 	me.pos.x = saved
 	step(0.09)
+end
+
+-- The Nether (Round 90 lane ZONE, the real grug_core/nether.lua): below the
+-- border no map, no marker, the Nether's dark disc; no party arrow across
+-- the border, either way; back up, all of it again.
+do
+	grug_core.nether = dofile(repo .. "/mods/CORE/grug_core/nether.lua")
+	local function cyan() return #by_text(me, "^grug_map_heading_cyan_%d%d%.png$") end
+	local function rims() return #by_text(me, "^grug_map_rim_cyan_%d%d%.png$") end
+	local function map_shown() return #by_text(me, "^%[combine:") end
+	local sea = "^grug_map_minimap_mask%.png%^%[multiply:#102336$"
+	local dark = "^grug_map_minimap_mask%.png%^%[multiply:#140b08$"
+	check(map_shown() == 1 and #by_text(me, sea) == 1 and cyan() == 1 and rims() == 1,
+		"N (before: the map, the sea disc, one arrow, one rim arrow)")
+	local saved = me.pos.y
+	me.pos.y = -6000
+	step(0.09)
+	check(map_shown() == 0, "N below the border: no map")
+	check(#by_text(me, dark) == 1 and #by_text(me, sea) == 0, "N the Nether's disc in place of the sea's")
+	check(has("grug_map_trainer_tailor.png") == 0 and has("grug_map_home.png") == 0 and
+		has("grug_map_quest_active.png") == 0, "N no marker")
+	check(cyan() == 0 and rims() == 0, "N no arrow of a party member above")
+	near_friend.pos.y = -5990
+	step(0.09)
+	check(cyan() == 1 and rims() == 0, "N a member below shows, the one above not")
+	me.pos.y = saved
+	step(0.09)
+	check(map_shown() == 1 and #by_text(me, sea) == 1 and #by_text(me, dark) == 0,
+		"N back up: the map and the sea disc")
+	check(has("grug_map_trainer_tailor.png") == 1 and has("grug_map_home.png") == 1, "N the markers again")
+	check(cyan() == 0 and rims() == 1, "N no arrow of the member below, the far one's rim again")
+	near_friend.pos.y = 20
+	step(0.09)
+	check(cyan() == 1 and rims() == 1, "N both arrows once the member is back")
+	grug_core.nether = nil
 end
 
 -- A height-only resize that keeps every pixel (1080 -> 1100: same scale,

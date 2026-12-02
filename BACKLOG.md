@@ -16,7 +16,7 @@ work is found, delete it when it is done; no per-round sections, no acceptance s
 
 - [Release](#release): the first public release, accounts and the website.
 - [Performance and engine](#performance-and-engine): WP48, the audit's fix packages.
-- [World and mapgen](#world-and-mapgen): WP46, capitals, shores, weather.
+- [World and mapgen](#world-and-mapgen): WP46, capitals, shores, weather, the Nether.
 - [Mobs and NPCs](#mobs-and-npcs)
 - [Classes and combat](#classes-and-combat)
 - [Items, crafting and economy](#items-crafting-and-economy)
@@ -29,7 +29,7 @@ work is found, delete it when it is done; no per-round sections, no acceptance s
   review of classes, atmosphere, crafting and quest onboarding.
 - [Open questions for the user](#open-questions-for-the-user), with the
   [audit's open questions](#audit-2026-10-open-questions).
-- [After V1](#after-v1): WP42, the Nether.
+- [After V1](#after-v1): WP42.
 - [Round carry-overs](#round-carry-overs)
 
 ## Release
@@ -280,6 +280,24 @@ Not planned yet.
   `[GRUG-SEVERE]` "the arena's ground is steeper than its grade rule" (`breach_site.lua`
   fallback needs 198 nodes of blend, at most 128 built), on 0.87.0 main as on 0.88.0; found by
   Round 88's random-seed smoke boot ([Round 88](docs/planning/round88-plan.md#carry-overs)).
+
+### The Nether
+
+The first version's rules: [world.md §10](docs/design/world.md#10-the-nether); its open
+design questions: [TODO-design-nether.md](TODO-design-nether.md). Rounds 91 and 92
+complete it ([ROADMAP](ROADMAP.md#phase-2--expansion)). Leftovers of Round 90, each with
+its context in [Round 90](docs/planning/round90-plan.md#carry-overs):
+
+- **Start cost:** every start builds the cast's walk grids in the main thread (0.1 s a floor since PACK, the places read in 1.0 s); build them in `core.after` steps or at a floor's first entry if it grows again.
+- **A record's first start** runs the proofs (6.4 s in the engine on seed 12345; offline median 7.4 s, worst 22 s); eight rejected attempts would hold it for minutes (never seen).
+- **The cast's state machines** stay beside `boss_kit.lua` (Round 89.2); move the three creatures onto the kit when next touched.
+- **Coins to a full inventory** drop at the feet; share the bosses' private loot queue (`bosses.lua` `give_or_queue`).
+- **Placements:** a hole-fallback worm can stand in a dry way's mouth band; a turned grotto worm 4.1 nodes from a gas spot of radius 4.
+- **The Wickling's sight** (14) against the pack proof's `notice` (16) is not re-measured since PACK.
+- **Kept-node notes** grow for a Nether's life (a storage write and an `ipc_set` of the whole table per new torch block, a copy per chunk); count them after a week of play.
+- **The layout is serialised once more at every start** only for the log line's size (`nether/main.lua`); unmeasured since PACK.
+- **Round 91's scripted lava** must answer the prototype's 60 lava cells a client 21 nodes away never received ([§7](docs/planning/round90-plan.md#7-orchestration-and-open-points)).
+- **The rift's portal on the production seed:** run `tools/r90_entry/sites.sh` with that seed before the Nether's release.
 
 ## Mobs and NPCs
 
@@ -629,7 +647,7 @@ From the [October 2026 audit](docs/audit-2026-10/README.md) (collected 2026-10-0
 blocks a fix, and until a ruling the docs describe the code as it is. Answered and dropped:
 DI-14 and D3 (Round 45), CTX-14, RDM-08 and the README's PvP NPCs (Round 37), DP-12 (the
 Scout's HP factor is an explicit 1.00 since Round 53, `grug_classes/stats.lua`), CTX-26 (the
-Nether's decided rules are in [world.md §10](docs/design/world.md#10-the-nether-v2-a-future-system-not-built)
+Nether's decided rules are in [world.md §10](docs/design/world.md#10-the-nether)
 since 2026-11-16), CMB-10 and MGS-08 (Round 81 rulings 2 and 3,
 [round81-plan.md §2](docs/planning/round81-plan.md#2-user-rulings)). Sources:
 [world docs](docs/audit-2026-10/docs/03-design-world.md),
@@ -685,17 +703,18 @@ since 2026-11-16), CMB-10 and MGS-08 (Round 81 rulings 2 and 3,
   Round 31 (two fortresses, 16 Battlegrounds war camps with garrisons and quests,
   [pvp.md](docs/design/pvp.md) §6); clash anchors and art are delivered; no war-unit runtime
   ([scope](docs/planning/work-package-scopes.md#wp42)).
-- **The Nether (V2):** the decided rules are
-  [world.md §10](docs/design/world.md#10-the-nether-v2-a-future-system-not-built), the open
-  questions [TODO-design-nether.md](TODO-design-nether.md); the
+- **The Nether:** its first version is the work of Rounds 90–92
+  ([ROADMAP](ROADMAP.md#phase-2--expansion)); its open work is
+  [under World and mapgen](#the-nether). The
   [WP46 remainder](#wp46--terrain-damage-guard-explosions-fire-and-lava-never-damage-settlements-or-pois)
-  comes with its first fire or explosion source.
+  comes with the first fire or explosion source that writes nodes (the Nether's gas
+  bursts write none but the torches they throw down).
 
 ## Round carry-overs
 
 The residual notes of each round live in its plan, in a section "Carry-overs" after
 "Completion": `docs/planning/round<NN>-plan.md#carry-overs` for Rounds 29–37, 40–49, 51–62,
-65–74, 76 and 78–89 (0.45.1 and 0.72.1/0.72.2 as subsections of Rounds 45 and 72), and in
+65–74, 76 and 78–90 (0.45.1 and 0.72.1/0.72.2 as subsections of Rounds 45 and 72), and in
 the plans with longer names for
 [24](docs/planning/round24-mining-underground-mobs-plan.md#carry-overs),
 [25](docs/planning/round25-housing-plan.md#carry-overs),

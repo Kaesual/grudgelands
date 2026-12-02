@@ -438,11 +438,13 @@ has(last_shown("owner").fs, "Your Claim Stone is now your home.", "home message 
 lacks(last_shown("owner").fs, "stone_tab_2;Waypoints]", "no Waypoints tab without travel from the stone")
 grug_home = nil
 
+-- (Round 90: the tab lists grug_home.travel_waypoints, the stones a character may travel
+-- to, a hidden one included; known_waypoints stays the map's.)
 -- Round 45 PT9 follow-up: the activated stone's Waypoints tab, with
 -- grug_home's travel from the stone (its rules: tools/r45_pt9).
 do
 	local trips = {}
-	grug_home = {known_waypoints = function()
+	grug_home = {travel_waypoints = function()
 		return {{id = "dawnmere", label = "Dawnmere"}, {id = "highcourt", label = "Highcourt"}}
 	end, travel_from_claim = function(_, id)
 		trips[#trips + 1] = id
@@ -491,7 +493,7 @@ end
 -- its rows and line from grug_home, Enter through grug_home.expedition_from_claim.
 do
 	local entries, line, asked = {}, "You have no Expedition to enter.", {}
-	grug_home = {known_waypoints = function() return {} end,
+	grug_home = {travel_waypoints = function() return {} end,
 		travel_from_claim = function() return true end,
 		expedition_rows = function() return entries, line end,
 		expedition_from_claim = function(_, id)
@@ -530,7 +532,7 @@ do
 	local block = {id = "8", text = "Under way.", buttons = {{action = "cancel", label = "Cancel",
 		confirm = "Cancel this Expedition?", role = "danger"}}}
 	local acted = {}
-	grug_home = {known_waypoints = function() return {} end,
+	grug_home = {travel_waypoints = function() return {} end,
 		travel_from_claim = function() return true end,
 		expedition_rows = function() return {}, "This Expedition is full." end,
 		expedition_from_claim = function() return true end,
@@ -796,11 +798,11 @@ lacks(fs, "perm_list", "draft form: no access list")
 lacks(fs, "list[detached:grug_housing_fuel_owner", "no fuel slot on a draft")
 lacks(fs, "listring[detached:", "no fuel listring on a draft")
 lacks(fs, "set_home", "a draft is no home: no Set-as-home button")
-grug_home.known_waypoints = function() return {} end
+grug_home.travel_waypoints = function() return {} end
 grug_home.travel_from_claim = function() return true end
 H.open_stone_interface(owner, draft)
 lacks(last_shown("owner").fs, "stone_tab_", "PT9 a draft is no waypoint: no Waypoints tab")
-grug_home.known_waypoints, grug_home.travel_from_claim = nil, nil
+grug_home.travel_waypoints, grug_home.travel_from_claim = nil, nil
 has(fs, "pick_up;Pick up stone", "a draft can be picked up")
 d = detached["grug_housing_fuel_owner"]
 eq(d.callbacks.allow_put(d.inv, "fuel", 1, ItemStack("default:coal_lump 5"), owner), 0,

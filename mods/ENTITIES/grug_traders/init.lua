@@ -93,12 +93,14 @@ core.register_on_mods_loaded(function()
 	grug_traders.resolve_prices()
 
 	--
-	-- 1. "Traders buy EVERY mob drop" (economy.md §3).
+	-- 1. "Traders buy EVERY mob drop" (economy.md §3), but what the never list
+	-- names (prices.lua: a currency such as the Nether's branded coin).
 	--
 	local unpriced = {} -- item name -> list of entity names
 	local order = {}
 	local function note(itemname, entity_name)
-		if grug_traders.sell_value(itemname) > 0 then
+		if grug_traders.sell_value(itemname) > 0 or
+				grug_traders.never_sellable(itemname) then
 			return
 		end
 		if not unpriced[itemname] then

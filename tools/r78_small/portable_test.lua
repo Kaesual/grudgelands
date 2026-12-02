@@ -543,6 +543,9 @@ do
 			grug_mounts = {
 				TIERS = {[1] = {mode = "land"}, [3] = {mode = "flight"}},
 				enemy_town_at = function() return false end,
+				-- Round 90: the summon asks the Nether's refusal (entity.lua,
+				-- tools/r90_zone tests it); this rider is above the border
+				nether_refusal = function() return nil end,
 				boat_touches_water = function() return false end,
 				flight_state = function() return true end,
 				FLIGHT_CEILING = 600,

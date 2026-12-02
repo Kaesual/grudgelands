@@ -184,8 +184,9 @@ local players = {}
 -- before this mod's join callback is kept.
 local mail_counts, announce_counts = {}, {}
 -- Positions read once per server step (`step`), shared by every party
--- member's minimap: name -> {step, player, x, z, frame}; the heading frame
--- is read only when a party arrow needs it.
+-- member's minimap: name -> {step, player, x, z, nether, frame}; `nether`
+-- whether the player is in the Nether (Round 90, atlas.in_nether: one
+-- comparison); the heading frame is read only when a party arrow needs it.
 local where, step = {}, 0
 local function locate(name, player)
 	local row = where[name]
@@ -196,6 +197,7 @@ local function locate(name, player)
 	row = row or {}
 	where[name] = row
 	row.step, row.player, row.x, row.z, row.frame = step, player, at.x, at.z, nil
+	row.nether = atlas.in_nether(at)
 	return row
 end
 local function heading(row)
@@ -322,6 +324,10 @@ local PARTY_TEXTURE, RIM_TEXTURE = {}, {}
 for index = 0, 15 do PARTY_TEXTURE[index] = ("grug_map_heading_cyan_%02d.png"):format(index) end
 for index = 0, V.RIM_FRAMES - 1 do RIM_TEXTURE[index] = ("grug_map_rim_cyan_%02d.png"):format(index) end
 local BACKGROUND -- the sea disc under the map, set by M.install
+-- The Nether's disc (Round 90): its map is empty, so the disc alone shows,
+-- in a near-black brown, with the arrows on it; set by M.install.
+local NETHER_BACKGROUND
+local NETHER_HEX = "#140b08"
 
 local function create(player, state)
 	local hud = {background = image(player, Z.background, true),
@@ -348,6 +354,7 @@ local function create(player, state)
 		for _, element in ipairs(list) do hud.all[#hud.all + 1] = element end
 	end
 	state.hud, state.cell_x, state.cell_y, state.static = hud, nil, nil, nil
+	state.nether = false
 	state.near, state.frame_box, state.window = nil, nil, nil
 	-- what the map, markers, party arrows and claim line were last drawn for
 	state.mx, state.my, state.drawn_near, state.drawn_frame = nil, nil, nil, nil
@@ -527,7 +534,8 @@ local function update_window(player, state)
 		forget_positions(hud)
 		local frame = state.frame
 		local sea = math.floor(frame.hole + 2)
-		changes = changes + show(player, frame, hud.background, BACKGROUND,
+		changes = changes + show(player, frame, hud.background,
+			state.nether and NETHER_BACKGROUND or BACKGROUND,
 			frame.center_x - sea, frame.center_y - sea, exact(2 * sea, view.pixels, frame))
 		changes = changes + show(player, frame, hud.bezel, BEZEL,
 			frame.center_x - frame.diameter / 2, frame.center_y - frame.diameter / 2,
@@ -792,6 +800,8 @@ local function draw_party(player, state, frame, mx, my, moved)
 	local same = not moved
 	for _, member in ipairs(party_names(player, state)) do
 		local row = slot < PARTY_SLOTS and locate(member)
+		-- No arrow across the Nether's border, either way (Round 90).
+		if row and row.nether ~= (state.nether == true) then row = nil end
 		if row then
 			slot = slot + 1
 			members[slot] = row
@@ -842,11 +852,17 @@ local function update(player, state, slow, window)
 	end
 	if not state.hud then create(player, state) end
 	local changes = 0
+	local pos = locate(player:get_player_name(), player)
+	-- Crossing the Nether's border (Round 90): the disc (by the window
+	-- check), the texture and the markers are built again; no map and no
+	-- marker below it.
+	if pos.nether ~= state.nether then
+		state.nether, state.cell_x, state.near, state.frame_box = pos.nether, nil, nil, nil
+	end
 	if window or slow or not state.frame_box or state.frame_box ~= state.box then
 		changes = changes + update_window(player, state)
 	end
 	local frame = state.frame
-	local pos = locate(player:get_player_name(), player)
 	local cx, cy = V.cell(view, pos.x, pos.z)
 	local version = housing and housing.claim_set_version() or nil
 	local flight = flight_mode(player)
@@ -867,14 +883,17 @@ local function update(player, state, slow, window)
 		-- them only when they differ.
 		local layer
 		state.hint = nil
-		if claim then
+		if state.nether then
+			layer = nil
+		elseif claim then
 			local code, kind
 			layer, code, kind = claim_layer(player:get_player_name(), state)
 			state.hint, state.hint_free = housing.claim_hint(code, kind), code == nil
 		elseif housing then
 			layer = frame_layer(player:get_player_name(), state)
 		end
-		local texture = V.texture(view, state.ox, state.oy, M.mask, layer,
+		-- In the Nether no map: the map element stays empty over the disc.
+		local texture = state.nether and "" or V.texture(view, state.ox, state.oy, M.mask, layer,
 			flight and flight_tiles[flight])
 		if texture ~= state.texture then
 			state.texture = texture
@@ -894,7 +913,10 @@ local function update(player, state, slow, window)
 	end
 	-- Another frame draws the markers at another size: the margin below.
 	if state.near_frame ~= frame then state.near, state.near_frame = nil, frame end
-	if not state.near then
+	if not state.near and state.nether then
+		-- the Nether's empty map shows no marker
+		state.near = {}
+	elseif not state.near then
 		-- the static markers under the cell's texture, in draw order
 		state.near = {}
 		local size = view.texture
@@ -1016,6 +1038,7 @@ function M.install(installed)
 	reference_hole = nil
 	-- the sea disc beyond the base: the open sea's colour (base.lua)
 	BACKGROUND = M.mask .. "^[multiply:" .. grug_map.base.OPEN_SEA_HEX
+	NETHER_BACKGROUND = M.mask .. "^[multiply:" .. NETHER_HEX
 	-- The claims' frames need grug_housing; claim mode its chunk preview too
 	-- (Round 86: nothing is baked into the base for it any more).
 	housing = rawget(_G, "grug_housing")

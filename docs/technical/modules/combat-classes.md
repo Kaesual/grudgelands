@@ -59,7 +59,9 @@ Sections: [Factions and character creation](#factions-and-character-creation), [
   keeps one record per online player, samples the location once a second
   (`pvp_rule_at`, `faction_at`; never on the combat path; since Round 85 a
   hall of the arena Breach Road answers first, `R.zone_answers` with the
-  halls' interior boxes from `grug_mapgen.breach`) and exposes the
+  halls' interior boxes from `grug_mapgen.breach`; since Round 90 the
+  Nether before it, `grug_core.nether.place_at`: contested, its arrival hall
+  peaceful ground of no faction, friendly for both) and exposes the
   API in its header (`flagged`, `can_harm`, `can_support`, `contact`,
   `support_contact`, `flag_now`, `state`, `territory_at`, `stats`,
   `register_on_change`, which also fires once at join, before any HUD
@@ -501,7 +503,9 @@ Sections: [Factions and character creation](#factions-and-character-creation), [
   no one it would heal is hurt). Suffocation is 5% maximum HP/s (minimum 1), with stasis and
   `noclip` exempt; lava is 20% and drowning 10% of maximum HP/s
   (`environment_damage.lua`, Round 24), and absorb does not cover fall,
-  lava or drowning. `grug_core/status.lua` (`set_status`, `clear_status`,
+  lava or drowning. The Nether's hazards (Round 90: Nether lava, poison water's 5 %,
+  the gas burst, `register_hazard_damage`, `register_death_cause`) are in
+  [the Nether's hazards](../nether-hazards.md). `grug_core/status.lua` (`set_status`, `clear_status`,
   `get_status`, `status_modifier_sum`) is the runtime timed-effect registry and, since
   Round 26, the bottom-centre status icon row (at most 10 icons, 0.5 s pass;
   pictures and frame kinds in `grug_core/status_icons.lua`) that also feeds

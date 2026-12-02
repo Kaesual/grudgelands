@@ -393,6 +393,7 @@ from this media directory for the lower-layer node `grug_nodes:camp_fire`.
 | `grug_mobs_camp_fire.png` | Grudgelands project | CC0 1.0 | generator, art `CAMP_FIRE`, ash/stone/ember palette — top-down fire pit, fully opaque (a node tile must not have holes); served game-wide for `grug_nodes:camp_fire` (WP6/T7 camp anchor), **not** derived from `default_fire*` or any other vendored tile |
 | `grug_mobs_item_stolen_purse.png` | Grudgelands project | CC0 1.0 | generator, art `STOLEN_PURSE`, drawstring coin pouch in a leather-brown palette (WP7, bandit trash drop `grug_mobs:stolen_purse` — items_crafting.md §8.1) |
 | `grug_mobs_item_war_trophy.png` | Grudgelands project | CC0 1.0 | generator, art `WAR_TROPHY`, torn crimson pennant on a snapped pole (WP7, faction-guard PvP drop `grug_mobs:war_trophy` — items_crafting.md §5.6) |
+| `grug_mobs_item_branded_coin.png` | Grudgelands project | CC0 1.0 | generator, art `BRANDED_COIN`, tarnished bronze coin with a glowing horned brand (Round 90, the Nether cast's drop `grug_mobs:branded_coin`) |
 
 ---
 
@@ -835,3 +836,17 @@ byte; they are byte-equal to the draft's `models/` files).
 | `textures/grug_mobs_boss_bodies.png` | GPT-6.2 Astra (Grudgelands) | CC0 1.0 | the draft's `materials.png`: the shared atlas, one furnace slit lit |
 | `textures/grug_mobs_duewarden_heat1.png` | GPT-6.2 Astra (Grudgelands) | CC0 1.0 | the draft's `materials_heat1.png`: the atlas with two slits lit (one living add) |
 | `textures/grug_mobs_duewarden_heat2.png` | GPT-6.2 Astra (Grudgelands) | CC0 1.0 | the draft's `materials_heat2.png`: the atlas with three slits lit (two living adds) |
+
+## Nether creatures · Round 90
+
+Original Grudgelands sculptures and pixel swatches. The [MODEL generator](../../../tools/r90_model/build.py)
+binds the [picked sculptures](../../../tools/r90_nether_draft/sculpt.py). The worm family also has three original CC0-1.0 [draft atlases](../../../tools/r90_skin/pigments.py) by the same artist.
+
+| File | Author | License | How it was made |
+|---|---|---|---|
+| `models/grug_mobs_nether_worm.b3d` | GPT-6.2 Astra (Grudgelands) | CC0-1.0 | Original vent worm, rooted heel, torn stone lips and three hinged chisels |
+| `textures/grug_mobs_nether_worm.png` | GPT-6.2 Astra (Grudgelands) | CC0-1.0 | Original worm family atlas, the picked Lacquer skin (tools/r90_skin) |
+| `models/grug_mobs_nether_imp.b3d` | GPT-6.2 Astra (Grudgelands) | CC0-1.0 | Original crouched imp, articulated limbs, sac and fuse |
+| `textures/grug_mobs_nether_imp.png` | GPT-6.2 Astra (Grudgelands) | CC0-1.0 | Same original 64 × 64 sheet, with sulphur, slag and wick swatches |
+| `models/grug_mobs_nether_worm_boss.b3d` | GPT-6.2 Astra (Grudgelands) | CC0-1.0 | Original bedded brood mother, hooked cradle, paired release and needle tail |
+| `textures/grug_mobs_nether_worm_boss.png` | GPT-6.2 Astra (Grudgelands) | CC0-1.0 | Original worm family atlas, the picked Lacquer skin, shared with the Suturemaw |

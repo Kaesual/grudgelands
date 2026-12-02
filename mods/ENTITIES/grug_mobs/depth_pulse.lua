@@ -10,7 +10,8 @@
 --
 --   rate      arrivals per minute: none above -300; 0.5 at -300 rising
 --             linearly to 1 at -1000, then to 2 at -2000, flat below
---             (DP.CURVE; rate linear in depth, the interval is 60 / rate).
+--             (DP.CURVE; rate linear in depth, the interval is 60 / rate),
+--             down to the Nether's border (Round 90): none in the band.
 --   cap       2 down to -500 (the last T3 node), 4 down to -1000, 6 below,
 --             counted over every pulse arrival within 24 nodes of the
 --             player, whoever's roll brought it: a group shares one cap.
@@ -273,6 +274,14 @@ function DP.effect(id, pos)
 	grug_core.particles.play(id, {caster = pos})
 end
 
+-- No arrival in the Nether (Round 90, plan section 3.3: its mobs are the
+-- layout's): a player below the border rolls nothing. A stub grug_core
+-- without the zone (an older fixture) has no Nether.
+function DP.in_nether(pos)
+	local nether = grug_core.nether
+	return nether ~= nil and nether.place_at(pos) ~= nil
+end
+
 local function player_within(pos, radius)
 	for _, object in ipairs(core.get_objects_inside_radius(pos, radius)) do
 		if object:is_player() then
@@ -379,7 +388,7 @@ function DP.player_tick(player, now)
 	if st.pending then
 		return advance(st, now)
 	end
-	local rate = DP.rate(pos.y)
+	local rate = DP.in_nether(pos) and 0 or DP.rate(pos.y)
 	if rate <= 0 then
 		st.owed = nil
 		return "idle"

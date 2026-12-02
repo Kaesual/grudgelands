@@ -1,0 +1,12 @@
+ACTION[Main]: [grug_core] Nether reset 2: cleared the probe's Nether state
+ACTION[Main]: [r90_reset_probe] boot 3: pending true, applied 2, state before "boot2" after ""
+ACTION[Main]: [r90_reset_probe] ok   boot 3 is planned
+ACTION[Main]: [r90_reset_probe] ok   boot 3: pending true
+ACTION[Main]: [r90_reset_probe] ok   boot 3: applied 2
+ACTION[Main]: [r90_reset_probe] ok   boot 3: the probe's state is ""
+ACTION[Main]: [grug_core] Nether reset 2 applied to the world (was 1)
+ACTION[Server]: [grug_core] Nether reset check: number 2, applied 2, marker in the map, confirmed false, verdict not_deleted
+ERROR[Server]: [GRUG-SEVERE] grug_core nether reset: the Nether's map blocks are still there although grug_reset_nether was raised | Nether number 2, record 1: delete the map blocks with posy <= -313 and start again; the setting stays as it is
+ACTION[Server]: [r90_reset_probe] ok   boot 3: band blocks in the map: true (grug_materials:t6_stone)
+ACTION[Main]: [r90_reset_probe] ok   the game stopped the server itself (0.0 s)
+ACTION[Main]: [r90_reset_probe] RESULT PASS checks=6 failures=0 t=0.0s

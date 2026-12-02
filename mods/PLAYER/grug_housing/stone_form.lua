@@ -238,7 +238,7 @@ end
 local function travel_api()
 	local home = rawget(_G, "grug_home")
 	if home and type(home.travel_from_claim) == "function" and
-			type(home.known_waypoints) == "function" then
+			type(home.travel_waypoints) == "function" then
 		return home
 	end
 end
@@ -296,7 +296,7 @@ end
 -- The Waypoints tab: one Travel button per discovered waystone of the own
 -- network; the stone itself is not listed.
 local function waypoints_formspec(player, session, home, header)
-	local rows = home.known_waypoints(player)
+	local rows = home.travel_waypoints(player)
 	local height = 2.6 + 0.7 * math.max(1, #rows)
 	local fs = {theme.frame(10.75, height + TAB_OFFSET, nil, nil, player), header,
 		"container[0," .. TAB_OFFSET .. "]",

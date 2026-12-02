@@ -23,6 +23,9 @@
 --    own hall's stone is discovered by proximity and by right-click, lists
 --    the network and is a destination arriving at the hall's arrival
 --    socket, the enemy hall's stone is inert.
+-- R90. A stone another mod registers (the Nether's hall): hidden until
+--    discovered, of every faction, no map marker, no Expeditions tab, its
+--    trip and refusal its owner's, a stone with no place.
 -- C. The mapgen data: every start blueprint has one waystone, at its
 --    `travel_waypoint` socket, on a signature-stone cross; every capital
 --    core has one at its socket; the shared stable publishes the
@@ -421,6 +424,92 @@ fields({go_breach_road_accord="Travel"}); finish()
 check(player.pos.x == HALL.accord.x - 1 and player.pos.z == 0 and
  math.abs(player.pos.y - 100.51) < 1e-9 and
  BREACH.halls.accord.arrival.x == HALL.accord.x - 1, "B arrives at the hall's arrival socket")
+drop_timeouts()
+
+-- Round 90: a stone another mod registers (grug_home.register_waystone; the
+-- Nether's arrival hall, grug_nether_portal): of every faction, hidden until
+-- discovered, never a map marker, its trip and its refusal its owner's.
+player.pos = vnew(STONE.dawnmere.x + 1, 101, 0)
+home.use_waystone(player, STONE.dawnmere)
+local unknown_before = select(2, formspec:gsub("Not yet visited", ""))
+local rows_before = select(2, formspec:gsub("label%[0%.4", ""))
+local NHALL = vnew(30000, 101, 0)
+cells[key(NHALL)] = "grug_mapgen:waystone"
+local owner_trips, barred = {}, nil
+home.register_waystone({id="nether_hall", label="Arrival Hall", pos=NHALL, any=true,
+ hidden=true, no_map=true, refuse=function() return barred end,
+ travel=function(p, origin, still)
+  owner_trips[#owner_trips + 1] = {origin=origin.id, still=still(p)}
+  return true
+ end})
+local ok_dup = pcall(home.register_waystone, {id="nether_hall", label="again"})
+check(not ok_dup, "R90 an id is registered once")
+home.use_waystone(player, STONE.dawnmere)
+local unknown_now = select(2, formspec:gsub("Not yet visited", ""))
+check(not formspec:find("Arrival Hall", 1, true) and not formspec:find("nether_hall", 1, true) and
+ unknown_now == unknown_before and select(2, formspec:gsub("label%[0%.4", "")) == rows_before, "R90 hidden: no row, no greyed entry, no count while not discovered")
+local marks_before = #home.known_waypoints(player)
+local function travels(id)
+ for _, r in ipairs(home.travel_waypoints(player)) do if r.id == id then return true end end
+ return false
+end
+check(not travels("nether_hall"), "R90 the Claim Stone's list (travel_waypoints): not before the discovery")
+fields({go_nether_hall="Travel"})
+check(#owner_trips == 0 and #emerge == 0 and last_chat() == "You have not visited that waystone yet.",
+ "R90 hidden: a forged click is refused like any unvisited stone")
+-- discovered by standing at it (the only way there is the gated portal)
+player.pos = vnew(NHALL.x + 2, 101, 1); step()
+check(known():find("nether_hall", 1, true) and flashes[#flashes] == "Waypoint discovered: Arrival Hall",
+ "R90 discovered at the stone, like any waystone")
+check(#home.known_waypoints(player) == marks_before, "R90 no map marker, discovered or not")
+check(travels("nether_hall") and #home.travel_waypoints(player) == marks_before + 1,
+ "R90 the Claim Stone's list (travel_waypoints) has it once discovered; the map still not")
+-- its list: no Expeditions tab, the own network; it is an origin like any stone
+home.use_waystone(player, NHALL)
+check(formspec:find("Arrival Hall Waystone", 1, true) and formspec:find("You are here", 1, true) and
+ formspec:find("go_dawnmere", 1, true) and not formspec:find("waystone_tab_", 1, true),
+ "R90 the hall's list: the network, no Expeditions tab")
+fields({go_dawnmere="Travel"}); finish()
+check(math.abs(player.pos.x - STONE.dawnmere.x) <= 1, "R90 from the hall's stone to Dawnmere")
+drop_timeouts()
+-- a destination once discovered: the owner makes the trip, its refusal first
+home.use_waystone(player, STONE.dawnmere)
+check(formspec:find("go_nether_hall", 1, true), "R90 listed once discovered")
+barred = "The way to the Nether is sealed."
+fields({go_nether_hall="Travel"})
+check(#owner_trips == 0 and last_chat() == barred, "R90 the owner's refusal")
+barred = nil
+player.combat = true; fields({go_nether_hall="Travel"}); player.combat = false
+check(#owner_trips == 0 and last_chat() == "Cannot travel in combat.", "R90 the waystones' rules first (combat)")
+fields({go_nether_hall="Travel"})
+check(#owner_trips == 1 and owner_trips[1].origin == "dawnmere" and owner_trips[1].still == true and
+ #emerge == 0, "R90 the owner makes the trip; `still` asks the origin")
+-- of every faction: a Throng character sees it too once discovered, never before
+data.faction = "throng"
+player.pos = vnew(STONE.sunscar.x + 1, 101, 0); step()
+home.use_waystone(player, STONE.sunscar)
+check(formspec:find("go_nether_hall", 1, true), "R90 the same discovery serves either faction")
+-- the stored text keeps it beside the faction's own stones
+check(known():find("nether_hall", 1, true), "R90 kept in the stored list")
+data.faction = "accord"
+-- a stone that stands only later (its owner writes the node at the first visit): nobody
+-- discovers it before, standing where it will stand; grug_home.place_waystone gives the place
+local LATE = vnew(31000, 101, 0)
+home.register_waystone({id="late_hall", label="Late Hall", any=true, hidden=true, no_map=true})
+player.pos = vnew(LATE.x + 1, 101, 0); step()
+check(not known():find("late_hall", 1, true), "R90 no place yet: not discovered")
+home.place_waystone("late_hall", LATE)
+step()
+check(known():find("late_hall", 1, true) and vector.distance(grug_home.waystone_pos("late_hall"), LATE) == 0,
+ "R90 placed: discovered at its stone, its position known")
+home.place_waystone("late_hall", vnew(0, 0, 0))
+check(vector.distance(grug_home.waystone_pos("late_hall"), LATE) == 0, "R90 a placed stone keeps its place")
+-- a stone with no place in this world (no layout): discovered by nobody, kept, refused
+home.register_waystone({id="nowhere", label="Nowhere", any=true, hidden=true, no_map=true,
+ refuse=function() return "Sealed." end})
+player.pos = vnew(0, 101, 0); step()
+check(not known():find("nowhere", 1, true) and grug_home.waystone_pos("nowhere") == nil and
+ grug_home.waystone_arrival("nowhere") == nil, "R90 a stone with no place: not discovered, no position")
 drop_timeouts()
 
 -- ---------------------------------------------------------------------------

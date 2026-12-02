@@ -59,9 +59,12 @@ and `git tag -l`.
   hosting platform's upgrade contract
   ([upgrade contract](docs/technical/upgrade-contract.md)): every upgrade is
   **compatible**, needs a **map reset**, a **migration** (since Round 43) or
-  a **new server**, declared in `tools/web_data/upgrade.json` (schema 3) and
-  checked by `python3 tools/check_upgrade.py`. New server wins; map reset
-  and migrate combine. Exactly one real world existed then (the user's
+  a **new server**, or a **Nether reset** beside them (since Round 90: the
+  band below the world emptied, the overworld kept), declared in
+  `tools/web_data/upgrade.json` (schema 4) and checked by
+  `python3 tools/check_upgrade.py`. New server wins; map reset and migrate
+  combine, a map reset includes a Nether reset, and a Nether reset combines
+  with migrate (the contract's §1 table). Exactly one real world existed then (the user's
   production server on 0.40.0); nothing checks, audits or supports older
   versions.
 - **Migrations only through the tool, with a test.** A change the new code
@@ -84,7 +87,10 @@ and `git tag -l`.
   earlier step's online work having finished. An existing world without a
   version record is 0.41.0 (a new world takes the game's version). The map reset (`grug_reset_world`,
   `grug_core.map_reset`) stays the map's mechanism; new map-bound state gets
-  its clear in the same change.
+  its clear in the same change. The Nether reset (`grug_reset_nether`,
+  `grug_core.nether_reset`) is the band's; new Nether-bound state gets its
+  clear the same way (upgrade contract §6.4), and a change to what the Nether's
+  generator writes declares a Nether reset.
 - **`origin/main` history is never rewritten** (contract R8): the platform
   fetches released commits to create test realms, restore backups and build
   its migration runner.
@@ -94,7 +100,7 @@ and `git tag -l`.
   `register_alias`. Unknown ids in saved state are ignored or dropped, never
   a crash.
 - **Every lane classifies its change** (compatible, map reset, migrate, new
-  server) in its report and the reviewer checks it; a new-server change is
+  server, Nether reset) in its report and the reviewer checks it; a new-server change is
   reported before it is built
   ([round workflow](docs/process/round-workflow.md#3-gates)).
 - A compatible version should boot every world of the version before,

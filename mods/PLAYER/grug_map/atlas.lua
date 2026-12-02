@@ -174,6 +174,21 @@ function M.on_map(view, position)
 		z = math.max(view.min_z + EDGE_MARGIN, math.min(view.max_z - EDGE_MARGIN, position.z))}
 end
 
+-- The Nether (Round 90, plan section 3.2; grug_core.nether): no map shows
+-- anything there, and no map shows a player across the border, in either
+-- direction. A stub grug_core without the zone (a fixture) has no Nether.
+function M.in_nether(position)
+	local core_table = rawget(_G, "grug_core")
+	local nether = core_table and core_table.nether
+	return nether ~= nil and type(position) == "table" and nether.place_at(position) ~= nil
+end
+
+-- Whether a player at `b` may be drawn on the map of a player at `a`: both
+-- in the Nether or both outside it.
+function M.same_side(a, b)
+	return M.in_nether(a) == M.in_nether(b)
+end
+
 function M.register_marker_provider(name, callback)
 	assert(type(name) == "string" and name ~= "" and
 		type(callback) == "function", "[grug_map] invalid marker provider")

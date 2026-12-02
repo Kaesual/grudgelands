@@ -166,6 +166,15 @@ grug_perf_profile_minutes (Save the engine profile every N minutes) int 0 0 1440
 #    and keeps everything else. A claimed home goes with the old map.
 grug_reset_world (Map reset counter, set by the hosting platform) int 0 0
 
+#    Owned by the hosting platform; never change it by hand. The platform
+#    raises it by one, after deleting the Nether's map blocks (every block
+#    with posy <= -313) while the server is stopped: on the operator's word,
+#    and once with the upgrade to the first Nether release; no scheduled
+#    job. The next start throws the old Nether's state away and generates
+#    the Nether with a new layout; a character that logged out down there is
+#    sent home at its next join and keeps everything. The overworld stays.
+grug_reset_nether (Nether reset counter, set by the hosting platform) int 0 0
+
 #    The web bridge (docs/technical/web-bridge.md): the base URL of the
 #    hosting platform's bridge the server talks to. Set by the
 #    platform together with the token below; empty leaves the bridge off.

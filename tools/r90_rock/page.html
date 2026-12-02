@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Gestein des Nethers · Grudgelands</title>
+<style>
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  --paper: #181817; --panel: #222220; --ink: #efece2; --dim: #b7b5a9;
+  --line: #47453d; --sulphur: #e0ca8e;
+  font: 15px/1.45 "Source Sans 3", system-ui, sans-serif;
+}
+body { margin: 0; color: var(--ink); background: var(--paper) }
+main, header { width: min(1520px, 94%); margin: auto }
+header { display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid var(--line); height: 51px; color: var(--dim); font-size: .88rem }
+header strong { color: var(--ink); font-family: "Baskerville", Georgia, serif;
+  letter-spacing: .07em; font-weight: normal; font-size: 1.05rem }
+h1, h2, p, figure { margin: 0 }
+h1, h2, .stone-name { font-family: "Baskerville", Georgia, serif; font-weight: normal }
+h1 { font-size: clamp(2.7rem,5vw,5.1rem); line-height: 1.06; letter-spacing: -.047em }
+.intro { margin: 25px 0 20px }
+.intro p { color: var(--dim); margin-top: .4rem }
+button, summary { color: inherit; font: inherit; cursor: pointer }
+button { background: none; border: 0 }
+button:focus-visible, summary:focus-visible { outline: 2px solid #f8e5a9; outline-offset: 3px }
+#directions { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px }
+.direction { padding: 0; text-align: left; border: 1px solid var(--line); background: var(--panel);
+  display: flex; flex-direction: column }
+.direction:hover { border-color: var(--dim) }
+.direction[aria-pressed=true] { border-color: var(--sulphur); background: #2c2a24 }
+.sample { display: grid; grid-template-columns: 3fr 1fr; gap: 2px; width: 100%; height: 78px;
+  background: #161615; overflow: hidden }
+.sample img { width: 100%; height: 78px; object-fit: cover; image-rendering: pixelated }
+.stone-name, .note { display: block; margin: 0 14px }
+.stone-name { margin-top: 8px; display: flex; align-items: center; gap: 8px; font-size: 1.55rem }
+.stone-name::before { content: ""; border: 1px solid #807d70; border-radius: 50%; width: .62rem;
+  height: .62rem; flex: none }
+[aria-pressed=true] .stone-name::before { background: var(--sulphur); border-color: var(--sulphur) }
+.note { margin-top: 2px; margin-bottom: 12px; font-size: .88rem; color: var(--dim); line-height: 1.42 }
+fieldset { padding: 0; margin: 0; border: 0; min-width: 0 }
+.controls { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between;
+  gap: 12px 20px; padding: 19px 0 12px }
+legend { font-size: .78rem; margin-bottom: 4px; color: var(--dim); padding: 0 }
+.switches { display: flex; flex-wrap: wrap; gap: 4px }
+.switches button { padding: 4px 10px; font-size: .87rem; background: #262624; border: 1px solid #414039 }
+.switches button:hover { background: #393832 }
+.switches button[aria-pressed=true] { background: #e3ddcb; color: #202019; border-color: #e3ddcb }
+.pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+figcaption { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; padding: 6px 0 }
+figcaption strong { font-weight: 550 }
+figcaption small { color: var(--dim); font-size: .78rem }
+.enlarge { padding: 0; display: grid; place-items: center; width: 100%; aspect-ratio: 720/384;
+  background: #111110; border: 1px solid var(--line); cursor: zoom-in }
+.enlarge img { width: 100%; height: 100%; object-fit: contain; min-height: 0; image-rendering: pixelated }
+#cutline { color: var(--dim); padding: .65rem 0; font-size: .91rem }
+footer { margin: 16px 0 35px; border-top: 1px solid var(--line); display: grid;
+  grid-template-columns: 1fr 1fr; gap: 28px; padding-top: 16px }
+footer h2, summary { font-size: 1.05rem; font-weight: 600; font-family: inherit }
+footer p, details figcaption { color: var(--dim); font-size: .88rem; margin-top: 5px }
+.sheets { display: grid; grid-template-columns: repeat(2,minmax(0,256px)); gap: 12px; padding: 12px 0 }
+.sheets img { display: block; width: 100%; image-rendering: pixelated }
+dialog { padding: 12px; background: var(--paper); border: 1px solid var(--line);
+  width: max-content; max-width: 97vw; color: var(--ink) }
+dialog::backdrop { background: #080807e8 }
+dialog form { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px }
+dialog button { border: 1px solid var(--line); padding: 3px 10px }
+dialog img { display: block; width: auto; height: auto; max-height: 78vh; max-width: 93vw;
+  min-width: min(86vw, 1080px); object-fit: contain; image-rendering: pixelated }
+@media(max-width: 850px) {
+  .sample, .sample img { height: 58px }
+  .stone-name, .note { margin-left: 9px; margin-right: 9px }
+  .stone-name { font-size: 1.28rem }
+}
+@media(max-width: 620px) {
+  main, header { width: 94% }
+  .intro { margin: 15px 0 }
+  #directions { grid-template-columns: 1fr; gap: 6px }
+  .direction { position: relative; display: block; padding: 3px 0 2px 66px }
+  .sample { position: absolute; inset: 0 auto 0 0; width: 66px; height: auto;
+    grid-template-columns: 1fr; grid-template-rows: minmax(0,2fr) minmax(0,1fr) }
+  .sample img { height: 100%; min-height: 0 }
+  .stone-name { margin-top: 5px; font-size: 1.2rem }
+  .note { font-size: .81rem; margin-bottom: 6px }
+  .controls { padding-top: 12px }
+  .pair, footer { gap: 7px }
+  figcaption { display: block; font-size: .89rem }
+  figcaption small { display: block; font-size: .74rem }
+  footer { grid-template-columns: 1fr; gap: 16px }
+}
+</style>
+<header><strong>Grudgelands</strong><span>Runde 90 · Materialauswahl</span></header>
+<main>
+  <div class="intro">
+    <h1>Gestein des Nethers</h1>
+    <p>Drei Entwürfe für Brimstone und das Grenzgestein darüber. Wähle eine Probe für den Vergleich.</p>
+  </div>
+  <div id="directions" role="group" aria-label="Gesteinsentwurf"></div>
+  <div class="controls">
+    <fieldset><legend>Ansicht</legend><div id="scenes" class="switches"></div></fieldset>
+    <fieldset><legend>Licht</legend><div id="lights" class="switches"></div></fieldset>
+  </div>
+  <div class="pair">
+    <figure><figcaption><strong id="selected"></strong><small>Entwurf</small></figcaption>
+      <button class="enlarge" type="button" aria-label="Entwurf vergrößern"><img id="study" alt=""></button></figure>
+    <figure><figcaption><strong>Schwefelsprenkel</strong><small>Bisherige Textur</small></figcaption>
+      <button class="enlarge" type="button" aria-label="Bisherige Textur vergrößern"><img id="reference" alt=""></button></figure>
+  </div>
+  <p id="cutline" aria-live="polite"></p>
+  <footer>
+    <section><h2>Offline-Renderings</h2>
+      <p>Die Texturen haben 16 Pixel pro Knoten. Beide Bilder verwenden dieselbe Geometrie, Kamera und Beleuchtung.
+      Die neuen Texturen wiederholen sich nach 16 Knoten entlang jeder Flächenachse. Auf einer ebenen Trittfläche läuft das
+      Muster durch. An einer rechtwinkligen Kante wechselt die Projektion.</p>
+      <p>Die Fackel beginnt bei Lichtstufe 12, die Lavarinne bei 13. Pro Knoten Weg geht eine Stufe
+      verloren. Der Verlauf nutzt die Standard-Helligkeitskurve mit Gamma 1. Lichtfarben und das schwache
+      Hallenlicht auf Stufe 4 sind Annäherungen. Clientbelichtung, Nebel, Verdeckung des Lichts,
+      Mipmaps und Bewegung fehlen.</p>
+    </section>
+    <details><summary>Beide Texturbögen ansehen</summary>
+      <div class="sheets">
+        <figure><img id="rock-sheet" alt=""><figcaption>Brimstone · 16 × 16 Knoten</figcaption></figure>
+        <figure><img id="border-sheet" alt=""><figcaption>Grenzgestein · 16 × 16 Knoten</figcaption></figure>
+      </div>
+    </details>
+  </footer>
+  <noscript>Für den Vergleich muss JavaScript aktiviert sein. Die Seite funktioniert vollständig offline.</noscript>
+</main>
+<dialog id="zoom">
+  <form method="dialog"><strong id="zoom-title"></strong><button>Schließen</button></form>
+  <img id="zoom-image" alt="">
+</dialog>
+<script type="application/json" id="art">__ROCK_ART__</script>
+<script>
+const assets = JSON.parse(document.getElementById("art").textContent);
+const directions = {
+  breccia: ["Bruchbrekzie", "Graubraune Bruchstücke liegen in rotem Kitt, Schwefel sitzt in offenen Fugen. Einzelne Flächen wirken wie loses Geröll."],
+  flow: ["Fließbänder", "Rostrote Schmelzbänder falten sich um dunkle Linsen. Auf einer langen Wand fällt ihre gemeinsame Laufrichtung auf."],
+  scoria: ["Blasenschlacke", "Aufgebrochene Gasblasen häufen sich in porösen Nestern. Vor den dunkelsten Nestern verliert der Rücken der Suturemaw an Kontur."]
+};
+const scenes = {
+  wall: ["Wand", "40 Knoten breite und 14 Knoten hohe Rückwand. Die Fackel sitzt mittig an der Wand, die Lavarinne verläuft an ihrem Fuß."],
+  floor: ["Boden", "42 × 41 Knoten Boden aus 2,4 Knoten Augenhöhe. Die Fackel steht im Vordergrund, die Lavarinne liegt links."],
+  steps: ["Terrassen", "Die gerade Treppe geht rechts in eine Außenecke über. Vor der untersten Stufe liegt links eine einzelne Halbplatte."],
+  roof: ["Grenzgestein", "Blick unter die Decke. Eine Lage Grenzgestein steht über der Brimstone-Wand vor. Die Unterseite erhält die Flächenschattierung des Clients."],
+  cast: ["Suturemaw", "Die Viertelansicht der Suturemaw steht in Originalgröße auf dem Boden. Körper und Boden teilen sich den Fußpunkt und den Blickwinkel."],
+  close: ["Nahsicht", "Genau 3 × 3 Knoten Boden. Jeder der 48 × 48 Texturpixel ist im Render acht Pixel breit."]
+};
+const lights = {neutral: "Neutrales Licht", torch: "Fackel", lava: "Lava", hall: "Fast dunkel"};
+const state = {direction: "breccia", scene: "wall", light: "neutral"};
+const byId = id => document.getElementById(id);
+
+function choices(container, key, options, views) {
+  const buttons = new Map();
+  for (const [id, label] of Object.entries(options)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    if (key === "direction") {
+      button.className = "direction";
+      button.innerHTML = '<span class="sample" aria-hidden="true"><img alt=""><img alt=""></span>' +
+        '<span class="stone-name"></span><span class="note"></span>';
+      button.querySelector(".stone-name").textContent = label[0];
+      button.querySelector(".note").textContent = label[1];
+      button.querySelectorAll("img").forEach((img, i) => { img.src = assets[id].sheets[i]; });
+    } else {
+      button.textContent = views ? label[0] : label;
+    }
+    button.addEventListener("click", () => { state[key] = id; update(); });
+    byId(container).append(button);
+    buttons.set(id, button);
+  }
+  return () => buttons.forEach((button, id) => {
+    button.setAttribute("aria-pressed", String(id === state[key]));
+  });
+}
+
+const controls = [choices("directions", "direction", directions),
+                  choices("scenes", "scene", scenes, true),
+                  choices("lights", "light", lights)];
+function update() {
+  const {direction, scene, light} = state;
+  const name = directions[direction][0];
+  byId("selected").textContent = name;
+  byId("cutline").textContent = scenes[scene][1];
+  for (const [id, art, title] of [["study", direction, name], ["reference", "old", "Schwefelsprenkel"]]) {
+    byId(id).src = assets[art][scene][light];
+    byId(id).alt = [title, scenes[scene][0], lights[light]].join(" · ");
+  }
+  for (const [i, id] of ["rock-sheet", "border-sheet"].entries()) {
+    byId(id).src = assets[direction].sheets[i];
+    byId(id).alt = name + (i ? ", Grenzgestein" : ", Brimstone");
+  }
+  controls.forEach(sync => sync());
+}
+for (const button of document.querySelectorAll(".enlarge")) {
+  button.addEventListener("click", () => {
+    const image = button.querySelector("img");
+    byId("zoom-title").textContent = image.alt;
+    byId("zoom-image").src = image.src;
+    byId("zoom-image").alt = image.alt;
+    byId("zoom").showModal();
+  });
+}
+update();
+</script>
+</html>

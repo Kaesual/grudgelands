@@ -99,6 +99,16 @@ its edge; other markers there stay undrawn. The minimap needs no such rule:
 beyond the bounds it holds no tile, so its sea disc shows, and it places party
 members by their real positions, rim arrows included.
 
+**The Nether (Round 90):** its map is empty. Below the border chunk's top
+(y = −4993) the minimap shows no map and no marker, only a near-black disc
+with the arrows; the map window shows a plain "No map here" box in the map's
+place (no map, markers, layer buttons or scrollbars; the quest column stays).
+No map shows a party member across the border, in either direction: a
+member in the Nether has no arrow on a map above it, one above none on a
+map in the Nether (`grug_map.atlas.same_side`). The location line and the
+banner name the place: "The Nether", "Arrival Hall" (working names), with no
+town, capital, claim or zone discovery from the surface above.
+
 Round 16 (approved 2026-09-22): authored quest givers have individual icon
 markers with the same per-player ready/available/active/low precedence as
 world symbols (`low`, the silver "!", means "only quests 10 or more levels

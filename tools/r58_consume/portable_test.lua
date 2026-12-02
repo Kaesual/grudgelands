@@ -15,7 +15,8 @@
 --
 -- A. The 12 items (levels, tiers, icons) and the 6 Remains nodes; the
 --    status row and its pictures.
--- B. Use: below the level, outside the band and while an effect runs it is
+-- B. Use: below the level, outside the band (the T6 band ending at the
+--    Nether's border, Round 90) and while an effect runs it is
 --    refused with nothing taken; a use takes one item and starts the slot.
 -- C. Persistence: a leave and join (offline time does not count), a death
 --    (grug_core's clear first, then the re-apply), the crash (the timer save,
@@ -316,6 +317,8 @@ local function boot()
 		add_item = function() end,
 	}
 	grug_core = {}
+	-- Round 90 (lane ZONE): the Nether's zone ends the T6 band at its border.
+	grug_core.nether = dofile(repo .. "/mods/CORE/grug_core/nether.lua")
 	function grug_core.mono_time() return core.get_us_time() / 1e6 end
 	function grug_core.in_combat() return false end
 	dofile(repo .. "/mods/CORE/grug_core/hud_layout.lua")
@@ -520,6 +523,15 @@ local ok, err = grug_guild.start_effect(alice, "ore_sense", 3)
 check(not ok and err == "depth", "B start_effect outside the band says depth")
 ok, err = grug_guild.start_effect(alice, "ore_sense", 9)
 check(not ok and err == "unknown", "B an unknown tier says unknown")
+-- Round 90: the T6 band ends at the Nether's border chunk.
+eq(grug_guild.band_text(6), "between y -1001 and -4992", "B the T6 band ends above the Nether")
+local deep = fake_player("deep", {x = 0, y = -6000, z = 0}, 60)
+join(deep)
+ok, err = grug_guild.start_effect(deep, "ore_sense", 6)
+check(not ok and err == "depth", "B no T6 effect starts in the Nether")
+deep:set_pos({x = 0, y = -4992, z = 0})
+check(grug_guild.start_effect(deep, "ore_sense", 6) == true, "B ...one node above it, it does")
+check(grug_guild.stop_effect(deep), "B (stopped)")
 
 alice:set_pos({x = 0, y = -349, z = 0})
 eq(use(alice, "grug_guild:ore_sense_t3", 2), 1, "B a use in the band takes one item")

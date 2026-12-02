@@ -23,7 +23,12 @@
 --   O  logout death: leaving in PvP combat credits the kill and announces it,
 --      the next join dies through the normal path without a second message
 --      or credit; leaving outside PvP combat, or at shutdown, is no death;
---   R  change callbacks fire once per change (and once at join).
+--   R  change callbacks fire once per change (and once at join);
+--   N  the Nether (Round 90): contested below the border under every column,
+--      the deep ocean's too, the arrival hall ends the flag for both
+--      factions with the 60 s contact kept, no attack out of it or heal
+--      from it, eligibility by faction, the environment's finish credits
+--      the enemy, the combat logout below is death.
 -- Usage (repo root): luajit tools/r31_pvp/portable_test.lua [REPO]
 grug_sounds = {play = function() return false end, CLICK_STYLE = ""} -- Round 34 sound hooks: silent here
 local repo = arg[1] or "."
@@ -587,6 +592,69 @@ do
 	check(sa.guards == 2 and sa.kings == 1 and sa.generals == 1 and sa.captains == 1,
 		"D: NPC counters (guards 2, kings 1, generals 1, captains 1)")
 	leave(a); leave(t); leave(h); leave(b)
+end
+
+------------------------------------------------------------------------------
+-- N: the Nether (Round 90 lane ZONE): the real grug_core/nether.lua with an
+-- arrival hall; through the real sample, the gate, the logout and the
+-- credit. Before O, whose shutdown ends every later logout death.
+------------------------------------------------------------------------------
+do
+	grug_core.nether = dofile(repo .. "/mods/CORE/grug_core/nether.lua")
+	grug_core.nether.set_hall({min = vec(-10, -5210, -10), max = vec(10, -5200, 10)})
+	local HALL, UNDER_SEA, UNDER_OWN = vec(0, -5209.5, 0), vec(150, -6000, 0), vec(-50, -6000, 0)
+	for _, f in ipairs({"accord", "throng"}) do
+		eq(grug_pvp.territory_at(UNDER_SEA, f), "contested", "N: under the deep ocean contested for " .. f)
+		eq(grug_pvp.territory_at(UNDER_OWN, f), "contested", "N: under accord land contested for " .. f)
+		eq(grug_pvp.territory_at(HALL, f), "friendly", "N: the hall friendly for " .. f)
+	end
+	eq(grug_pvp.territory_at(vec(150, -4992, 0), "accord"), nil, "N: above the border the sea's rule")
+	local a, t, h = fresh_pair("neth")
+	a.pos, t.pos, h.pos = UNDER_SEA, UNDER_SEA, UNDER_OWN
+	tick()
+	check(state(a).reason == "location_contested" and state(t).reason == "location_contested" and
+		state(h).reason == "location_contested", "N: every player below the border is flagged")
+	check(grug_pvp.can_harm(a, t) and grug_pvp.can_harm(t, a), "N: enemies below fight")
+	check(not grug_pvp.can_harm(a, h), "N: the own faction is never harmable below either")
+	-- Into the hall: the flag ends for both factions; the contact keeps it 60 s.
+	a.pos, t.pos = HALL, HALL
+	tick()
+	check(not state(a).flagged and not state(t).flagged, "N: the hall ends the flag for both factions")
+	check(not grug_pvp.can_harm(a, t), "N: no fight inside the hall")
+	check(not grug_pvp.can_harm(a, h) and not grug_pvp.can_harm(h, a), "N: (own faction)")
+	check(not grug_pvp.can_support(a, h), "N: no heal from the hall on a flagged ally")
+	t.pos = UNDER_SEA
+	tick()
+	check(not grug_pvp.can_harm(a, t) and not grug_pvp.can_harm(t, a), "N: no attack out of the hall, none into it")
+	a.pos = UNDER_SEA
+	tick()
+	grug_core.deal_ability_damage(t, a, 10)
+	a.pos = HALL
+	tick()
+	check(state(a).flagged and state(a).reason == "contact", "N: a contact keeps the flag in the hall")
+	check(grug_pvp.can_harm(t, a), "N: ...so the hall is no instant escape")
+	advance(61); tick()
+	check(not state(a).flagged, "N: 60 s after the contact the hall is safe")
+	-- The environment finishes a player an enemy brought low: the enemy's kill.
+	a.pos = UNDER_SEA
+	tick()
+	local kills, blows = grug_pvp.stats(t).kills, grug_pvp.stats(t).killing_blows
+	grug_core.deal_ability_damage(t, a, 10)
+	advance(5)
+	a:set_hp(0, {type = "node_damage"})
+	eq(a.hp, 0, "N: lava finishes the player")
+	check(grug_pvp.stats(t).kills == kills + 1 and grug_pvp.stats(t).killing_blows == blows,
+		"N: the enemy's damage 5 s before earns the kill, the environment's blow no killing blow")
+	a.hp = 100
+	-- The combat logout below the border, unchanged.
+	a.pos = UNDER_SEA
+	tick()
+	grug_core.deal_ability_damage(t, a, 10)
+	advance(3)
+	leave(a)
+	eq(a.meta:get_string("grug_pvp:logout_death"), "1", "N: leaving in PvP combat below is death")
+	leave(t); leave(h)
+	grug_core.nether = nil
 end
 
 ------------------------------------------------------------------------------

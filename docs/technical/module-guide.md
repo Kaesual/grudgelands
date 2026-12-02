@@ -10,7 +10,7 @@ spans are repository-relative. This is not a fresh certification of every API.
 Which mod owns what: the [mod ownership map](mod-map.md). Related technical
 references: [Lua/engine constraints](luanti-lua.md),
 [reference projects](../reference_projects.md), [vendor patches](../../VENDOR.md),
-[upstream workarounds](upstream-workarounds.md).
+[upstream workarounds](upstream-workarounds.md), [the Nether's generator](nether-generator.md), [the Nether's hazards](nether-hazards.md).
 
 The guide is split by area into the files under `modules/`; read only
 the area you need, its **Rules** blocks first. Every `## ` heading below the
@@ -79,7 +79,11 @@ its topic lives:
   and start preload: [preparation](modules/mapgen.md#preparation);
 - the world version record, start guard, migration runner and map reset:
   [world version and migrations](modules/platform.md#world-version-and-migrations)
-  and the [upgrade contract](upgrade-contract.md);
+  and the [upgrade contract](upgrade-contract.md); the Nether as one zone
+  (`nether.lua`, whose `place_at` every rule below the border asks:
+  [PvP](modules/combat-classes.md#pvp), [mapgen](modules/mapgen.md#mapgen-and-biomes))
+  and the Nether reset (`nether_reset.lua`): the
+  [upgrade contract §6](upgrade-contract.md#6-the-nether-reset);
 - the registry of the per-character clears a deletion runs
   (`character_delete.lua`): the [rule](#rules-for-every-mod) and
   [the deletion](modules/platform.md#web-bridge);

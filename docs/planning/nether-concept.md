@@ -1,11 +1,10 @@
 # The Nether: concept of the first version
 
 The record of the design discussion of 2026-11-29 between the user and the coordinator.
-Nothing here is built. It replaces the direction of
-[world.md §10](../design/world.md#10-the-nether-v2-a-future-system-not-built) (island
-crossings as a travel layer, 2026-08-06) for the first version; that section is rewritten
-when the first Nether round lands. Until then this file is the plan's source, and the round
-plans of Rounds 90–92 cite it.
+It replaces the direction of 2026-08-06 (island crossings as a travel layer) for the first
+version. Round 90 built the first part; what is built is described in
+[world.md §10](../design/world.md#10-the-nether), which outranks this file where they
+differ. For Rounds 91 and 92 this file stays the plans' source.
 
 Lines marked **Ruling** are the user's decisions of 2026-11-29. Lines marked **Proposal**
 are the coordinator's and stand until the user rules otherwise. §11 lists what is open.
@@ -32,8 +31,11 @@ generated ground, fought through by a group, with a boss at an unknown place.
 - No mounts in the first version.
 - Its map is empty: the minimap and the atlas show nothing there.
 - Nothing can be dug in the first version, and the only thing a player places is a torch.
-  Every place without lava is dark; there is a lot of lava.
-- A first exploration to the boss cave takes a group 45–90 minutes.
+  Every place without lava is dark; there is a lot of lava. (Replaced by the user's
+  ruling 18 of 2026-12-01: sparse, faint glowing rock is part of the layout, darkness
+  still prevails; [round90-plan.md](round90-plan.md#after-the-first-test-2026-11-30).)
+- A first exploration to the boss cave takes a group 45–90 minutes. (Dropped by the
+  user's ruling 2 of 2026-11-30: the time to the altar is no target and no measure.)
 
 **What the levels mean today:** a player's damage against a mob above their level is
 multiplied by `max(0.25, 1 − 0.05 × gap)` ([combat_stats.md §2](../design/combat_stats.md)):
@@ -191,7 +193,9 @@ Following lava upstream always leads back to the entrance.
 ## 5. The environment
 
 - **Lava** lights the place and marks the way home. It stays where the generator wrote
-  it, under the same guard that holds the Expeditions' lava.
+  it, under the same guard that holds the Expeditions' lava. (Built otherwise in Round 90:
+  Nether lava is a node of its own that never flows, no guard is involved; glowing rock
+  lights the place faintly too.)
 - **Poison water** (green or purple): a boat crosses it, a swimmer takes damage. Damage
   throws a rider out of a boat already, so mobs that attack boats make a crossing tense.
   What boats are today ([boats.md](../design/boats.md)): they need water-group nodes,
@@ -199,9 +203,11 @@ Following lava upstream always leads back to the entrance.
   A thrown-out rider is therefore swimming in poison, in combat, without a boat: every
   poison lake needs a bank a swimmer reaches alive.
 - **Gas** (proposal): clouds that are harmless or a nuisance until fire lights them, for
-  players and mobs alike. A group can use that, and can be caught by it.
+  players and mobs alike. A group can use that, and can be caught by it. (Replaced by the
+  user's ruling 13 of 2026-11-30: a burst hurts players only.)
 - **Darkness and torches:** torches are a player's light and their way marks. **Ruling:** an enemy may remove
-  them, and there is no limit per player. A reset clears them. The Nether's mobs are placed by the
+  them, and there is no limit per player (replaced on 2026-11-29: everyone places and
+  removes any torch, round90-plan.md §2.4). A reset clears them. The Nether's mobs are placed by the
   generator's layout, not by the light-bound spawn rows, so a torch keeps nothing away.
 - **No digging, no building.** Later, parts may become mineable. Proposal for that later
   step: veins of a Nether material in solid rock, not freely mineable ground.

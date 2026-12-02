@@ -282,6 +282,24 @@ idea (Round 28 ruling 6), see "Mobs" at the end of this list.
   deals the per-second tick instead, under the engine's own conditions (head
   node with `drowning > 0`, zero breath, not immortal, the `drowning` player
   flag on). Lava also has `drowning`, so a submerged head in lava takes both.
+- **The Nether's hazards** (Round 90, `grug_nether`): **Nether lava** is a
+  node of its own that never flows, in the `lava` group, so it is lava for
+  every rule here (20 % a second, the absorb shield and armour never reduce
+  it, the fire death line; mobs 20 %). **Poison water** is a pool-damage
+  node of **5 %** a second (ruling 4), drowning like water; the shield soaks
+  it as the rift's void. A **gas burst** costs **ceil(25 % of maximum HP)**
+  once per burst to every player inside the cloud and to no creature (the
+  user's ruling 13, Round 90 FIGHT: gas is something players dodge, not a
+  weapon against the creatures); armour does not reduce it,
+  the absorb shield soaks it; it names nobody, so a kill an enemy prepared
+  stays theirs, and has its own death line, as poison has. **Glowing
+  brimstone** in a floor (Round 90 GEN2, the user's ruling 18) costs a player
+  standing on it **ceil(5 % of maximum HP)** a second (the 1 s player visit:
+  its elapsed time rounded to whole seconds, as the environment's pool damage
+  counts its ticks, at most two a visit after a server stall; the same hazard
+  path as the gas: armour does not reduce it, names nobody,
+  its own death line) and no creature. None of these throws a boat's rider out
+  ([boats.md](boats.md) §6).
 - **Dragon arena hazards** (Round 31, `world.md` §4b): ice water **250** and
   ember fissures **350** damage per second, a fixed amount (not a pool
   share) dealt as node damage once a second; ice water also slows. Armor
@@ -325,7 +343,8 @@ idea (Round 28 ruling 6), see "Mobs" at the end of this list.
   `do_env_damage()` and `falling()`.
 - Every player death sends exactly **one** short English line to all players.
   The selected template distinguishes fall, drowning, lava/fire node damage,
-  suffocation, a mob punch (using the mob's display name), a player punch
+  the Nether's poison water and gas (causes their mod registers,
+  `grug_core.register_death_cause`), suffocation, a mob punch (using the mob's display name), a player punch
   (using the player name) and an unattributed fallback.
   A projectile (arrow, fireball, the bog witch's hex bottle, dragon breath)
   names its shooter; when the shooter is gone it uses the projectile's own

@@ -396,6 +396,9 @@ grug_core = {
 	FLASH_COLOR = {error = 0xff4444, notice = 0xf0e6c8},
 	zone_authority_installed = function() return true end,
 	world_preparation_status = function() return deep_copy(prep) end,
+	-- Round 90: the Nether reset (grug_core/nether_reset.lua), idle here;
+	-- tools/r90_reset covers its relocation.
+	nether_reset = {behind = function() return false end},
 	register_on_preparation_progress = function(fn)
 		progress_listeners[#progress_listeners + 1] = fn
 	end,

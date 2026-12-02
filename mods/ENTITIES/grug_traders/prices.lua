@@ -119,10 +119,11 @@ local BULK_GROUPS = {{"leaves", 20}, {"sapling", 20}, {"grug_decor_plant", 20},
 	{"tree", 50}, {"wood", 12}}
 
 -- Never sellable (sell plan §3.4): the Bag of Coins (economy.md §1), the
--- Fallen Crown, and every soulbound or bound item (the Claim Stone, every
--- quest-only item since Round 60 -- both Captain's Orders, the Dispatch
--- Folio --, ability items, the retired mount and boat items).
-local NEVER = {["grug_money:bag_of_coins"] = true}
+-- Nether's branded coin (Round 90: a currency kept for Round 91's boss, not
+-- loot), the Fallen Crown, and every soulbound or bound item (the Claim
+-- Stone, every quest-only item since Round 60 -- both Captain's Orders, the
+-- Dispatch Folio --, ability items, the retired mount and boat items).
+local NEVER = {["grug_money:bag_of_coins"] = true, ["grug_mobs:branded_coin"] = true}
 local NEVER_GROUPS = {"grug_soulbound", "grug_bound_skill", "grug_rare_trophy"}
 
 -- Groups whose rating is the item's tier.
@@ -473,6 +474,15 @@ function grug_traders.resolve_prices()
 	end
 	values, material = rules.resolve_values(second_pass_data(classified, reference))
 	return payouts
+end
+
+-- Whether an item is on the never list above: no trader buys it, by rule.
+function grug_traders.never_sellable(itemname)
+	if NEVER[itemname] then return true end
+	for _, name in ipairs(NEVER_GROUPS) do
+		if group(itemname, name) then return true end
+	end
+	return false
 end
 
 -- Value of an item in MILLI-COPPER, both passes; 0 = not sellable.

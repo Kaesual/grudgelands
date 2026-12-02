@@ -558,7 +558,9 @@ Sections: [Professions](#professions), [Crop registration](#crop-registration), 
 - One price module (`grug_traders/prices.lua`, pure `price_rules.lua`) pays every vendor:
   no price field on an item, no `set_price`; a new loot or gathered item gets a class and a
   tier, a crafted good is priced by its recipe; a new recipe passes the load audit (output
-  ≤ inputs).
+  ≤ inputs). The audit that every mob drop has a vendor price skips the never list
+  (`prices.lua` `NEVER`, read by `grug_traders.never_sellable`; since Round 90 the
+  Nether's branded coin is on it).
 - A capital service takes over a gate resident (`grug_core.assign_service_socket`), no
   blueprint change.
 

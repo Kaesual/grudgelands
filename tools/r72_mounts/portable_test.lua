@@ -17,7 +17,9 @@
 --      outside and as a factionless rider dismounts nobody;
 --   C  cost: the footprint is asked once per column the mount enters (the
 --      first step too), never on a step within the same column, and never
---      for a factionless rider.
+--      for a factionless rider;
+--   N  the Nether (Round 90): no riding or flying mount below the border, at
+--      the summon and the node change; boats summon and sail there.
 --
 --   luajit tools/r72_mounts/portable_test.lua [REPO]
 -- Prints "R72 MOUNTS PORTABLE PASS checks=<n>" or the failures.
@@ -64,6 +66,11 @@ end
 local function rounded(v) return math.floor(v + 0.5) end
 local function world_node(pos)
 	local x, y, z = rounded(pos.x), rounded(pos.y), rounded(pos.z)
+	-- N: a floor in the Nether at y -6001, the lakes' water at y -6000.
+	if y == -6000 or y == -6001 then
+		if lake(x, z) then return y == -6000 and "water" or "floor" end
+		return y == -6001 and "floor" or "air"
+	end
 	if lake(x, z) then
 		if y == -1 or y == 0 then return "water" end
 		return y == -2 and "floor" or "air"
@@ -432,6 +439,43 @@ eq(grug_mounts.enemy_town_at("accord", 1000, 35, -38), false, "U and 17 below it
 eq(grug_mounts.enemy_town_at("accord", 1000, 0), true, "U without y the column alone")
 
 ------------------------------------------------------------------------------
+-- N: the Nether (Round 90 lane ZONE, the real grug_core/nether.lua): no riding
+-- or flying mount below the border, at the summon and at the node change
+-- that reaches it, for every faction; a boat on its water goes on.
+------------------------------------------------------------------------------
+grug_core.nether = dofile(ROOT .. "/mods/CORE/grug_core/nether.lua")
+local NETHER_REFUSAL = "Mounts cannot be used in the Nether."
+local NETHER_DISMOUNT = "You entered the Nether and were dismounted."
+local function deep(x, z) return {x = x, y = GROUND - 6000, z = z} end
+for _, player in ipairs({ada, orm, nil_player}) do
+	for _, tier in ipairs({1, 2, 3, 4}) do
+		local ok, message = summon(player, tier, deep(500, 500))
+		check(not ok and message == NETHER_REFUSAL, ("N %s: tier %d refused below the border (%s)"):format(
+			player.name, tier, tostring(message)))
+	end
+end
+check((summon(ada, 5, {x = 15, y = -6000, z = 1000})), "N a boat on the Nether's water")
+check((summon(orm, 6, {x = 15, y = -6000, z = 1000})), "N an improved boat too")
+eq(grug_mounts.nether_refusal("land", {x = 0, y = -4992, z = 0}), nil, "N the lowest overworld row rides")
+eq(grug_mounts.nether_refusal("flight", {x = 0, y = -4993, z = 0}), NETHER_REFUSAL, "N the border's top does not")
+eq(grug_mounts.nether_refusal("water", {x = 0, y = -6000, z = 0}), nil, "N a boat is no mount here")
+feed = {}
+horse = ride(ada, 2, land(500, 500))
+step_at(horse, deep(500, 500))
+eq(grug_mounts.active.ada, nil, "N a ride that reaches the band ends")
+check(#feed == 1 and feed[1].text == NETHER_DISMOUNT and feed[1].key == "mount", "N (its line)")
+feed = {}
+local flyer = ride(orm, 3, land(500, 500))
+step_at(flyer, {x = 500, y = -5500, z = 500})
+eq(grug_mounts.active.orm, nil, "N a flying mount too")
+feed = {}
+boat = ride(ada, 5, {x = 15, y = -5999.5, z = 1000})
+step_at(boat, {x = 16, y = -5999.5, z = 1000})
+check(grug_mounts.active.ada ~= nil and #feed == 0, "N a boat sails on in the Nether")
+grug_mounts.dismount(ada, nil, true)
+grug_core.nether = nil
+
+------------------------------------------------------------------------------
 -- C: cost.
 ------------------------------------------------------------------------------
 -- 41 columns at half-node steps: one query per column entered, the first
@@ -452,7 +496,7 @@ ride_through(nil_player, 2, 400, 440, 0)
 eq(footprint_queries, 0, "C a factionless rider asks nothing")
 
 if failures > 0 then
-	print(("R72 MOUNTS PORTABLE FAIL failures=%d checks=%d"):format(failures, checks))
-	os.exit(1)
+	-- (error, not os.exit: tools/check_lua.sh sweep 5 refuses os.exit.)
+	error(("R72 MOUNTS PORTABLE FAIL failures=%d checks=%d"):format(failures, checks), 0)
 end
 print(("R72 MOUNTS PORTABLE PASS checks=%d"):format(checks))

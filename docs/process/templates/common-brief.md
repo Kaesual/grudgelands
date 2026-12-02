@@ -81,13 +81,15 @@ no fixtures except those that read a document you change (found by grep).>
   boots and plays on), *map reset* (map-bound state or world generation
   changed), *migrate* (saved state the new code cannot read, converted by a
   declared step of `tools/migrate.py` with its test; online work only through
-  grug_core's runner) or *new server*, with the reason, and lists every saved
-  key the new code reads or writes (mod storage, player meta). Anything that
-  would need a migration, a map reset or a new server is reported **before**
-  it is built. No compat code, no placeholders for removed things; ids of
+  grug_core's runner), *new server* or *Nether reset* (what the Nether's
+  generator writes changed, or Nether-bound state the new code cannot read),
+  with the reason, and lists every saved key the new code reads or writes (mod
+  storage, player meta). Anything that would need a migration, a map reset or a
+  new server is reported **before** it is built. No compat code, no placeholders for removed things; ids of
   items, achievements and waypoints stay stable (a renamed item may use
   `register_alias`), and a quest whose objectives change takes a new id. New
-  map-bound state gets its map-reset clear in the same change. A step keeps
+  map-bound state gets its map-reset clear in the same change, new
+  Nether-bound state its Nether-reset clear. A step keeps
   the baseline rule and never changes once pushed.
 - **Code style:** match the surrounding code (comment density, naming,
   idioms). English. Lua 5.1 compatible. No new globals except the mod's own

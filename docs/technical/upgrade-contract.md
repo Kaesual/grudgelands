@@ -11,9 +11,12 @@ agreed on 2026-10-16, [round 50 plan](../planning/round50-plan.md) §2
 "Platform agreement"). This file owns the game's side of it. The working
 rules are in [AGENTS.md "Release mode"](../../AGENTS.md#release-mode).
 
-## 1. Four outcomes
+<a id="1-four-outcomes"></a>
 
-An upgrade of a world to a newer Grudgelands version is exactly one of:
+## 1. Outcomes
+
+An upgrade of a world to a newer Grudgelands version is exactly one of the
+first four, or a Nether reset beside them (since 0.90.0):
 
 - **compatible:** nothing to do; the new code boots the world and reads every
   saved state. A best-effort intent, also for worlds in full-preparation mode:
@@ -28,9 +31,38 @@ An upgrade of a world to a newer Grudgelands version is exactly one of:
   game finishes a step's online work at the next load and at each affected
   character's next join (§5).
 - **new server:** the platform refuses the in-place upgrade.
+- **Nether reset** (since Round 90, §6): the platform stops the server,
+  deletes the Nether's map blocks (the band below the world, the bound in the
+  declaration), raises the setting `grug_reset_nether` and starts the server;
+  the overworld map stays. It also runs without any version move, on the
+  operator's word; no scheduled job (§6.5).
 
-Upgrades only go forward. **New server** wins over everything. **Map reset**
-and **migrate** combine. **The tool runs first** (since 0.50.0, the
+Upgrades only go forward. A move's outcome is classified exactly as
+`check_upgrade.py` `outcome()` decides it, from the entries the move crosses
+(not as a first match down a list):
+
+| Crossed | Outcome |
+|---|---|
+| any `new_server` entry | new server (whatever else is crossed) |
+| a `map_reset` entry and a `migrate` entry (with or without `nether_reset`) | map reset + migrate |
+| a `map_reset` entry (with or without `nether_reset`), no `migrate` | map reset |
+| a `nether_reset` entry and a `migrate` entry, no `map_reset` | Nether reset + migrate |
+| a `nether_reset` entry, no `map_reset`, no `migrate` | Nether reset |
+| `migrate` entries only | migrate |
+| nothing | compatible |
+
+So a realm moving from 0.87.0 to 0.90.0 (crossing 0.89.0, 0.89.1 and
+0.90.0) is Nether reset + migrate, not migrate alone. **A map reset includes
+a Nether reset** (an empty map has no band, and the game counts a raised
+`grug_reset_world` as a Nether reset, §6.1): the platform raises
+`grug_reset_world` alone and leaves `grug_reset_nether` unchanged, whatever
+it was, which the game's check accepts. **The Nether reset is never
+skipped:** when a move crosses both a `map_reset` and a `nether_reset` entry
+and the operator skips the map reset, the Nether reset still runs (the
+delete and the raised `grug_reset_nether`, §6.5). **The steps of a combined
+pass** run in this order: the backup, the tool, then the map's truncate
+(map reset) or the Nether's delete (Nether reset), then the setting, then
+the start. **The tool runs first** (since 0.50.0, the
 declaration's `map_reset_pass`): before every emptying of the map one tool
 run `--world <dir> --map-reset` packs the claims' containers from the old
 map (the pre-reset pass, §3.5) and then runs the due steps; only after its
@@ -73,12 +105,13 @@ declaration follows from them.
 
 ## 2. The declaration
 
-`tools/web_data/upgrade.json`, exactly this shape (schema 3 since Round 50,
-which added `map_reset_pass`; schema 2 since Round 43 added the `migrate`
-list of the platform's migration contract):
+`tools/web_data/upgrade.json`, exactly this shape (schema 4 since Round 90,
+which added `nether_reset` and `nether_band_posy`; schema 3 since Round 50
+added `map_reset_pass`; schema 2 since Round 43 added the `migrate` list of
+the platform's migration contract):
 
 ```json
-{"schema": 3, "version": "0.50.0", "map_reset": ["0.40.1", "0.46.0", "0.47.0", "0.48.0", "0.49.0"], "new_server": [], "migrate": ["0.44.0", "0.45.0", "0.47.0", "0.48.0"], "map_reset_pass": "0.50.0"}
+{"schema": 4, "version": "0.90.0", "map_reset": ["0.40.1", "0.46.0"], "new_server": [], "migrate": ["0.44.0", "0.45.0"], "map_reset_pass": "0.50.0", "nether_reset": ["0.90.0"], "nether_band_posy": -313}
 ```
 
 - `version` equals `game.conf`'s `version`. Versions are
@@ -96,12 +129,31 @@ list of the platform's migration contract):
   pushed. The platform reads it from the target's (its built-in pin's)
   declaration and runs the pass before every emptying of the map when the
   target is at or above it.
+- `nether_reset` lists the versions whose upgrade is a Nether reset (§6),
+  under the list rules above; the first is 0.90.0, the first Nether release
+  (a world may hold old deep rock there). The upgrade's Nether reset is
+  never skipped, also when the operator skips a map reset the same move
+  crosses (§1). `nether_band_posy` is the **highest map-block `posy` of
+  the band, inclusive**: the platform runs
+  `DELETE FROM blocks WHERE posy <= <nether_band_posy>`. It is the map block
+  of the border chunk's top (`grug_core/nether.lua` `TOP_Y` = −4993, so
+  −313). The platform reads it from the declaration of the commit the realm
+  runs (at an upgrade: the target's) and holds no constant; a commit that
+  declares no bound gets no Nether reset. **The bound is fixed once
+  released:** `check_upgrade.py` refuses an edit of a pushed value, and if it
+  ever has to move, that version needs a `nether_reset` entry; moving it
+  downward would leave old Nether blocks above the new bound, which nobody
+  cleans up. A declaration of schema 1 to 3 has no Nether: no
+  `nether_reset` entries and no bound.
 - `tools/check_upgrade.py` checks these rules against the last pushed commit
   (`origin/main`; `--base REF` for another) and runs its own self-test of the
   rules first (also alone: `--self-test`). A missing earlier declaration is
   accepted once; a pushed schema-1 declaration counts as one without
   `migrate` entries, a pushed schema-1 or schema-2 one as one without
-  `map_reset_pass`. It also proves the game's step registry
+  `map_reset_pass`, a pushed schema-1 to schema-3 one as one without
+  `nether_reset` entries and without a bound. It also proves the declared
+  bound equal to the map block of `TOP_Y` in `grug_core/nether.lua`, the
+  game's step registry
   (`grug_core.migrations` `versions`, which the start guard reads) equal to
   `migrate`, and that each `migrate` entry's step file
   `tools/migration/steps/vX_Y_Z.py` exists and, once pushed, is unchanged.
@@ -111,8 +163,8 @@ list of the platform's migration contract):
   `grug_prepare_full_world` in the new version's CHANGELOG section (the
   server admins' note; §5.9 "Preparation authority"). It runs at every
   round end.
-- Why each release from 0.41.0 to 0.82.0 declared its map reset, step or
-  neither: the [declared releases](upgrade-contract-history.md).
+- Why each release from 0.41.0 to 0.90.0 declared its map reset, step,
+  Nether reset or neither: the [declared releases](upgrade-contract-history.md).
 - **History:** released commits stay reachable on `origin/main`; its history
   is never rewritten. The platform fetches older released commits to create
   test realms and to restore backups, and builds its tool runner from the
@@ -146,6 +198,7 @@ written in `register_on_mods_loaded`, after every clear.
 |---|---|---|
 | `grug_core` `world_preparation` (`starts_preload.lua`) | the plan and its progress: total, cursor, order, geometry, reach, authority digest, selection | `mode` (starts or full): the selected plan starts again |
 | `grug_mobs` (`map_reset.lua`) | every record of the world's authored actors: `startnpc:` and `startnpcdue:` (settlement NPC markers and respawn times), `rare_alive:` and `rare_next:`, `boss:dragon:<id>:alive/due/warned`, `leader_next:`, `rift_crack:` and `rift_boss_due:`, `live_pos:` and `live_absent:` | `live_gen:<key>`, the liveness generations (monotonic: a copy of an older generation never returns) |
+| `grug_nether_portal` (Round 90) | `rift_portal`, the place of the Nether's portal at the rift: a new map gets its portal anew when a player first comes to the rift | — |
 | `grug_housing` (`registry.lua` `map_reset`) | every `claim:<id>`, whatever its record version (`v2` until 0.84.x, `v3` since 0.85.0, §3.5), so also a record the running version cannot read, personal and account claims (kind `account`, 0.86.0) alike, with their home names; a `player:<name>` whose stone stood becomes `needs_stone` | `next_id` (monotonic), every other player record (a carried stone stays carried; a member of an account claim, `v2\|member\|<owner text>` since 0.86.0, stays a member: Round 86 ruling 14), the pre-reset pass's `recovered:*` (its `recovered:<player>:<seq>:<n>` and the game's clean-up entries `recovered:<player>:<seq>:<n>.<k>` and `recovered:<player>:<seq>:0.<k>`, until their items are taken; since 0.86.0 also an account claim's, `recovered:account:<account id>:<faction>:<seq>:<n>[.<k>]`, which stay when the claim ends: Round 86 ruling 13), the packed containers' contents `packed:<player>:<seq>:<n>[.<k>]` and `packed:account:<account id>:<faction>:<seq>:<n>[.<k>]` (until the container is placed) and `pack_seq` (§3.5) |
 | `grug_housing`'s world-folder file `grug_claim_mask.txt` (Round 85, `mask.lua`; not mod storage) | the claim mask's snapshot of the map (the mask and its per-chunk fingerprints): the first start after the reset writes it anew for the new map (its header names the seed and the map-reset record, [format](claim-mask-format.md)) | — |
 | `grug_housing` world file `grug_road_chunks.txt` | first start of the new map captures its housing-area road chunks | the preceding recorded map's set for this seed, beside the new current set in one atomic write ([format](claim-mask-format.md#grug_road_chunkstxt)) |
@@ -211,7 +264,8 @@ New state that describes the map (a position, a placed node or entity, a
 generated feature) gets its clear in the same change: a
 `grug_core.map_reset.clear` call in the owner's load for mod storage, a
 `grug_core.map_reset.register_on_relocate` callback for player meta. The
-fixture is `tools/r41_up/portable_test.lua`.
+fixture is `tools/r41_up/portable_test.lua`. State bound to the Nether
+registers with the Nether reset instead (§6.4), which a map reset runs too.
 
 ### 3.5 The pre-reset pass
 
@@ -696,3 +750,273 @@ waystone cells stay free in the templates. The proof is
 
 `tools/check_upgrade.py`'s town comparison sees neither this nor any other
 POI: it compares what the start towns and capitals build.
+
+## 6. The Nether reset
+
+Round 90 ([round 90 plan](../planning/round90-plan.md) §3.1,
+[the Nether's concept](../planning/nether-concept.md) §3). The Nether is a
+band below the world, generated from a layout seed and thrown away
+regularly: the border chunk of indestructible rock (y = −5072 to −4993) and
+everything below it. Nobody builds or stores anything there. The platform
+answered this section's proposal on 2026-11-29 (§6.7); nothing is built on
+its side yet.
+
+### 6.1 Setting and records
+
+- `grug_reset_nether` (`settingtypes.txt`, int, default 0, min 0, marked
+  platform-owned; nobody else changes it).
+- **The Nether's number** is `grug_reset_nether` plus the map reset's
+  applied value (§3.1). A full map reset therefore raises it too, and a
+  start that applies both counts once: one clear, one new layout.
+- **World record:** `grug_core`'s mod storage, key `reset_nether`, the
+  number last applied. **Character record:** player meta
+  `grug_core:reset_nether`. A missing record is 0.
+- A number strictly above the world record triggers the Nether's world part
+  at that start; the applied value (`grug_core.nether_reset.applied`) is
+  then the number, else the record. **The layout's seed comes from the world
+  seed and the applied value, nothing else.** A number below the record (a
+  lowered setting) applies nothing and is reported `[GRUG-SEVERE]` with the
+  value the next Nether reset needs (record − the map reset's applied value
+  + 1).
+- Code: `grug_core/nether_reset.lua` (`grug_core.nether_reset`).
+
+### 6.2 The world part
+
+Each owner clears its Nether-bound mod-storage state during its own load
+through `grug_core.nether_reset.clear(owner, fn)`, before it reads that
+state, with the rules of §3.2: idempotent, a raising clear stops the load,
+the world record is written in `register_on_mods_loaded` after every clear.
+Because a map reset raises the number, one registration covers both resets.
+
+| Mod storage | Nether-bound, cleared | Kept |
+|---|---|---|
+| `grug_core` `reset_nether` | — | the world record itself |
+| `grug_core` `reset_nether_marker` | — | the number of the last start that saw the marker block in the map (§6.5) |
+| `grug_core` `reset_nether_unraised` | — | the number of a Nether whose band was deleted without a raise (§6.5); a start that applies a reset cleanly drops it |
+| `grug_nether_portal` `rift_portal` | — | the portal at the rift stands on the overworld map (§3.2); the hall's portal keeps no record: its nodes go with the band and it is placed again when a player first needs it |
+| `grug_mapgen` `nether_layout` | cleared | `"<number>:<level>:<digest>"` of the layout the band was generated with ([the generator](nether-generator.md)) |
+| `grug_mapgen` `nether_proved` | cleared | `"<proof version>:<digest>"` of the last layout whose proofs passed, then `";-<digest>"` for each attempt of that record they rejected before it (a later start skips those unproved) |
+| `grug_mapgen` `kept:<bx>,<by>,<bz>` | cleared | a map block of the band in which a node that stays (a torch, ENTRY's portal) was built; the generator keeps it when a neighbour chunk generates and sets its light again ([the generator](nether-generator.md)) |
+| `grug_mobs` `nether_due` | cleared | the respawn times (wall-clock seconds) of the Nether cast's cleared places, by place id (`grug_mobs/nether_places.lua`); the creatures themselves are never saved |
+
+New Nether-bound state adds its row here with its clear (§6.4). Placed
+torches keep no record beyond the generator's `kept:` notes above: their nodes
+go with the band.
+
+**A release that changes what the Nether generator produces must declare a
+Nether reset** (its layout, a shape or a node it writes; as a change of world
+generation declares a map reset): the band already generated would otherwise
+meet the new layout in seams. A start whose stored `nether_layout` holds the
+applied number with another digest reports it once, `[GRUG-SEVERE]` with the
+key `nether:changed` ("the Nether's generator changed without a Nether reset:
+the band already generated does not match the new layout"), and plays on.
+
+### 6.3 The player part
+
+- On join, a created character (`grug_classes:race` stored) whose record is
+  below the world's and that stands in the band (`grug_core.nether.place_at`
+  answers anything but nil), or still at the waiting point because a
+  disconnect interrupted its move, is held by character creation's own hold
+  (as §3.3) and moved at once to the waiting point. Its old position is
+  not kept: the new layout has new rock there.
+- Once the preparation is ready it goes the way a death outside the Nether
+  goes (`grug_home.respawn`: the Claim Stone set as home, else the bound
+  innkeeper, else the starting town's, each validated on arrival and held
+  until then; [home and travel](../design/home_travel.md)). Its
+  Nether-bound player state is cleared first
+  (`grug_core.nether_reset.register_on_relocate`), its record is written
+  once the respawn's first teleport has taken it out of the waiting point.
+  Nothing else about the character changes; this is not a map reset.
+- A home that cannot be prepared at all is logged at error level, leaves
+  the record unwritten and disconnects the player; the next join tries
+  again.
+- Any other created character behind the record catches up where it
+  stands: its Nether-bound player state is cleared, the record written.
+- A map reset's relocation (§3.3) catches up with the Nether in the same
+  step. New characters (`on_newplayer`, a join without a stored race) record
+  the world's applied value.
+
+| Player meta | Nether-bound |
+|---|---|
+| the position (engine), in the band | moved home (above) |
+| `grug_core:reset_nether` | the character record |
+| `grug_mobs:nether_brood_loot` | cleared when the character catches up (`register_on_relocate`, moved out of the band or where it stands): the Nether's number at which it took the Cradleback's item, so the item comes once per character and Nether reset |
+| `grug_home:waypoints`, its row `nether_hall` | kept by both resets: the discovery of the arrival hall's waystone, whose place follows the current layout ([world.md](../design/world.md) §6) |
+
+### 6.4 Adding Nether-bound state
+
+New state that describes the Nether (a position below the border, a placed
+torch, a mob's or a boss's state, anything derived from the layout) gets its
+clear in the same change: `grug_core.nether_reset.clear` in the owner's load
+for mod storage, `grug_core.nether_reset.register_on_relocate` for player
+meta. A full map reset needs no second registration. The fixture is
+`tools/r90_reset/portable_test.lua`.
+
+### 6.5 The operation and its check
+
+**On the stopped realm,** in this order (proposed to the platform and confirmed in its
+answer of 2026-11-29, §6.7; nothing is built there yet):
+
+1. the realm is stopped (the operator stops it before "Reset the Nether",
+   as for "Reset the map"; an upgrade stops it anyway);
+2. with a version move that crosses `migrate` entries too: the automatic
+   backup and the target's tool, as §5 (a step never reads the map);
+3. delete the band's map blocks with the bound from the declaration
+   (`nether_band_posy`), PostgreSQL only:
+   `DELETE FROM blocks WHERE posy <= -313`, as the world's own database
+   role. No realm keeps its map in SQLite; the game's local engine test
+   (`tools/r90_reset/engine.sh`, the headless runner's SQLite map, Luanti
+   5.12 or later) runs `DELETE FROM blocks WHERE y <= -313`;
+4. write `grug_reset_nether` as the platform's stored target value (the
+   value before the operation plus one, raised once when the operation is
+   filed, never per attempt) and acknowledge it;
+5. the operator starts the realm; a start is refused until the
+   acknowledgement.
+
+**When:** once with the upgrade to a version listed in `nether_reset`
+(0.90.0: a world that existed before may hold ordinary deep rock there),
+and otherwise on the operator's word, without a version move. There is no
+scheduled job (the user's ruling of 2026-11-29: no automatic server resets
+for now). A full map reset is one already (§1); nothing extra runs.
+No pre-reset pass and no tool run belong to the Nether reset alone: the
+housing claims reach down to y = −100 and nothing a player owns lies in
+the band. A Nether reset alone needs no backup, whether the operator's or
+an upgrade's. The backup belongs to `migrate` and to a map reset: a move
+that also crosses `migrate` entries takes the automatic backup and runs the
+tool first (step 2), then the delete and the setting; a move that crosses a
+map reset follows §3.5 and needs no Nether reset of its own.
+
+**What must hold:** delete and setting belong together and the realm does
+not start in between. A repeat of steps 3–4 after a failure is safe: the
+delete can run any number of times, and the game compares only "number
+above record". The platform keeps an intended and an acknowledged value of
+the counter, as for `grug_reset_world`, so on its own path delete and
+setting are one unit; a half-finished state comes only from manual work or
+a failure outside it. `grug_reset_nether` is absent from `server.conf`
+until its first raise (the game reads 0).
+
+**What the check decides from:** only the world's own stored state against
+the settings: the Nether's number (`grug_reset_nether` plus the map reset's
+applied value) against the world record `reset_nether`; whether the
+marker block is in the map; the confirmation `reset_nether_marker` and the
+remembered mismatch `reset_nether_unraised`, all in `grug_core`'s mod
+storage. No clock, no file outside the world, no memory of earlier
+processes. A restore that brings back map, mod storage and the platform's
+counters together therefore starts like the state it restores, also one
+from before a later reset. These states pass without a stop and without a
+severe line: a realm whose Nether was never generated (no blocks, no
+marker, setting 0 or absent); a realm after a full map reset
+(`grug_reset_world` raised, `grug_reset_nether` unchanged); a realm reset
+again while nobody entered the Nether (its marker generated or not).
+
+**The game's check of the two half-failures.** The game cannot see which
+rows were deleted, so at the first server step it reads one **marker
+block**, the band's topmost layer at x = z = 0 (node (0, −4993, 0), map
+block (0, −313, 0): the bound itself, so a delete that stops one layer
+short is caught too), from the map without generating it
+(`core.load_area` loads a block from the database and leaves a missing one
+blank). The platform's delete is one statement over the whole band, so one
+block stands for it.
+
+- **A raised setting without the delete:** this start applied a reset and
+  the marker block is still in the map. Seams between old and new ground
+  would follow.
+- **A delete without the raised setting:** no reset applied, the marker
+  block is gone, and an earlier start of this Nether saw it in the map
+  (`reset_nether_marker` equals the applied value). The same layout comes
+  back (the seed did not change), without its torches and with the old
+  Nether's state beside it, uncleared; characters are not moved.
+
+The two halves are handled differently (the user's ruling of 2026-11-29 for
+the second):
+
+- **A raise without the delete** is reported `[GRUG-SEVERE]` and the game
+  shuts the server down at once (`core.request_shutdown`, no reconnect),
+  before anyone plays; the log names the repair (run the delete, the setting
+  as it is). The stop holds on every start until the repair: the world
+  record goes back to its value before that start, so each start applies
+  the reset again, runs its clears again and stops again, and the repair's
+  start applies it, clears and plays on. The platform restarts a stopped
+  realm every 10 s until the operator stops it; every such start writes the
+  severe line again and leaves the mod storage exactly as it was (the
+  record written after the load and put back before the shutdown, nothing
+  confirmed, nothing generated; `grug_core.severe` keeps nothing between
+  processes).
+- **A delete without the raise** is reported `[GRUG-SEVERE]` and the server
+  plays on: nothing applies, nothing is cleared, nobody is moved. The game
+  remembers the mismatch (`reset_nether_unraised`, the applied number) and
+  reports it at every start until a reset applies cleanly, with the value
+  the setting needs. **Its repair is a whole Nether reset, the delete
+  included** (the platform's "run the reset again"): stop, delete the band
+  again (the band the realm played on since is old-layout ground), set
+  `grug_reset_nether` to the value the log names (one above the last
+  applied), start. With the platform's ordering this state cannot arise by
+  itself. The game generates the marker block again while it plays on, so
+  a repair that only raises the setting applies a reset at its start, finds
+  the block in the map and stops as a raise without the delete; the whole reset's
+  start clears, moves the characters out of the band, drops the mismatch and
+  plays on.
+
+A good start
+generates a missing marker block and confirms it: at once when it is in the
+map, else at the shutdown that saves it (a crash before that confirms
+nothing, so the next reset's delete-only failure goes unseen rather than
+being reported falsely). The marker's emerge waits 15 s, past the first commit of
+the mod storage (10 s of server time; the map saves every 5.3 s), so a hard
+kill can never leave the new marker block in the map beside the old record,
+which the next start would judge a missing delete. A stopped start
+generates and confirms nothing, so its repair can still be judged.
+
+**Limits:** the marker sees the delete's reach at one block, not every
+row. A raise without the delete is seen only when the marker block was in
+the map; at the first 0.90.0 upgrade no earlier version generated it, so a
+missing delete then goes unseen (the old band holds only ordinary deep rock
+where anyone dug that deep). When no start of a Nether got the marker block
+saved and confirmed (a stop or crash in its first 15 s, or before the
+shutdown that saves it), the next start cannot see a delete without the
+raise. After a delete without the raise, a raise-only repair is caught only
+once the marker block is back in the map: a stop or crash in the first 15 s
+of the start that played on, with the raise right after, goes unseen. A
+lowered setting is reported, not stopped.
+
+### 6.6 Code and tests
+
+- `grug_core/nether_reset.lua` (records, clears, the check),
+  `grug_classes/selection.lua` (the hold and the trip home),
+  `settingtypes.txt`, `tools/web_data/upgrade.json` (schema 4),
+  `tools/check_upgrade.py` (the list, the bound, the outcomes).
+- `tools/r90_reset/portable_test.lua`: the number and the records, both
+  resets at once, the check's verdicts and repairs, the character on the
+  real character creation (band, border chunk, above it, an interrupted
+  move, a home that fails, a map reset at the same time, a new character),
+  the declaration.
+- `tools/r90_reset/engine.sh`: seven boots of one world with real clients:
+  the operation, a raise without the delete with its stop, a restart without
+  the repair that stops again, the repair, a delete without the raise that
+  plays on with its report, and a raise-only repair of it that stops.
+
+### 6.7 The platform's answer
+
+The platform's answer of 2026-11-29 (to the round's
+`platform-message-draft.md`) settles:
+
+1. **The trigger:** "Reset the Nether" is an operator action (the
+   Administration and the operator CLI) on a realm the operator has
+   stopped; the operator starts it again. The upgrade's Nether reset is part
+   of the move and cannot be skipped. No scheduled job.
+2. **The downtime** is not measured yet: the engine's shutdown, the delete
+   and the start with the game's clears. The delete is a full scan of
+   `blocks` (its primary key leads with `posx`), so it grows with the whole
+   map; the platform measures it on its rehearsal realm.
+3. **PostgreSQL only.** No realm keeps its map in SQLite.
+4. **The counter pair:** an intended and an acknowledged value of
+   `grug_reset_nether`, as for `grug_reset_world` (§6.5).
+5. **No automatic detection** of a half-failure on the platform's side: the
+   `[GRUG-SEVERE]` line in the Logs tab is the signal, and the operator
+   watches the first start after each reset.
+6. **The first release:** the 0.90.0 move's procedure counts the rows at
+   `posy <= nether_band_posy` (0 before the first start), the check the game
+   cannot make there (§6.5 limits).
+7. **The declaration first:** the platform's reader accepts exact shapes
+   only, so it must learn schema 4 before 0.90.0 can be pinned; the final
+   schema-4 declaration goes to the platform before that pin.

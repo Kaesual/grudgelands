@@ -1,0 +1,2 @@
+surface logged in (protocol 52), stayed 6.0 s
+deep logged in (protocol 52), stayed 14.0 s

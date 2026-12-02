@@ -10,13 +10,18 @@ atlas.register_marker_provider("player", function(player)
 	return {player_marker(player, "player")}
 end)
 
+-- The members on the viewer's side of the Nether's border only (Round 90,
+-- atlas.same_side).
 atlas.register_marker_provider("party", function(player)
 	local result = {}
 	local group = grug_parties.view(player)
+	local own = player:get_pos()
 	for _, member in ipairs(group and group.members or {}) do
 		if member.name ~= player:get_player_name() then
 			local other = core.get_player_by_name(member.name)
-			if other then result[#result + 1] = player_marker(other, "party") end
+			if other and atlas.same_side(own, other:get_pos()) then
+				result[#result + 1] = player_marker(other, "party")
+			end
 		end
 	end
 	return result

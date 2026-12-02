@@ -3,22 +3,30 @@
 
 The hosting platform reads this file to decide how a world moves to a newer
 Grudgelands version (the upgrade contract, docs/technical/upgrade-contract.md):
-compatible, map reset, migrate or new server. The rules checked here:
+compatible, map reset, migrate, Nether reset or new server. The rules checked
+here:
 
-- the shape is exactly {"schema": 3, "version": "x.y.z", "map_reset": [...],
-  "new_server": [...], "migrate": [...], "map_reset_pass": "x.y.z"};
+- the shape is exactly {"schema": 4, "version": "x.y.z", "map_reset": [...],
+  "new_server": [...], "migrate": [...], "map_reset_pass": "x.y.z",
+  "nether_reset": [...], "nether_band_posy": n};
   versions are major.minor.patch, compared numerically per component;
 - `version` equals game.conf's `version`;
 - each list is strictly ascending and every entry is at most `version`;
 - `map_reset_pass` (schema 3, Round 50) is a version at most `version`: the
   first version whose tool runs the pre-reset pass (`--map-reset`);
+- `nether_band_posy` (schema 4, Round 90) is the Nether reset's bound: the
+  platform deletes every map block whose posy is at most this. It equals the
+  map block of the game's border top (`M.TOP_Y` in
+  mods/CORE/grug_core/nether.lua, floor(y / 16));
 - the game's step registry (`versions` in mods/CORE/grug_core/migrations.lua,
   which the start guard reads) equals the `migrate` list;
 - every `migrate` entry has its step file tools/migration/steps/vX_Y_Z.py;
 - against the last pushed commit (default `origin/main`): the version never
   decreases, entries are never edited or removed, a new entry comes only
-  together with a version bump, a pushed `map_reset_pass` is never edited,
-  and the step file of every pushed `migrate` entry is unchanged;
+  together with a version bump, a pushed `map_reset_pass` and a pushed
+  `nether_band_posy` are never edited, and the step file of every pushed
+  `migrate` entry is unchanged; a pushed schema-3 declaration counts as one
+  without `nether_reset` entries and without a bound;
 - WHAT THE TOWNS BUILD (Round 56): the settlement identities and point digests
   of every start town and the build digest of every capital
   (tools/building_templates/town_identity.lua) are compared with the pushed
@@ -44,7 +52,11 @@ compatible, map reset, migrate or new server. The rules checked here:
 `outcome()` is the platform's reading: a move from `a` to `b` crosses every
 entry v with a < v <= b; crossing a `new_server` entry needs a new server
 (whatever else is crossed), else crossing `map_reset` and `migrate` entries
-needs both, one of them alone that one, else the move is compatible.
+needs both, one of them alone that one; a crossed `nether_reset` entry adds
+a Nether reset unless a map reset is crossed too (a map reset empties the
+band as well): `nether_reset`, or `nether_reset+migrate`; else the move is
+compatible. A Nether reset on the operator's word needs no version move and
+no entry.
 `runs_pass()` is the platform's gate of the pre-reset pass: a move to a
 target at or above `map_reset_pass` runs the target's tool with
 `--map-reset` before every emptying of the map (then the due steps in the
@@ -67,9 +79,11 @@ ROOT = Path(__file__).resolve().parents[1]
 DECLARATION = "tools/web_data/upgrade.json"
 REGISTRY = "mods/CORE/grug_core/migrations.lua"
 STEPS = "tools/migration/steps"
-SCHEMA = 3
-KEYS = ("schema", "version", "map_reset", "new_server", "migrate", "map_reset_pass")
-LISTS = ("map_reset", "new_server", "migrate")
+SCHEMA = 4
+KEYS = ("schema", "version", "map_reset", "new_server", "migrate", "map_reset_pass",
+        "nether_reset", "nether_band_posy")
+LISTS = ("map_reset", "new_server", "migrate", "nether_reset")
+NETHER = "mods/CORE/grug_core/nether.lua"
 VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 
 
@@ -147,13 +161,38 @@ def validate(decl, conf_version):
     elif version is not None and passed > version:
         errors.append("map_reset_pass %s is above the version %s"
                       % (decl["map_reset_pass"], decl["version"]))
+    bound = decl["nether_band_posy"]
+    if type(bound) is not int or bound >= 0:
+        errors.append("nether_band_posy must be a negative integer: %r" % (bound,))
     return errors
+
+
+def nether_band_posy(source):
+    """The map block of the border top `M.TOP_Y = <int>` in grug_core/nether.lua:
+    (posy, None) or (None, error)."""
+    code = "\n".join(line.split("--", 1)[0] for line in source.splitlines())
+    found = re.findall(r"(?m)^\s*M\.TOP_Y\s*=\s*(-?[0-9]+)\s*$", code)
+    if len(found) != 1:
+        return None, "%s must hold exactly one `M.TOP_Y = <integer>` line" % NETHER
+    return int(found[0]) // 16, None
+
+
+def band_errors(decl, source):
+    """The declared bound against the game's border top."""
+    posy, error = nether_band_posy(source)
+    if error:
+        return [error]
+    if decl["nether_band_posy"] != posy:
+        return ["nether_band_posy %s differs from the map block %d of the border top in %s"
+                % (decl["nether_band_posy"], posy, NETHER)]
+    return []
 
 
 def compare(old, new):
     """The rules against the last pushed declaration; returns a list of errors.
     A pushed schema-1 declaration has no `migrate` list (an empty one), a
-    pushed schema-1 or schema-2 one no `map_reset_pass`."""
+    pushed schema-1 or schema-2 one no `map_reset_pass`, a pushed schema-1
+    to schema-3 one no `nether_reset` list and no `nether_band_posy`."""
     errors = []
     old_version, new_version = parse_version(old.get("version")), parse_version(new["version"])
     if old_version is None:
@@ -162,19 +201,20 @@ def compare(old, new):
         errors.append("the version decreased from %s to %s" % (old["version"], new["version"]))
     changed = False
     for name in LISTS:
-        before, after = list(old.get(name) or []), new[name]
+        before, after = list(old.get(name) or []), list(new.get(name) or [])
         if after[:len(before)] != before:
             errors.append("%s: pushed entries were edited or removed (%s -> %s)" %
                           (name, before, after))
         if after != before:
             changed = True
-    if old.get("map_reset_pass") != new["map_reset_pass"]:
-        changed = True
+    for name in ("map_reset_pass", "nether_band_posy"):
+        if old.get(name) != new.get(name):
+            changed = True
     if changed and not new_version > old_version:
         errors.append("a new entry needs a version bump (still %s)" % new["version"])
-    if "map_reset_pass" in old and old["map_reset_pass"] != new["map_reset_pass"]:
-        errors.append("map_reset_pass was edited (%s -> %s)" %
-                      (old["map_reset_pass"], new["map_reset_pass"]))
+    for name in ("map_reset_pass", "nether_band_posy"):
+        if name in old and old[name] != new.get(name):
+            errors.append("%s was edited (%s -> %s)" % (name, old[name], new[name]))
     return errors
 
 
@@ -210,8 +250,8 @@ def step_errors(migrate, pushed_migrate, read_current, read_pushed):
 
 
 def outcome(decl, from_version, to_version):
-    """compatible, map_reset, migrate, map_reset+migrate or new_server for a
-    move between two versions."""
+    """compatible, map_reset, migrate, map_reset+migrate, nether_reset,
+    nether_reset+migrate or new_server for a move between two versions."""
     a, b = parse_version(from_version), parse_version(to_version)
     if a is None or b is None or b < a:
         raise ValueError("upgrades only go forward: %s -> %s" % (from_version, to_version))
@@ -226,6 +266,9 @@ def outcome(decl, from_version, to_version):
         return "map_reset+migrate"
     if reset:
         return "map_reset"
+    # A map reset empties the band too; only without one is it its own step.
+    if crossed("nether_reset"):
+        return "nether_reset+migrate" if migrate else "nether_reset"
     if migrate:
         return "migrate"
     return "compatible"
@@ -419,6 +462,7 @@ def check(base):
     note = ""
     if not errors:
         errors = registry_errors(decl, (ROOT / REGISTRY).read_text())
+        errors += band_errors(decl, (ROOT / NETHER).read_text())
         resolve_base(base)
         old, note = pushed_declaration(base)
         if old is not None:
@@ -444,9 +488,10 @@ def self_test():
         if not ok:
             failures.append(label)
 
-    first = {"schema": 3, "version": "0.41.0", "map_reset": ["0.40.1"], "new_server": [],
-             "migrate": [], "map_reset_pass": "0.41.0"}
-    expect(validate(first, "0.41.0") == [], "a schema-3 declaration is valid")
+    first = {"schema": 4, "version": "0.41.0", "map_reset": ["0.40.1"], "new_server": [],
+             "migrate": [], "map_reset_pass": "0.41.0", "nether_reset": [],
+             "nether_band_posy": -313}
+    expect(validate(first, "0.41.0") == [], "a schema-4 declaration is valid")
     expect(validate(first, "0.40.1") != [], "version must equal game.conf's")
     expect(validate(dict(first, extra=1), "0.41.0") != [], "no extra key")
     expect(validate({k: v for k, v in first.items() if k != "new_server"}, "0.41.0") != [],
@@ -455,8 +500,21 @@ def self_test():
            "schema 3 has the migrate list")
     expect(validate({k: v for k, v in first.items() if k != "map_reset_pass"}, "0.41.0") != [],
            "schema 3 has map_reset_pass")
-    expect(validate(dict(first, schema=1), "0.41.0") != [], "schema 3 only")
+    expect(validate(dict(first, schema=1), "0.41.0") != [], "schema 4 only")
     expect(validate(dict(first, schema=2), "0.41.0") != [], "schema 2 is history")
+    expect(validate(dict(first, schema=3), "0.41.0") != [], "schema 3 is history")
+    for key in ("nether_reset", "nether_band_posy"):
+        expect(validate({k: v for k, v in first.items() if k != key}, "0.41.0") != [],
+               "schema 4 has " + key)
+    expect(validate(dict(first, nether_reset=["0.41.0"]), "0.41.0") == [], "a Nether reset entry")
+    expect(validate(dict(first, nether_reset=["0.41.1"]), "0.41.0") != [],
+           "a Nether reset entry above the version")
+    expect(validate(dict(first, nether_reset=["0.40.2", "0.40.2"]), "0.41.0") != [],
+           "nether_reset is strictly ascending")
+    expect(validate(dict(first, nether_reset="0.41.0"), "0.41.0") != [], "nether_reset is a list")
+    for bad in (313, 0, "-313", -313.0, True, None):
+        expect(validate(dict(first, nether_band_posy=bad), "0.41.0") != [],
+               "nether_band_posy %r is refused" % (bad,))
     expect(validate(dict(first, map_reset_pass="0.41.1"), "0.41.0") != [],
            "map_reset_pass above the version")
     expect(validate(dict(first, map_reset_pass="0.40.9"), "0.41.0") == [],
@@ -531,6 +589,26 @@ def self_test():
            "the pass runs from map_reset_pass on")
     expect(not runs_pass(third, "0.49.1"), "not below map_reset_pass")
     expect(not runs_pass(schema2, "0.50.0"), "not without map_reset_pass")
+    schema3 = {k: v for k, v in third.items() if k not in ("nether_reset", "nether_band_posy")}
+    fourth = dict(schema3, schema=4, version="0.51.0", nether_reset=["0.51.0"],
+                  nether_band_posy=-313)
+    expect(compare(schema3, fourth) == [], "schema 4 after a pushed schema-3 declaration")
+    expect(compare(schema3, dict(fourth, version="0.50.0", nether_reset=[])) != [],
+           "the bound comes with a version bump")
+    expect(compare(fourth, dict(fourth, version="0.52.0", nether_band_posy=-314)) != [],
+           "a pushed nether_band_posy is never edited")
+    expect(compare(fourth, dict(fourth, version="0.52.0", nether_reset=[])) != [],
+           "a Nether reset entry is never removed")
+    expect(compare(fourth, dict(fourth, nether_reset=["0.51.0", "0.51.0"])) != [],
+           "a new Nether reset entry needs a version bump")
+    source = "local M = {}\n-- M.TOP_Y = 1\nM.TOP_Y = -4993\nM.BORDER_BOTTOM_Y = -5072\n"
+    expect(nether_band_posy(source) == (-313, None), "the border top -4993 is map block -313")
+    expect(nether_band_posy("M.TOP_Y = -4992\n") == (-312, None), "floor division: -4992 is -312")
+    expect(nether_band_posy("M.TOP_Y = FOO\n")[1] is not None, "only an integer literal")
+    expect(nether_band_posy(source + source)[1] is not None, "exactly one TOP_Y line")
+    expect(band_errors(first, source) == [], "the declared bound equals the game's")
+    expect(band_errors(dict(first, nether_band_posy=-312), source) != [],
+           "a declared bound the game does not have")
 
     expect(outcome(first, "0.40.0", "0.41.0") == "map_reset", "0.40.0 -> 0.41.0 resets the map")
     expect(outcome(first, "0.40.1", "0.41.0") == "compatible", "0.40.1 crosses nothing")
@@ -547,6 +625,25 @@ def self_test():
     expect(outcome(both, "0.41.0", "0.42.0") == "new_server", "an entry at the target counts")
     expect(outcome(both, "0.44.0", "0.44.0") == "compatible", "an entry at the start does not")
     expect(outcome(both, "0.45.0", "0.46.0") == "compatible", "nothing after the last step")
+    nether = {"schema": 4, "version": "0.92.0", "map_reset": ["0.40.1", "0.91.0"],
+              "new_server": ["0.42.0"], "migrate": ["0.89.0", "0.92.0"],
+              "nether_reset": ["0.90.0", "0.92.0"]}
+    expect(outcome(nether, "0.89.1", "0.90.0") == "nether_reset", "0.90.0 resets the Nether")
+    expect(outcome(nether, "0.88.0", "0.90.0") == "nether_reset+migrate",
+           "a Nether reset and migrate combine")
+    expect(outcome(nether, "0.89.1", "0.91.0") == "map_reset", "a map reset includes it")
+    expect(outcome(nether, "0.90.0", "0.92.0") == "map_reset+migrate",
+           "...also with a step")
+    expect(outcome(nether, "0.91.0", "0.92.0") == "nether_reset+migrate",
+           "after the map reset the later Nether reset counts")
+    expect(outcome(nether, "0.41.0", "0.90.0") == "new_server", "new server wins over it")
+    expect(outcome(nether, "0.90.0", "0.90.0") == "compatible", "no move, no Nether reset")
+    expect(outcome(nether, "0.87.0", "0.90.0") == "nether_reset+migrate",
+           "a realm from before 0.89.0 takes the steps and the Nether reset")
+    old_schema = {"schema": 3, "version": "0.92.0", "map_reset": ["0.40.1"], "new_server": [],
+                  "migrate": ["0.89.0"], "map_reset_pass": "0.50.0"}
+    expect(outcome(old_schema, "0.88.0", "0.92.0") == "migrate",
+           "a schema-3 declaration has no Nether reset")
     try:
         outcome(first, "0.41.0", "0.40.0")
         expect(False, "a downgrade is refused")

@@ -13,6 +13,10 @@
 --     the zone's name only;
 --   * inside a box of a live Expedition (grug_expeditions.run_at, arithmetic;
 --     Round 71) that Expedition's name, not "Open sea";
+--   * in the Nether (Round 90, grug_core.nether) its place's name (NAMES:
+--     "The Nether", "Arrival Hall") before everything else; nothing of the
+--     surface above counts there: no town, capital, claim, arena or
+--     Expedition, and no zone discovery;
 --   * the Map tab's location line shows the same text (window.lua);
 --   * the line under the minimap shows it (minimap.lua reads text_of);
 --   * whether the player stands in a start town or capital (in_town, the
@@ -96,9 +100,18 @@ local function build_resolver()
 end
 resolve, town_at = build_resolver()
 
+-- The Nether's place at `pos` (grug_core.nether.place_at), or nil; a
+-- fixture's stub grug_core without the zone has none.
+local function nether_place(pos)
+	local nether = grug_core.nether
+	return nether and nether.place_at(pos)
+end
+
 -- The location text at a position ("" before the world authority exists),
--- the arena's name on its footprint.
+-- the arena's name on its footprint, the Nether's place below the border.
 function M.text_at(pos)
+	local place = nether_place(pos)
+	if place then return grug_core.nether.NAMES[place] end
 	return arena_text(pos) or resolve and resolve(pos.x, pos.z) or ""
 end
 
@@ -172,6 +185,15 @@ end
 local function sample(player, rec)
 	local started = core.get_us_time()
 	local pos = player:get_pos()
+	local place = nether_place(pos)
+	if place then
+		local text = grug_core.nether.NAMES[place]
+		local status = territory(player, pos)
+		M.stats.samples = M.stats.samples + 1
+		M.stats.us = M.stats.us + (core.get_us_time() - started)
+		rec.text, rec.status, rec.town, rec.home, rec.capital = text, status, false, false, nil
+		return text, status, false
+	end
 	local text, town, here, zone = "", false, nil, nil
 	local home = false
 	if resolve then

@@ -1,0 +1,10 @@
+ACTION[Main]: [r90_reset_probe] boot 6: pending false, applied 2, state before "boot5" after "boot5"
+ACTION[Main]: [r90_reset_probe] ok   boot 6 is planned
+ACTION[Main]: [r90_reset_probe] ok   boot 6: pending false
+ACTION[Main]: [r90_reset_probe] ok   boot 6: applied 2
+ACTION[Main]: [r90_reset_probe] ok   boot 6: the probe's state is "boot5"
+ACTION[Server]: [grug_core] Nether reset check: number 2, applied 2, marker absent, confirmed true, verdict not_raised
+ERROR[Server]: [GRUG-SEVERE] grug_core nether reset: the Nether's map blocks were deleted but grug_reset_nether was not raised | Nether number 2, record 2: the server plays on with the same layout and the old Nether's stale state; repair with a whole Nether reset: stop, delete the map blocks with posy <= -313 again (the band generated since), set grug_reset_nether to 3, start
+ACTION[Server]: [r90_reset_probe] ok   boot 6: band blocks in the map: false (ignore)
+ACTION[Main]: [r90_reset_probe] ok   the game played on until the probe ended the boot
+ACTION[Main]: [r90_reset_probe] RESULT PASS checks=6 failures=0 t=20.2s

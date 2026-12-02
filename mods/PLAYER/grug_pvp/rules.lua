@@ -23,10 +23,11 @@ end
 -- 3; since Round 32 also the zone banner's status, grug_map location.lua).
 -- `pvp_rule` and `faction_here` are grug_zones' answers for the position:
 -- "contested" on contested ground (the 31-60 zones, the islands, land at
--- y <= -501), "enemy" in the other faction's peaceful territory, "friendly"
--- in the own (a hall of the arena Breach Road too, R.zone_answers); nil in
--- deep ocean and the dragon channels (nil rule) and for a player without a
--- faction.
+-- y <= -501 down to the Nether's border), "enemy" in the other faction's
+-- peaceful territory, "friendly" in the own (a hall of the arena Breach Road
+-- too, R.zone_answers) and in peaceful ground no faction owns (the Nether's
+-- arrival hall, Round 90); nil in deep ocean and the dragon channels (nil
+-- rule) and for a player without a faction.
 function R.territory(pvp_rule, faction_here, own_faction)
 	if not own_faction then
 		return nil
@@ -70,7 +71,21 @@ end
 -- grug_zones' answers for a position (its PvP rule and, on peaceful ground,
 -- the faction owning it), with a hall's friendly boxes as its faction's
 -- peaceful ground: the one answer the location flag and the zone banner read.
-function R.zone_answers(zones, halls, pos)
+-- The Nether (Round 90, `nether` = grug_core.nether; nil: none) answers
+-- first, whatever the surface above: contested ground below the border, the
+-- column under deep ocean included, so every player there is flagged; its
+-- arrival hall peaceful ground of no faction, friendly for both, so the
+-- location flag ends there as on own peaceful ground (the contact and the
+-- button keep their 60 s). grug_zones' deep rule (y <= -501) thus ends at the
+-- border chunk's top.
+function R.zone_answers(zones, halls, pos, nether)
+	local place = nether and nether.place_at(pos)
+	if place then
+		if place == "hall" then
+			return "peaceful", nil
+		end
+		return "contested", nil
+	end
 	local hall = R.hall_at(halls, pos)
 	if hall then
 		return "peaceful", hall

@@ -1,0 +1,18 @@
+{
+  "fps": 18,
+  "engine_frames": {
+    "stand": [
+      0,
+      35
+    ],
+    "walk": [
+      36,
+      59
+    ],
+    "attack": [
+      60,
+      87
+    ]
+  },
+  "model_units_per_node": 10
+}

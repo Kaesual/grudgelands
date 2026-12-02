@@ -649,8 +649,8 @@ Sections: [Quests](#quests), [Parties](#parties), [Mail](#mail), [Housing](#hous
 **Rules** (the working rules for this area; the checks to run after a change are in
 [checks.md](../../process/checks.md)):
 
-- All travel (home return, respawn, waystones) goes through `grug_home/travel.lua`; boats
-  are water mounts in `grug_mounts`.
+- All travel (home return, respawn, waystones, the Nether's portals) goes through
+  `grug_home/travel.lua`; boats are water mounts in `grug_mounts`.
 
 - **Travel (Round 29, WP17):** `grug_home/travel.lua` owns one travel path
   (dismount, emerge, deferred re-validation, safe arrival) used by home
@@ -681,9 +681,43 @@ Sections: [Quests](#quests), [Parties](#parties), [Mail](#mail), [Housing](#hous
   `grug_home.show_waystones` opens the list from a stone outside the network
   (an Expedition's), since Round 72.1 with the Expeditions tab of the actions alone. The node `grug_mapgen:waystone` is registered in
   `grug_mapgen/world_nodes.lua` before the settlement content resolves.
+  Since Round 90 another mod may add a stone during the load
+  (`grug_home.register_waystone`): `any` puts it in every faction's network,
+  `hidden` keeps it out of every list until the character discovered it (no
+  row, no greyed entry), `no_map` out of the map markers
+  (`known_waypoints`; the Claim Stone's Waypoints tab lists
+  `grug_home.travel_waypoints`, every known row), a row without `pos` is
+  discovered by nobody until `grug_home.place_waystone` gives it its place, `refuse(player)` adds the owner's
+  refusal, `travel(player, origin, still)` makes the trip in the owner's way
+  (the Nether's hall: `grug_nether_portal`). A stone of every faction opens its
+  list without the Expeditions tab.
   Fixture `tools/r29_w/portable_test.lua`, engine probe `tools/r29_w/probe.sh`.
   Rules: [world.md](../../design/world.md) §6,
   [home_travel.md](../../design/home_travel.md).
+- **The Nether's portals (Round 90):** `grug_nether_portal` (`rules.lua` pure:
+  the gate, the gate's shape, the candidates and their judge; `init.lua` the
+  engine half). The rift's portal is placed on the rift's once-a-second pass
+  (`grug_mobs.register_on_rift_near`, after the crack) and recorded in its mod
+  storage (`rift_portal`, map-bound); the hall's portal is found by its nodes
+  and written the first time a player needs it (GEN's `hall.portal` when the
+  layout offers one, else four places round the arrival; a trip down, the respawn's
+  teleport through `grug_home.register_on_teleport`, a join anywhere in the band,
+  which after a restart also gives the standing waystone its place). A
+  trip is `grug_home.travel` with the player held (`grug_core.hold_movement`,
+  `grug_nether_portal:trip`, released on every path); a death in the band
+  respawns through `grug_home.register_respawn_home`. The hall's waystone
+  (`nether_hall`) is a row of the network (`grug_home.register_waystone`: any
+  faction, hidden, no map marker) whose trip is the portal's held trip and
+  whose node is written with the hall's portal. The rift portal's ground
+  (`rules.lua` `guarded`: its box and the three cells in front, from two rows
+  under its foot to the sky, against the record kept in memory) is guarded by
+  a `core.is_protected` wrap (the protection_bypass privilege passes; a
+  protection reason names it), a world alteration guard (liquids, fire,
+  blasts, mobs, growth), a natural renewal guard, and an override of the
+  builtin falling node's `try_place` (a node landing there drops as an item).
+  Every portal node carries group `nether_keep` (the Nether generator keeps it
+  when a neighbouring chunk is generated). Fixture
+  `tools/r90_entry/portable_test.lua`, engine run `tools/r90_entry/engine.sh`.
 
   Fuel arithmetic is fixed in housing.md §4 (26 160 s per lump; displayed
   stack `ceil`, pick-up return `floor`). Road and POI protection (Lane E)
@@ -733,6 +767,11 @@ Sections: [Quests](#quests), [Parties](#parties), [Mail](#mail), [Housing](#hous
   `UNDER_TOWN` below the column's ground counting as in the town (without
   `y` the column alone), asked by `summon_position` after the summon guards
   and by the mount's step whenever it enters another node. Fixture `tools/r72_mounts`.
+  Since Round 90 `grug_mounts.nether_refusal(mode, pos)` refuses a riding or flying
+  tier at or below the Nether's border chunk's top (asked with the enemy-town rule, at
+  the summon and at the node change), boats excepted; and a boat's rider is not thrown
+  out by damage from the place (`grug_core.is_hazard_damage`, the HP observer's one
+  condition; [the Nether's hazards](../nether-hazards.md#hazard-damage-and-the-boat)).
 
 ## Atlas
 

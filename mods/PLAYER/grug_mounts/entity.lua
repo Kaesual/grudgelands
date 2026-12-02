@@ -348,6 +348,23 @@ function grug_mounts.enemy_town_at(faction, x, z, y)
 	return not (depth and depth > UNDER_TOWN)
 end
 
+-- No mount in the Nether (Round 90, plan section 3.2; grug_core.nether):
+-- no riding and no flying mount below the border, both refused at the summon
+-- and ended at the node change that reaches the band. A boat is no mount in
+-- this sense: it crosses the Nether's poison water. The refusal and the
+-- dismount line for a tier of `mode` ("land", "flight" or "water") at `pos`,
+-- or nil. A fixture's stub grug_core without the zone has no Nether.
+local NETHER_REFUSAL = "Mounts cannot be used in the Nether."
+local NETHER_DISMOUNT = "You entered the Nether and were dismounted."
+
+function grug_mounts.nether_refusal(mode, pos)
+	local nether = grug_core.nether
+	if mode == "water" or nether == nil or nether.place_at(pos) == nil then
+		return nil
+	end
+	return NETHER_REFUSAL, NETHER_DISMOUNT
+end
+
 -- 16 directions x 7 distances; the rider's faction is read once per sweep
 -- (Round 30, perf review #14).
 function grug_mounts.warning_state(player, pos)
@@ -708,6 +725,13 @@ local entity_definition = {
 				grug_mounts.dismount(player, ENEMY_TOWN_DISMOUNT, true)
 				return
 			end
+			-- The Nether (Round 90), asked at the same node change: a ride
+			-- that reaches the band ends there; a boat goes on.
+			local _, nether_line = grug_mounts.nether_refusal(tier.mode, pos)
+			if nether_line then
+				grug_mounts.dismount(player, nether_line, true)
+				return
+			end
 		end
 		if tier.mode == "flight" then
 			local legal = grug_mounts.flight_state(player, pos)
@@ -919,6 +943,8 @@ local function summon_position(player, tier_id, seated)
 			math.floor(pos.x + 0.5), math.floor(pos.z + 0.5), math.floor(pos.y + 0.5)) then
 		return nil, ENEMY_TOWN_REFUSAL
 	end
+	local nether = grug_mounts.nether_refusal(tier.mode, pos)
+	if nether then return nil, nether end
 	if tier.mode == "water" then
 		-- On a boat the player's position is the boat's, on the water surface:
 		-- the water node is the half node below it.
@@ -1004,11 +1030,15 @@ end
 -- Any damage dismounts; a boat's rider stays in the water where the boat was.
 -- A fall does not (Round 56 ruling 7: a rider's only fall is a ground
 -- mount's landing, fall_damage above). The max-HP clamp is no damage (an
--- expiring pool buff, a gear swap): the rider stays up, also in flight.
+-- expiring pool buff, a gear swap): the rider stays up, also in flight. A
+-- boat's rider also stays seated through hazard damage (Round 90 ruling 4:
+-- poison water, lava, gas; grug_core.is_hazard_damage): only an attack
+-- throws a rider out of a boat. Mounts keep the rule of mounts.md §3.1.
 core.register_on_player_hpchange(function(player, hp_change, reason)
 	local record = hp_change < 0 and active[player:get_player_name()]
 	if record and not (reason and reason.type == "fall") and
-			not grug_core.is_max_hp_clamp(reason) then
+			not grug_core.is_max_hp_clamp(reason) and
+			not (record.mode == "water" and reason and grug_core.is_hazard_damage(reason)) then
 		grug_mounts.dismount(player, nil, record.mode == "water")
 	end
 end, false)

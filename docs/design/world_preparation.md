@@ -223,7 +223,10 @@ and `on_joinplayer`):
 
 - **Moved:** a character with a map-reset backlog
   (`grug_core.map_reset.needs_relocation`; the relocation teleport ends the
-  wait, [upgrade contract](../technical/upgrade-contract.md) §3.3) and every
+  wait, [upgrade contract](../technical/upgrade-contract.md) §3.3), a
+  complete character behind a Nether reset that stands in the Nether's band
+  or still waits at the waiting point (Round 90; its trip home ends the wait,
+  [upgrade contract](../technical/upgrade-contract.md) §6.3) and every
   character that is not complete: new, drafting, or created but not arrived
   (the arrival teleport ends the wait). This holds during and after the
   preparation.
@@ -233,7 +236,9 @@ and `on_joinplayer`):
   complete character a backlog, and kept as a guard).
 - **A disconnect at the waiting point is safe:** the backlog record or the
   arriving mark stays until its teleport, so the next join comes back to the
-  same wait. The old position is not kept; none of the moved cases needs it.
+  same wait (a Nether-reset backlog is recognised by the position itself: a
+  complete character behind the Nether's record at the waiting point). The
+  old position is not kept; none of the moved cases needs it.
 - **Why this point:** with `mapgen_limit = 31007` and `chunksize = 5` the
   outermost generatable chunk ends at y = 30927 (`get_mapgen_edges`). Every
   chunk above fails `ServerMap::initBlockMake`, so its requests are cancelled

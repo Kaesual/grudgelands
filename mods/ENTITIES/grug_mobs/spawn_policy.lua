@@ -570,8 +570,20 @@ function grug_mobs.set_spawn_free_field(min_x, max_x, min_z, max_z)
 	free_min_x, free_max_x, free_min_z, free_max_z = min_x, max_x, min_z, max_z
 end
 
+-- The Nether (Round 90, plan section 3.3; grug_core.nether): no spawn row
+-- reaches the band, the independent authorities' included. Its mobs are
+-- placed by its layout through grug_mobs.add_mob, which never asks this
+-- policy. A fixture's stub grug_core without the zone has no Nether.
+local function in_nether(pos)
+	local nether = rawget(_G, "grug_core") and grug_core.nether
+	return nether and nether.place_at(pos) ~= nil
+end
+
 -- Allocation-free spawn policy. Unknown ABM families fail closed.
 function grug_mobs.spawn_policy_allows(mob_name, pos)
+	if in_nether(pos) then
+		return false
+	end
 	if pos.x >= free_min_x and pos.x <= free_max_x and
 			pos.z >= free_min_z and pos.z <= free_max_z then
 		return false

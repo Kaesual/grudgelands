@@ -1,0 +1,34 @@
+ACTION[Main]: [grug_core] Nether reset 1: cleared the probe's Nether state
+ACTION[Main]: [r90_reset_probe] boot 2: pending true, applied 1, state before "boot1" after ""
+ACTION[Main]: [r90_reset_probe] ok   boot 2 is planned
+ACTION[Main]: [r90_reset_probe] ok   boot 2: pending true
+ACTION[Main]: [r90_reset_probe] ok   boot 2: applied 1
+ACTION[Main]: [r90_reset_probe] ok   boot 2: the probe's state is ""
+ACTION[Main]: [grug_core] Nether reset 1 applied to the world (was 0)
+ACTION[Server]: [grug_core] Nether reset check: number 1, applied 1, marker absent, confirmed false, verdict ok
+ACTION[Server]: [r90_reset_probe] ok   boot 2: band blocks in the map: false (ignore)
+ACTION[Server]: [r90_reset_probe] join deep at (0,31000,0), held true
+ACTION[Server]: [r90_reset_probe] ok   deep is held at join
+ACTION[Server]: [r90_reset_probe] ok   deep waits at the waiting point
+ACTION[Server]: [r90_reset_probe] join surface at (301,60,-301), held false
+ACTION[Server]: [r90_reset_probe] ok   surface is not held
+ACTION[Server]: [grug_classes] Nether reset 1: deep moved home
+ACTION[Server]: [r90_reset_probe] ok   surface is released
+ACTION[Server]: [r90_reset_probe] ok   surface's record is 1
+ACTION[Server]: [r90_reset_probe] ok   surface's Nether-bound stand-in is gone
+ACTION[Server]: [r90_reset_probe] ok   surface: no map-reset relocation
+ACTION[Server]: [r90_reset_probe] ok   surface catches up where it stands: (301,60,-301)
+ACTION[Server]: [r90_reset_probe] surface judged at (301,60,-301)
+ACTION[Server]: [r90_reset_probe] leave surface at (301,60,-301)
+ACTION[Server]: [r90_reset_probe] ok   the band block at (200,-5300,200) is generated (grug_materials:t6_stone, action 4)
+ACTION[Server]: [r90_reset_probe] ok   deep is released
+ACTION[Server]: [r90_reset_probe] ok   deep's record is 1
+ACTION[Server]: [r90_reset_probe] ok   deep's Nether-bound stand-in is gone
+ACTION[Server]: [r90_reset_probe] ok   deep: no map-reset relocation
+ACTION[Server]: [r90_reset_probe] ok   deep left the band and the waiting point: (19,37,-2537)
+ACTION[Server]: [r90_reset_probe] ok   deep stands at its home's arrival (19,37,-2537): (19,37,-2537)
+ACTION[Server]: [r90_reset_probe] deep judged at (19,37,-2537)
+ACTION[Server]: [r90_reset_probe] leave deep at (19,37,-2537)
+ACTION[Server]: [r90_reset_probe] characters, band and preparation done
+ACTION[Main]: [r90_reset_probe] ok   the game played on until the probe ended the boot
+ACTION[Main]: [r90_reset_probe] RESULT PASS checks=21 failures=0 t=20.2s

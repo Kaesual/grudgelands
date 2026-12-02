@@ -136,6 +136,9 @@ local SETTINGS = {
 	"grug_perf_monitor (Log performance numbers every minute) bool true",
 	"grug_perf_profile_minutes (Save the engine profile every N minutes) int 0 0 1440",
 	"grug_reset_world (Map reset counter, set by the hosting platform) int 0 0",
+	-- Round 90: the Nether reset's counter, the platform's like the map reset's
+	-- (upgrade-contract.md §6, AGENTS.md "Release mode").
+	"grug_reset_nether (Nether reset counter, set by the hosting platform) int 0 0",
 	-- Round 81 (DEAD, X1-03): the web bridge's two platform keys are declared.
 	"grug_bridge.url (Web bridge endpoint, set by the hosting platform) string",
 	"grug_bridge.token (Web bridge token, set by the hosting platform) string",
@@ -163,12 +166,14 @@ end
 
 -- E. links ----------------------------------------------------------------
 -- GitHub's heading anchors: lower case, punctuation but '-' and '_' dropped,
--- spaces to '-'.
+-- spaces to '-'; and an explicit `<a id="...">` (Round 90: the upgrade
+-- contract's renamed §1 keeps its old anchor that way for older links).
 local function anchors_of(text)
 	local set = {}
 	for heading in text:gmatch("\n#+ ([^\n]+)") do
 		set[(heading:lower():gsub("[^%w%s%-_]", ""):gsub("%s", "-"))] = true
 	end
+	for id in text:gmatch('<a id="([^"]+)"></a>') do set[id] = true end
 	return set
 end
 local function exists(path)

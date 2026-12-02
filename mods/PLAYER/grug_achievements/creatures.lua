@@ -54,6 +54,8 @@ C.OTHERS = set({
 	-- Round 72: The Last Mint's boss, on the Bedrock Sentinel's body, and the
 	-- Sentinel itself (no longer a guard role, user ruling 2026-11-08).
 	"duewarden", "land_guard",
+	-- Round 90: the Nether's cast (grug_mobs nether_mobs.lua), demons, not animals.
+	"nether_worm", "nether_imp", "nether_worm_boss",
 })
 
 -- Families an achievement counts, by base role (a sub-type joins its base's

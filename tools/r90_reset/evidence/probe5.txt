@@ -1,0 +1,11 @@
+ACTION[Main]: [grug_core] Nether reset 2: cleared the probe's Nether state
+ACTION[Main]: [r90_reset_probe] boot 5: pending true, applied 2, state before "boot4" after ""
+ACTION[Main]: [r90_reset_probe] ok   boot 5 is planned
+ACTION[Main]: [r90_reset_probe] ok   boot 5: pending true
+ACTION[Main]: [r90_reset_probe] ok   boot 5: applied 2
+ACTION[Main]: [r90_reset_probe] ok   boot 5: the probe's state is ""
+ACTION[Main]: [grug_core] Nether reset 2 applied to the world (was 1)
+ACTION[Server]: [grug_core] Nether reset check: number 2, applied 2, marker absent, confirmed false, verdict ok
+ACTION[Server]: [r90_reset_probe] ok   boot 5: band blocks in the map: false (ignore)
+ACTION[Main]: [r90_reset_probe] ok   the game played on until the probe ended the boot
+ACTION[Main]: [r90_reset_probe] RESULT PASS checks=6 failures=0 t=20.1s

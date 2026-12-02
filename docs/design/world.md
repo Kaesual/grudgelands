@@ -256,7 +256,7 @@ elite mobs (pillar cheese) and territory borders. One territorial rule:
 - **R2 — Peaceful enemy territory**: in level-1–30 land, an enemy faction may
   not dig or place any node, including torches and ladders. Items remain
   usable. At y = -501 and below the universal contested deep rule overrides
-  land-side faction ownership. **Gathering exception** (Round 88 ruling 6):
+  land-side faction ownership, down to the Nether's border chunk. **Gathering exception** (Round 88 ruling 6):
   the enemy faction may dig (and right-click pick) a gathering source there:
   every node of the group `grug_gathering_source` (the herbs, spices and
   found food of the gathering catalogue, the wild cooking and alchemy
@@ -358,9 +358,14 @@ elite mobs (pillar cheese) and territory borders. One territorial rule:
   The exact political split follows those boundaries: **y = −500 is the last
   node of faction home territory; y = −501, the first T4 node, is the first
   universally contested deep node** (Round 31; it was −701). T4 occupies
-  y = −501..−700, T5 y = −701..−1000 and T6 y = −1001..−31000. On every
-  non-ocean land column, both factions may dig and place at y = −501 and below,
-  even beneath a road or active claim. Hard-protected capitals, start towns
+  y = −501..−700, T5 y = −701..−1000 and T6 y = −1001..−4992 (the material
+  rows reach the map floor as generator data, but the Nether's band replaces
+  them below). On every non-ocean land column, both factions may dig and
+  place at y = −501 and below, even beneath a road or active claim, down to
+  y = −4992. **The Nether** (Round 90), from the border chunk's top
+  (y = −4993) down, is immutable for everyone: nobody digs or places there
+  but a torch, and nothing else alters it (`grug_core.is_protected`,
+  `grug_core.world_alterable`). Hard-protected capitals, start towns
   and functional anchors end 80 nodes below their placement height (§2 R1,
   Round 24 ruling 30), well above this boundary. Deep ocean and protected
   water (Round 51) remain full-column exceptions.
@@ -467,8 +472,9 @@ Peaceful and contested status belongs to the named surface zone. No level
 1–30 surface zone is contested; every ordinary level-31–60 frontier,
 Battlegrounds and dragon-island zone is contested. Independently of the surface
 zone, every non-ocean land column at **y = −501 and below** (depth tier T4) is
-contested; T1–T3 under peaceful land stay peaceful. Deep ocean and the dragon
-channels are neither.
+contested down to the Nether's border chunk, and the Nether below it is
+contested under every column; T1–T3 under peaceful land stay peaceful. Deep
+ocean and the dragon channels are neither (above the Nether).
 
 Two enemy players can harm each other only while **both are flagged**
 (Round 31, WP41). Contested ground and enemy territory flag a player by
@@ -857,9 +863,10 @@ combat damage for the ordinary five-second combat window.
 - **Phase 2+ — additional regional apex creatures**, same code, own
   kits: e.g. jungle giant serpent (poison pools, submerges), blight bone
   colossus (knockback slam, summons adds). The dragon stays the biggest.
-- **V2 — the Nether dragon lord** as part of the first large post-V1 content
-  update, whose Nether has its own mapgen, story line and mob cast; the Fire
-  Dragon and the wider Nether encounter reserve stay reserved until then.
+- **The Nether's boss** is Yokehorn, a demon summoned at an altar (Round 91,
+  §10). The Nether dragon lord of the old direction is not part of the Nether's
+  first version; whether he comes later is open (`TODO-design-nether.md`). The
+  Fire Dragon and the wider Nether encounter reserve stay reserved.
 
 **The rift** (Round 36, round36-plan.md §2.1): the finale place of both
 factions' main line, at **one clash site** of the 51–60 front — one constant
@@ -907,12 +914,38 @@ contact there is intended.
   crack is no way for it (a damaging node is blocked to the navigation). It returns **5 minutes** of wall-clock time after its death.
   Loot through the boss ledger (`items_crafting.md` §5.3b); every credited
   kill reaches `grug_mobs.register_on_boss_kill` as `rift:<site key>`.
+- **The Nether's portal** (Round 90, `grug_nether_portal`;
+  [the Nether's concept](../planning/nether-concept.md) §2): an upright gate (the
+  user's pick, 2026-11-30): a frame five nodes wide and four high of the site's charred
+  rock, cut, round a pane three by three that glows like banked embers (the game's lava
+  tile darkened and slowed, light 9), one node deep; its one mark is the keystone at the
+  lintel's middle, standing proud of the frame, the rift's void with its ember glint. It stands at runtime **about 30–44 nodes
+  from Isquarre's spot** (29.5 at the least, the rings rounded to whole nodes), beyond his sight from home (20) and his leash (24), so passing
+  never means fighting him, and inside the rift's 48 nodes. The rift's pass places it
+  once per world when a player is near, as it writes the crack: the first of fixed
+  candidate places (every radius from 30 to 44 in 64 directions, nearest first, each
+  facing the site; then the same places facing the other three ways, since the site is a
+  small pad in steep land) that stands on the highest ground of its five columns with at
+  most two frame nodes under a lower column, has an approach at most a step lower, holds
+  only air or plants in its whole box, and touches no town, road, landmark, POI,
+  immutable ground or claim. The record (mod storage `rift_portal`) is bound to the
+  overworld map: a map reset clears it, a Nether reset keeps it. Its ground is guarded, so no
+  player and no effect can close the way back up: the columns of its box and of the
+  three cells in front of it across its width, from two rows under its foot up to the
+  sky, take no digging or placing (but by the protection bypass privilege), no flowing
+  or bucketed liquid, no falling node, no growth or renewal, and nothing from fire,
+  blasts or mobs (the terrain guard). Its own nodes cannot be dug or blown up. The rift's motes rise
+  through it while a player is near (six a second, about 15 alive). Its twin in the
+  Nether's arrival hall has the same shape and pane, its frame the Nether's border rock
+  (its breccia, laid over the world like the rock round it) and its keystone crusted with sulphur; the gate and the trips are [home_travel.md](home_travel.md)'s. A site
+  with no room is reported `[GRUG-SEVERE]` and searched again at the next start.
 
 ## 4c. Deep T4–T6 is contested endgame territory
 
 The political deep layer begins at **y = −501** (depth tier T4; Round 31, it
 was −701), independently of the surface zone. T4 occupies y = −501..−700, T5
-y = −701..−1000; T6 begins at y = −1001 and continues to the map floor. Both factions may excavate, place and fight there under §2 R6. Race
+y = −701..−1000; T6 begins at y = −1001 and ends at the Nether's border chunk (its top
+y = −4993, Round 90), where T6 rock and mining end. Both factions may excavate, place and fight there under §2 R6. Race
 region still projects down from the surface column for regional resource and
 content selection, but it grants no territorial ownership.
 
@@ -1006,6 +1039,26 @@ WP17).
   cell the arena's layout names (`breach_layout.lua`). A faction's network is
   its three starts, three capitals, its fortress and its hall, eight
   waystones.
+- **The Nether's arrival hall** (Round 90, the user's ask; `grug_nether_portal`)
+  holds a ninth waystone, `nether_hall` ("Arrival Hall"), in both factions'
+  networks. It is **hidden until discovered**: a character who has not stood at
+  it has no row for it, no greyed entry and no count in any list, and it is
+  never a map marker. The only way to it at first is the gated portal at the
+  rift ([home_travel.md](home_travel.md)); once discovered it is an ordinary
+  destination and origin of the network (free, no cooldown, standing at the
+  stone, out of combat: the ordinary check, in combat while a creature fights you, 5 s after any other hit, 10 s after PvP contact; the PvP flag is not
+  asked, as at the portal and for Return Home, the user's ruling of 2026-11-29),
+  and the owner's Claim Stone lists it like any discovered waystone. A trip to it is the portal's trip: the hall
+  emerged first, the player held, the stone's side judged; it is refused while
+  the Nether has no layout or the character is behind a Nether reset, and the
+  level and quest are not asked again. The stone stands where the hall's
+  layout names (GEN's `hall.waystone`, proved per layout; a layout without it
+  is reported `[GRUG-SEVERE]` and the hall then has no stone) and is written with the hall's portal; it has a
+  place, and can be discovered, only once its node stands (after a restart the
+  first trip down, respawn or join anywhere in the Nether finds it again). After a Nether reset
+  it leads to the new hall. The discovery is kept in
+  `grug_home:waypoints` like every other: a Nether reset and a map reset keep
+  it.
 - **Unlocked by visiting, per character** (player meta
   `grug_home:waypoints`): standing within 8 nodes horizontally (and 8 up or
   down) of an own-faction waystone, checked once a second, or right-clicking
@@ -1053,9 +1106,9 @@ WP17).
   The initial cartographic atlas has no fog of war. Showing terrain or a
   waypoint on the map never unlocks waypoint travel; only visiting the
   waystone does. There is no `/unstuck`.
-- Phase 2 extension: **Nether crossings** link authored, level-equivalent
-  named-zone portal pairs into enemy territory (§10; open questions in
-  `TODO-design-nether.md`).
+- The Nether is reached through one portal at the rift (§4b, §10). Portal
+  crossings into enemy territory (the direction of 2026-08-06) are not part of
+  its first version; whether they return is open (`TODO-design-nether.md`).
 
 **Home stone** (Round 25, `housing.md` §8): the player's own Claim Stone can
 be the "travel home" target of the innkeeper return, with the same 30-minute
@@ -1265,44 +1318,133 @@ loot ONLY when a player was involved — details in combat_stats.md §3
 (player-tag flag). Faction NPCs drop only to ENEMY players (PvP kills);
 a wolf slain by a guard drops nothing.
 
-## 10. The Nether (V2, a future system; not built)
+## 10. The Nether
 
-Decided with the user on 2026-08-06 (direction and design review) for V2; nothing of it
-exists in V1 or in code. Moved here from `TODO-design-nether.md` on 2026-11-16; the
-questions still open live there. Story framing: [story.md](story.md) (a demonic evil
-opened the connections from the other side; the Nether's world bosses are its lords).
+A demonic cave land below the world for level 60 characters, the place the main line's
+last lines point to ([story.md](story.md)). **Round 90 built its first version**; Rounds
+91 and 92 complete it (below). The design is the
+[Nether's concept](../planning/nether-concept.md) (the user's rulings of 2026-11-29) with
+the rulings made during Round 90 ([round90-plan.md](../planning/round90-plan.md) §2.4 and
+§7); the generator's numbers are [nether-generator.md](../technical/nether-generator.md)'s,
+the hazards' implementation [nether-hazards.md](../technical/nether-hazards.md)'s. It
+replaces the direction of 2026-08-06 (island crossings as a travel layer between portal
+pairs); the questions still open live in `TODO-design-nether.md`.
 
-- **A deadly place** where "the magic of the world created connections between places":
-  a story layer and a travel layer in one.
-- **Island crossings:** portals in own territory (the first in a level-10+ named home or
-  heartland zone) lead to a Nether island surrounded by lava with two exit portals, one
-  per faction, far apart; the Nether mobs match the connected areas. Pairing is
-  deterministic by authored zone ids and equivalent level access, not by mirrored
-  overworld coordinates.
-- **Portals are two-way**, so a crossed island is a persistent raid route; camping an
-  exit is PvP content, kept fair by several islands across the x-width and exit scatter.
-- **A farmable, active game zone with its own rules** (not pure transit): its own
-  materials (tied into the material tier system), its own mobs, and later **world bosses
-  gated behind challenges**; the Nether dragon lord is the V2 capstone boss (§4b).
-- **A shared-world zone, not an instancing mechanism:** Nether lairs are shared, with
-  respawn timers. Expeditions in the Nether are likely when it is built (the user,
-  2026-11-16).
-- **Technical route:** its own layer in a deep y-band through our mapgen; portal pairing
-  deterministic from the authored portal registry; portal frames protected. No external
-  mod is needed.
-- **No global distance ratio:** Luanti has no built-in Nether, so the overworld-to-Nether
-  ratio is ours; islands live on their own internal grid, indexed by portal pair. A
-  freely walkable shortcut dimension is deliberately not planned: it would undercut
-  waypoints and mounts.
-- **Portals are world-placed only**, never craftable; the Nether y-band cannot be reached
-  by digging. Every crossing is one of the designed island pairs; there are no free
-  crossing portals.
-- **Zone rules:** no waypoints inside; travel home works as everywhere (innkeeper or Claim
-  Stone target, [home_travel.md](home_travel.md), the 30-minute cooldown as the escape
-  valve); no building at all; heat damage only in specific lava fields, never globally.
-- **Portal activation:** the first portal is unlocked by a quest (a story beat), the rest
-  are always on.
-- **The gating requirement:** two-way portals must not become a safe bypass around the
-  authored land fronts or the PvP eligibility rules: an enemy-side exit is
-  intercepted by an explicitly authored rule (the candidates are in
-  `TODO-design-nether.md`).
+- **The band:** one map chunk of indestructible **border rock**, y = −5072..−4993, never
+  mined; below it solid **brimstone** (indestructible for now), into which the level is
+  cut. The first level reaches down to y = −7952; deeper levels may follow later, each a
+  band of its own, unlocked by conquering the one above (the user's "seven hells"; the
+  generator takes the level as a parameter). No forced bound on x and z. Everything at and
+  below the border chunk's top (y = −4993) is one zone that every rule asks the same way
+  (`grug_core.nether.place_at`): T6 and the deep contested rule end there (§4c, §2c).
+- **The level:** a generated three-dimensional graph of caverns and ways on several
+  floors, with loops, dead ends and cross connections: floor tunnels, the lava's stair
+  channels, stairwells from a cavern's rim down to the cavern under it, drop shafts into the
+  poison lake below, chasms two floors tall crossed by rock bridges from the gallery above.
+  Shipped size (the user, 2026-11-30): **8 floors**, about 475 caverns (57 to 62 a
+  floor). After the user's first test each floor is packed for itself (Round 90 PACK, the
+  user's ruling 14): a cavern is placed beside one already there as close as the way
+  between them allows, so most ways are a few nodes of rock (median rim to rim about 14
+  nodes walked, 99 % within 35, a third of them openings of 10 nodes or less), a floor
+  spans about 400 nodes, and about 25 stairwells of two flights (about 55 stairs walked)
+  join each two floors; chasms about 28 a layout (five galleries a floor where they fit,
+  for Round 91's bone bridge). Cavern types, never two alike side by side: the arrival hall, lava lake,
+  poison lake, statue gallery, worm field, sulphur grotto, plain, chasm. The caves are
+  irregular in outline, walls and roof, and their floors are uneven height fields; every
+  change of height on a way or a floor is a stair. Ways are 4 nodes high. The band is
+  generated while players explore, not in advance (one emerge thread writes about 18
+  chunks a second).
+- **Proved for every layout** before it is used (a failing layout is rolled again from a
+  derived seed): every rise is a stair; a body two nodes wide and three high passes every
+  way; no pack can be walked round inside its cavern; every lava channel has a bank a
+  player walks upstream to the hall; every point of a poison lake lies within 12 nodes of
+  a bank; every lake, pool and channel has a way out at its surface (a swimmer climbs
+  only onto the liquid's top row, so low shelves of rock lie there); every cavern but the
+  hall holds creatures, and none stands where it could notice or reach a player in the
+  arrival hall or its doorways (creatures may act into neighbouring caverns and ways,
+  the hall stays calm); a poison lake is guarded by Wicklings, not by a worm whose shot
+  would reach a boat on it; the hall's exits are distinct.
+- **The one rule of orientation** (ruling): every lava channel flows away from the
+  entrance, so following lava upstream always leads back to the arrival hall. The lava
+  springs in the hall's pool and branches down to several lava lakes: one course runs to
+  the deepest lava lake, whose plateau is kept for Round 91's altar, so a player who
+  follows that course down gets there (proved); the others end at other lava lakes.
+  Nothing else leads to the altar: it is found by searching. Places of interest (four a floor,
+  each kind several times in a layout; spots in the layout only until Round 91 builds
+  them) and the mini-boss sites (one or two a floor) move with every reset.
+- **No time target** (the user, 2026-11-30, after his first test): the time to the
+  boss's cave is not a goal or a measure, so that no target makes the ways long again; a
+  way is dead time, the level is an exploration full of action.
+- **Getting in:** the gated portal at the rift (§4b). Its gate asks level 60 and the
+  finished quest against Isquarre the Tithe-Eater, else it names what is missing; the
+  trip lands in the **arrival hall**, the highest cavern, with three or four exits. The ways out
+  are the hall's portal up to the rift, the hall's waystone once discovered (§6) and
+  Return Home under its standing rules ([home_travel.md](home_travel.md)). Each refuses
+  in combat, the ordinary check (while a creature fights you, 5 s after any other hit, 10 s after PvP contact), Return Home also on its own
+  cooldown; nothing special for leaving the hall, and the PvP flag is not asked (the
+  user, 2026-11-29). A death anywhere in the Nether respawns in the hall; a reconnect
+  stands where the character stood.
+- **The arrival hall** is a peaceful place for both factions, a class of place of its
+  own ([pvp.md](pvp.md) §1), and no creature takes or keeps a target in it.
+- **Its rules:** contested, and every player in it is flagged ([pvp.md](pvp.md) §1).
+  Nobody settles: no claims, no homes. Nothing is dug and nothing is placed but a torch:
+  anyone places any torch and anyone takes any torch, of whichever faction, the hall
+  included (the user, 2026-11-29); nothing else alters the ground, fire and gas
+  included. No riding or flying mount ([mounts.md](mounts.md) §4.0a); boats sail its
+  poison water. Both map views are blank and no party member shows across the border
+  ([world_map.md](world_map.md)). No ordinary spawn row and no depth arrival reaches it
+  ([biomes_mobs.md](biomes_mobs.md) §4.1). It has no sound of its own yet.
+- **The environment:** dark (a torch gives 12). Sparse, faint lights are part of the
+  layout (the user's ruling 18 of 2026-12-01, which replaced "only lava lights the
+  Nether"): a node of **glowing brimstone** here and there in a cavern's walls, roof and
+  floor and, more thinly, a way's, a little more beside the ways out and in the
+  stairwells, so a room's shape shows from points of light and the rock round them
+  (light 8: about half the walking cells stay dark, and no glowing node lights a cell as a
+  torch does; the lava's and a torch's light stay the strong ones). A glowing node in a floor
+  hurts a player standing on it (5 % of maximum health a second), never a creature; none
+  lies in the arrival hall's floor, a way's mouth, a stairwell, a bridge or at a place's
+  or creature's spot. The user picked the dense density and light 8 (2026-12-01, after
+  shots at three densities and three lights); both stay one constant each for tuning;
+  no sun, moon or stars, a near-black fog, a warmer one in the hall. **Nether lava** is a
+  node of its own that never flows and burns as lava does. **Poison water** (green) costs
+  a swimmer 5 % of maximum health a second; a boat floats on it and its seated rider
+  takes nothing, and hazard damage never throws a rider out, only an attack does
+  ([boats.md](boats.md) §6). **Gas** clouds in the sulphur grottos burst when fire lights
+  them (a torch, lava beside them, a Wickling): a quarter of the maximum health of every
+  player inside, never a creature (the user's ruling 13 of 2026-11-30: gas is for players
+  to dodge, not a weapon against the creatures), a bounded chain through linked clouds,
+  torches in reach thrown down as items, the cloud back after 30 s. Numbers:
+  [combat_stats.md](combat_stats.md) (environment damage).
+- **Creatures:** all new, on the themes of poison and fire, level 65, placed by the
+  layout in every cavern but the hall, never by spawn rows: about 1,750 a layout, some
+  220 a floor (GEN2's eight layouts). Where worms stand, a pack of Wicklings mostly
+  stands with them (the user's ruling 16 of 2026-12-01; worms alone stand in the statue
+  galleries too large for a pack's rule, the lava lakes, the altar's lake, the sulphur
+  grottos the lava runs through and a few caverns where no pack's spot fits: about a
+  third of the caverns that hold worms); a worm lies buried until a player comes near;
+  a cleared place comes back after its time. Round 90 has the **Suturemaw**, the **Wickling** and the mini-boss
+  **Cradleback** at every mini-boss site ([biomes_mobs.md](biomes_mobs.md), "Round 90
+  the Nether's cast"; names are proposals). Succubi are clearly female and never
+  sexualised (ruling).
+- **Rewards:** the creatures drop **branded coins** (one a Suturemaw or Wickling, ten to
+  each player a Cradleback's kill credits), the currency of Round 91's altar; traders
+  never buy them ([economy.md](economy.md)). A Cradleback also gives an item of the
+  boss-drop band once per character and Nether reset. In the story, defeating Isquarre
+  makes a player immune to the coins' effect, which is why they can pick them up and use
+  them ([story.md](story.md)).
+- **The Nether reset** ([upgrade contract](../technical/upgrade-contract.md) §6): with
+  the server stopped the platform deletes the band's map blocks and raises a counter;
+  the overworld stays. It runs on the operator's word, not on a schedule (the user,
+  2026-11-29), and once with the first Nether release; a full map reset includes it. The
+  next start clears the Nether's stored state, generates a new layout from the world
+  seed and the new record, and sends a character that stood in the band home at its next
+  join, keeping everything else; the discovered hall waystone stays discovered.
+- **Rounds 91 and 92** (planned, [the concept](../planning/nether-concept.md) §7–§10):
+  Round 91 adds the other three creature families (Latchstone, Bankbreaker, Stillvoice)
+  and three mini-bosses (Lintel Wardens, Widow of Echoes, Plumb Collector), the places of
+  interest in a lane of their own, and the boss **Yokehorn**: a large, fat demon with a
+  double axe, level 70, sized for four players, summoned by an offering of branded coins
+  at the altar on the deepest lava lake's plateau (the price set after the user's first
+  test), who cuts the arena off with temporary demonic lava while the fight runs. Round
+  92 adds a demonic material and demonic armour, a new tier with its own look, from the
+  boss.

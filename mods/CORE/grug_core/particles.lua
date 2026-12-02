@@ -18,8 +18,11 @@
 -- * `attract` is a rate: a particle gets |strength| x its distance from the
 --   origin as speed, once at birth; a pulling one with die_on_contact lives
 --   at most 1 / strength seconds (client/particles.cpp:398-458).
--- Nothing passes `playername`: no effect is private, every player in range
--- sees it the engine's way.
+-- No emitter passes `playername`: an effect is public, every player in range
+-- sees it the engine's way. The one exception is a caller's ambient look
+-- that each player is shown on their own (frame.viewer, a player name: the
+-- spawners and particles go to that player alone; Round 90, the Nether's gas
+-- clouds, so a client's share is bounded by what is near that client).
 --
 -- grug_particle_scale (settingtypes.txt, default 1.0, 0..2, read once at
 -- load) scales every spawner's amount and every single-particle count, with
@@ -235,6 +238,7 @@ local function spawner(e, frame, dir, anchor, n)
 		size = {min = e.size[1], max = e.size[2]},
 		glow = e.glow or 0,
 		texture = texture(e, frame),
+		playername = frame.viewer,
 	}
 	if e.collide then
 		def.collisiondetection, def.collision_removal = true, true
@@ -372,6 +376,7 @@ local function singles(e, frame, dir, anchor, n)
 			size = rand(e.size[1], e.size[2]),
 			glow = e.glow or 0,
 			texture = tex,
+			playername = frame.viewer,
 			collisiondetection = e.collide or nil,
 			collision_removal = e.collide or nil,
 		})

@@ -174,6 +174,12 @@ local function register_group(group_name, group)
 		-- One row needs no neighbour: the group checks none, each row its own.
 		neighbors, neighbors_seen = nil, {}
 	end
+	-- No row reaches the Nether (Round 90; spawn_policy.lua refuses it too):
+	-- the engine then never scans the band's blocks for these ABMs.
+	local nether = rawget(_G, "grug_core") and grug_core.nether
+	if nether and nether.in_band_y(min_y) then
+		min_y = nether.TOP_Y + 1
+	end
 	local count = 0
 	for _ in pairs(neighbors_seen) do count = count + 1 end
 	for _, row in ipairs(rows) do

@@ -1276,6 +1276,10 @@ dofile(modpath .. "/shore_crab.lua")
 dofile(modpath .. "/bog_witch.lua")
 dofile(modpath .. "/bone_weevil.lua")
 dofile(modpath .. "/bog_fowl.lua")
+-- Round 90: the Nether's cast, and where it stands and comes back (the layout's
+-- placements, its leash, its respawn and the mini-boss's reward).
+dofile(modpath .. "/nether_mobs.lua")
+dofile(core.get_modpath("grug_mobs") .. "/nether_places.lua")
 -- After the mob files: a rare spec names an already registered mob.
 dofile(modpath .. "/rares.lua")
 -- Round 28 rulings 35 and 36: data-driven sub-types copy a registered base,

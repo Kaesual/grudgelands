@@ -1,0 +1,94 @@
+ACTION[Main]: [grug_nether] level 1 record 0: layout 3f4645e314b9d972 (attempt 1), 75 caverns, ways floor 54 descent 21 ramp 18, 2 drops, 3 lakes, 399 shapes, 20 packs, 2 mini-boss sites, payload 81341 bytes, built 2130 ms (proofs 2114 ms), ipc_set 1.0 ms
+ACTION[Main]: [grug_nether] gas: 18 of 18 clouds of the layout added
+ACTION[Emerge-0]: [grug_nether] emerge: layout 3f4645e314b9d972, 399 shapes
+ACTION[Server]: [r90gen] preparation ready
+ACTION[Server]: [r90gen] start nether=yes lava_light=false
+ACTION[Emerge-0]: [r90gen] chunk set=P i=1 minp=-32,-4992,-32 wall_us=34547 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=P i=2 minp=-32,-5072,-32 wall_us=458 fresh=0
+ACTION[Emerge-0]: [r90gen] chunk set=Q i=1 minp=208,-5072,-32 wall_us=74086 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=Q i=2 minp=208,-4992,-32 wall_us=28401 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=1 minp=-112,-5152,-32 wall_us=49816 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=2 minp=-32,-5152,-32 wall_us=54457 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=3 minp=48,-5152,-32 wall_us=50439 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=4 minp=-112,-5152,48 wall_us=52600 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=5 minp=-32,-5152,48 wall_us=169877 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=6 minp=48,-5152,48 wall_us=61218 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=7 minp=-112,-5232,-32 wall_us=59646 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=8 minp=-32,-5232,-32 wall_us=57520 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=9 minp=48,-5232,-32 wall_us=53249 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=10 minp=-112,-5232,48 wall_us=68730 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=11 minp=-32,-5232,48 wall_us=50679 fresh=1
+ACTION[Emerge-0]: [r90gen] chunk set=band i=12 minp=48,-5232,48 wall_us=58036 fresh=1
+ACTION[Emerge-0]: [r90gen] block chunk=128,-5392,128 n=1 t_us=535595
+ACTION[Emerge-0]: [r90gen] block chunk=208,-5392,128 n=2 t_us=535618
+ACTION[Emerge-0]: [r90gen] block chunk=288,-5392,128 n=3 t_us=535624
+ACTION[Emerge-0]: [r90gen] block chunk=128,-5312,128 n=4 t_us=535666
+ACTION[Emerge-0]: [r90gen] block chunk=208,-5312,128 n=5 t_us=535671
+ACTION[Emerge-0]: [r90gen] block chunk=288,-5312,128 n=6 t_us=535676
+ACTION[Emerge-0]: [r90gen] block chunk=128,-5232,128 n=7 t_us=535714
+ACTION[Emerge-0]: [r90gen] block chunk=208,-5232,128 n=8 t_us=535719
+ACTION[Emerge-0]: [r90gen] block chunk=288,-5232,128 n=9 t_us=535724
+ACTION[Emerge-0]: [r90gen] block chunk=128,-5392,208 n=10 t_us=1042689
+ACTION[Emerge-0]: [r90gen] block chunk=208,-5392,208 n=11 t_us=1042713
+ACTION[Emerge-0]: [r90gen] block chunk=288,-5392,208 n=12 t_us=1042719
+ACTION[Emerge-0]: [r90gen] block chunk=128,-5312,208 n=13 t_us=1042756
+ACTION[Emerge-0]: [r90gen] block chunk=208,-5312,208 n=14 t_us=1042762
+ACTION[Emerge-0]: [r90gen] block chunk=288,-5312,208 n=15 t_us=1042766
+ACTION[Emerge-0]: [r90gen] block chunk=128,-5232,208 n=16 t_us=1042803
+ACTION[Emerge-0]: [r90gen] block chunk=208,-5232,208 n=17 t_us=1042808
+ACTION[Emerge-0]: [r90gen] block chunk=288,-5232,208 n=18 t_us=1042813
+ACTION[Emerge-0]: [r90gen] block chunk=128,-5392,288 n=19 t_us=1536161
+ACTION[Emerge-0]: [r90gen] block chunk=208,-5392,288 n=20 t_us=1536185
+ACTION[Emerge-0]: [r90gen] block chunk=288,-5392,288 n=21 t_us=1536198
+ACTION[Emerge-0]: [r90gen] block chunk=128,-5312,288 n=22 t_us=1536239
+ACTION[Emerge-0]: [r90gen] block chunk=208,-5312,288 n=23 t_us=1536244
+ACTION[Emerge-0]: [r90gen] block chunk=288,-5312,288 n=24 t_us=1536249
+ACTION[Emerge-0]: [r90gen] block chunk=128,-5232,288 n=25 t_us=1536285
+ACTION[Emerge-0]: [r90gen] block chunk=208,-5232,288 n=26 t_us=1536289
+ACTION[Emerge-0]: [r90gen] block chunk=288,-5232,288 n=27 t_us=1536294
+ACTION[Emerge-0]: [r90gen] block done chunks=27 wall_us=1536296 chunks_per_s=17.6
+ACTION[Server]: [r90gen] upper minp=-32,-4992,-32 nodes_sha=d5569b1ed0b954da light_sha=566bb577fc920567 names=air=84043 default:cobble=1350 default:gravel=7398 default:stone_with_copper=1679 default:stone_with_gold=2352 default:stone_with_iron=1601 default:stone_with_tin=1452 grug_materials:abyssal_crystal_ore=2465 grug_materials:basalt=3599 grug_materials:stone_with_anthracite=4956 grug_materials:stone_with_diamond=1202 grug_materials:stone_with_emberglass=2331 grug_materials:stone_with_quartz=1152 grug_materials:stone_with_ruby=559 grug_materials:stone_with_sapphire=280 grug_materials:stone_with_silver=1183 grug_materials:t6_stone=394398
+ACTION[Server]: [r90gen] upper minp=208,-4992,-32 nodes_sha=d198705a7f76d76b light_sha=566bb577fc920567 names=air=156780 default:gravel=5840 default:stone_with_copper=1291 default:stone_with_gold=1892 default:stone_with_iron=1323 default:stone_with_tin=1328 grug_materials:abyssal_crystal_ore=2000 grug_materials:basalt=3807 grug_materials:stone_with_anthracite=3868 grug_materials:stone_with_diamond=1002 grug_materials:stone_with_emberglass=1997 grug_materials:stone_with_quartz=998 grug_materials:stone_with_ruby=497 grug_materials:stone_with_sapphire=273 grug_materials:stone_with_silver=965 grug_materials:t6_stone=328139
+ACTION[Server]: [r90gen] census minp=-32,-5072,-32 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:border_rock=512000
+ACTION[Server]: [r90gen] census minp=208,-5072,-32 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:border_rock=512000
+ACTION[Server]: [r90gen] census minp=-112,-5152,-32 differ=0 light_checked=12017 light_wrong=0 walk=1324 dark=1324 lit=0 first= names=air=11846 grug_nether:brimstone=499983 grug_nether:brimstone_stair=171
+ACTION[Server]: [r90gen] census minp=-32,-5152,-32 differ=0 light_checked=20958 light_wrong=0 walk=2045 dark=1416 lit=255 first= names=air=20061 grug_nether:brimstone=491042 grug_nether:brimstone_stair=89 grug_nether:lava=136 grug_nether:poison_water_source=672
+ACTION[Server]: [r90gen] census minp=48,-5152,-32 differ=0 light_checked=8769 light_wrong=0 walk=1319 dark=1319 lit=0 first= names=air=8679 grug_nether:brimstone=503231 grug_nether:brimstone_stair=90
+ACTION[Server]: [r90gen] census minp=-112,-5152,48 differ=0 light_checked=12606 light_wrong=0 walk=764 dark=764 lit=0 first= names=air=12600 grug_nether:brimstone=499394 grug_nether:brimstone_stair=6
+ACTION[Server]: [r90gen] census minp=-32,-5152,48 differ=0 light_checked=6563 light_wrong=0 walk=801 dark=132 lit=409 first= names=air=6322 grug_nether:brimstone=505437 grug_nether:brimstone_stair=22 grug_nether:lava=219
+ACTION[Server]: [r90gen] census minp=48,-5152,48 differ=0 light_checked=10709 light_wrong=0 walk=1184 dark=567 lit=292 first= names=air=10321 grug_nether:brimstone=501291 grug_nether:brimstone_stair=195 grug_nether:lava=193
+ACTION[Server]: [r90gen] census minp=-112,-5232,-32 differ=0 light_checked=10883 light_wrong=0 walk=1396 dark=1396 lit=0 first= names=air=10036 grug_nether:brimstone=501117 grug_nether:brimstone_stair=328 grug_nether:poison_water_source=519
+ACTION[Server]: [r90gen] census minp=-32,-5232,-32 differ=0 light_checked=4070 light_wrong=0 walk=609 dark=609 lit=0 first= names=air=4070 grug_nether:brimstone=507930
+ACTION[Server]: [r90gen] census minp=48,-5232,-32 differ=0 light_checked=3325 light_wrong=0 walk=517 dark=517 lit=0 first= names=air=3325 grug_nether:brimstone=508675
+ACTION[Server]: [r90gen] census minp=-112,-5232,48 differ=0 light_checked=13874 light_wrong=0 walk=1717 dark=1717 lit=0 first= names=air=13189 grug_nether:brimstone=498126 grug_nether:brimstone_stair=166 grug_nether:poison_water_source=519
+ACTION[Server]: [r90gen] census minp=-32,-5232,48 differ=0 light_checked=4455 light_wrong=0 walk=483 dark=0 lit=326 first= names=air=4278 grug_nether:brimstone=507545 grug_nether:lava=177
+ACTION[Server]: [r90gen] census minp=48,-5232,48 differ=0 light_checked=5443 light_wrong=0 walk=608 dark=84 lit=329 first= names=air=5214 grug_nether:brimstone=506557 grug_nether:brimstone_stair=36 grug_nether:lava=193
+ACTION[Server]: [r90gen] census minp=128,-5392,128 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=208,-5392,128 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=288,-5392,128 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=128,-5312,128 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=208,-5312,128 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=288,-5312,128 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=128,-5232,128 differ=0 light_checked=10748 light_wrong=0 walk=1155 dark=1155 lit=0 first= names=air=9740 grug_nether:brimstone=501252 grug_nether:brimstone_stair=118 grug_nether:lava=371 grug_nether:poison_water_source=519
+ACTION[Server]: [r90gen] census minp=208,-5232,128 differ=0 light_checked=350 light_wrong=0 walk=69 dark=69 lit=0 first= names=air=343 grug_nether:brimstone=511650 grug_nether:brimstone_stair=7
+ACTION[Server]: [r90gen] census minp=288,-5232,128 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=128,-5392,208 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=208,-5392,208 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=288,-5392,208 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=128,-5312,208 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=208,-5312,208 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=288,-5312,208 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=128,-5232,208 differ=0 light_checked=50 light_wrong=0 walk=11 dark=11 lit=0 first= names=air=50 grug_nether:brimstone=511950
+ACTION[Server]: [r90gen] census minp=208,-5232,208 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=288,-5232,208 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=128,-5392,288 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=208,-5392,288 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=288,-5392,288 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=128,-5312,288 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=208,-5312,288 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=288,-5312,288 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=128,-5232,288 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=208,-5232,288 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census minp=288,-5232,288 differ=0 light_checked=0 light_wrong=0 walk=0 dark=0 lit=0 first= names=grug_nether:brimstone=512000
+ACTION[Server]: [r90gen] census total chunks=41 differ=0 light_checked=124820 light_wrong=0 walk=14002 walk_dark=11080 walk_lit=1611 wall_us=3533836 names=air=120074 grug_nether:border_rock=1024000 grug_nether:brimstone=19843180 grug_nether:brimstone_stair=1228 grug_nether:lava=1289 grug_nether:poison_water_source=2229
+ACTION[Server]: [r90gen] done

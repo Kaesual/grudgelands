@@ -553,6 +553,59 @@ function W.new_state()
 	return {zoom = 1, scroll_x = 0, scroll_y = 0, follow = true, layer = layers.DEFAULT}
 end
 
+-- The map area in the Nether (Round 90, plan section 3.2: its map is
+-- empty): a dark box with one line in place of the map, its scrollbars and
+-- the layer buttons; no marker and no arrow. The quest column stays.
+W.NETHER_TEXT = "No map here: the Nether is uncharted."
+local function nether_state(fs, layout, session, grown)
+	session.target_count, session.marker_count, session.tooltip_count = 0, 0, 0
+	local x, y, w, h = layout.map_x, layout.map_y, layout.viewport_w, layout.viewport_h
+	fs[#fs + 1] = ("box[%.3f,%.3f;%.3f,%.3f;#0d0806ff]"):format(x, y, w, h)
+	-- A hypertext, not prose: a read-only textarea would take the focus, and
+	-- the inventory key would no longer close the window.
+	fs[#fs + 1] = ("hypertext[%.3f,%.3f;%.3f,%.3f;;%s]"):format(x, y, w, h,
+		core.formspec_escape(("<global halign=center valign=middle color=%s size=%d>%s"):format(
+			grug_core.ui.colors.muted, math.floor(16 * (grown or 1) + 0.5),
+			core.hypertext_escape(W.NETHER_TEXT))))
+end
+
+-- The world map with its overlay, scrollbars and layer buttons.
+local function world_map(fs, player, session, layout, quest, info, grown)
+	local zoom = session.zoom or 1
+	local mw, mh = layout.map_w * zoom, layout.map_h * zoom
+	local add = {
+		("scroll_container[%.3f,%.3f;%.3f,%.3f;%s;horizontal;%.5f]"):format(layout.map_x,
+			layout.map_y, layout.viewport_w, layout.viewport_h, SCROLL_X,
+			atlas.scroll_factor(layout.map_w, layout.viewport_w, zoom)),
+		-- The inner clipper spans the full scaled width so horizontal scrolling
+		-- cannot expose an empty strip after leaving the first viewport.
+		("scroll_container[0,0;%.3f,%.3f;%s;vertical;%.5f]"):format(math.max(mw, layout.viewport_w), layout.viewport_h,
+			SCROLL_Y, atlas.scroll_factor(layout.map_h, layout.viewport_h, zoom)),
+		("container[%.3f,%.3f]"):format(math.max(0, (layout.viewport_w - mw) / 2),
+			math.max(0, (layout.viewport_h - mh) / 2)),
+		("image[0,0;%.3f,%.3f;%s]"):format(mw, mh, esc(atlas.view().texture)),
+	}
+	for _, element in ipairs(add) do fs[#fs + 1] = element end
+	overlay(fs, player, session, layout, quest, info, grown)
+	fs[#fs + 1] = "container_end[]scroll_container_end[]scroll_container_end[]"
+	-- Scrollbar values are transport state: echoed from the last event.
+	local limit = atlas.scroll_limit(zoom)
+	local function bar_options(viewport, image_extent)
+		local fraction = math.min(1, viewport / image_extent)
+		return ("scrollbaroptions[min=0;max=%d;smallstep=40;largestep=900;thumbsize=%d;arrows=hide]"):
+			format(limit, math.max(1, math.floor((limit + 1) * fraction)))
+	end
+	fs[#fs + 1] = bar_options(layout.viewport_w, mw)
+	fs[#fs + 1] = ("scrollbar[%.3f,%.3f;%.3f,%.2f;horizontal;%s;%d]"):format(layout.map_x,
+		layout.map_y + layout.viewport_h + BAR_GAP, layout.viewport_w, BAR, SCROLL_X, session.scroll_x or 0)
+	fs[#fs + 1] = bar_options(layout.viewport_h, mh)
+	fs[#fs + 1] = ("scrollbar[%.3f,%.3f;%.2f,%.3f;vertical;%s;%d]"):format(
+		layout.map_x + layout.viewport_w + BAR_GAP, layout.map_y, BAR, layout.viewport_h, SCROLL_Y,
+		session.scroll_y or 0)
+	fs[#fs + 1] = SCROLLBAR_DEFAULTS
+	layer_buttons(fs, layout, session, quest ~= nil, grown)
+end
+
 -- The whole window for `player` in state `session`, `info` the window
 -- information (or nil).
 function W.formspec(player, session, info)
@@ -573,9 +626,9 @@ function W.formspec(player, session, info)
 	local zoom = session.zoom or 1
 	local journal = grug_quests.journal(player)
 	local quest = quest_box.selected(journal, session)
-	local mw, mh = layout.map_w * zoom, layout.map_h * zoom
 	local cy = PAD + HEADER_H / 2
 	local right = w - PAD
+	local nether = atlas.in_nether(player:get_pos())
 	local minimap = grug_map.minimap.available() and
 		("checkbox[%.2f,%.2f;grug_map_minimap;Show minimap;%s]"):format(right - 3.4, cy,
 			tostring(grug_map.minimap.enabled(player))) or
@@ -593,7 +646,11 @@ function W.formspec(player, session, info)
 		-- (its first edit box, setInitialFocus) and "i" does nothing. Forced
 		-- on every send: a resend never leaves the focus in the quest list.
 		-- A focused scrollbar keeps only the arrow keys (they scroll the map).
-		("set_focus[%s;true]"):format(SCROLL_X),
+		-- In the Nether (Round 90) no scrollbar is drawn: the zoom-out button
+		-- takes the focus (a button eats no key). set_focus only names the
+		-- element, which takes the focus when it is created after it
+		-- (guiFormSpecMenu.h setFocus), so it stands before both.
+		("set_focus[%s;true]"):format(nether and "grug_map_zoom_out" or SCROLL_X),
 		-- The zoom on the left of the one row above the map (Round 67; the
 		-- "Map" label before it went: the tab names the window).
 		("button[%.2f,%.2f;0.6,0.6;grug_map_zoom_out;-]"):format(PAD, PAD),
@@ -601,40 +658,18 @@ function W.formspec(player, session, info)
 		("button[%.2f,%.2f;0.6,0.6;grug_map_zoom_in;+]"):format(PAD + 1.25, PAD),
 		location_line(player, layout, grown, info),
 		minimap,
-		("scroll_container[%.3f,%.3f;%.3f,%.3f;%s;horizontal;%.5f]"):format(layout.map_x,
-			layout.map_y, layout.viewport_w, layout.viewport_h, SCROLL_X,
-			atlas.scroll_factor(layout.map_w, layout.viewport_w, zoom)),
-		-- The inner clipper spans the full scaled width so horizontal scrolling
-		-- cannot expose an empty strip after leaving the first viewport.
-		("scroll_container[0,0;%.3f,%.3f;%s;vertical;%.5f]"):format(math.max(mw, layout.viewport_w), layout.viewport_h,
-			SCROLL_Y, atlas.scroll_factor(layout.map_h, layout.viewport_h, zoom)),
-		("container[%.3f,%.3f]"):format(math.max(0, (layout.viewport_w - mw) / 2),
-			math.max(0, (layout.viewport_h - mh) / 2)),
-		("image[0,0;%.3f,%.3f;%s]"):format(mw, mh, esc(atlas.view().texture)),
 	}
-	overlay(fs, player, session, layout, quest, info, grown)
-	fs[#fs + 1] = "container_end[]scroll_container_end[]scroll_container_end[]"
-	-- Scrollbar values are transport state: echoed from the last event.
-	local limit = atlas.scroll_limit(zoom)
-	local function bar_options(viewport, image_extent)
-		local fraction = math.min(1, viewport / image_extent)
-		return ("scrollbaroptions[min=0;max=%d;smallstep=40;largestep=900;thumbsize=%d;arrows=hide]"):
-			format(limit, math.max(1, math.floor((limit + 1) * fraction)))
+	if nether then
+		nether_state(fs, layout, session, grown)
+	else
+		world_map(fs, player, session, layout, quest, info, grown)
 	end
-	fs[#fs + 1] = bar_options(layout.viewport_w, mw)
-	fs[#fs + 1] = ("scrollbar[%.3f,%.3f;%.3f,%.2f;horizontal;%s;%d]"):format(layout.map_x,
-		layout.map_y + layout.viewport_h + BAR_GAP, layout.viewport_w, BAR, SCROLL_X, session.scroll_x or 0)
-	fs[#fs + 1] = bar_options(layout.viewport_h, mh)
-	fs[#fs + 1] = ("scrollbar[%.3f,%.3f;%.2f,%.3f;vertical;%s;%d]"):format(
-		layout.map_x + layout.viewport_w + BAR_GAP, layout.map_y, BAR, layout.viewport_h, SCROLL_Y,
-		session.scroll_y or 0)
-	fs[#fs + 1] = SCROLLBAR_DEFAULTS
-	layer_buttons(fs, layout, session, quest ~= nil, grown)
 	fs[#fs + 1] = quest_box.content(session, journal, layout.column, grown,
 		grug_xp.get_level(player))
 	fs[#fs + 1] = "container_end[]"
 	return table.concat(fs)
 end
+
 
 --
 -- Sessions, sends and the refresh rule
@@ -682,16 +717,20 @@ function core.show_formspec(playername, formname, formspec)
 	return show_formspec(playername, formname, formspec)
 end
 
--- The party's arrow cells ("" outside a party): the party check sends only
--- when this differs from the last send's.
+-- The party's arrow cells ("" outside a party, and in the Nether, whose
+-- window draws no arrow): the party check sends only when this differs from
+-- the last send's. A member across the Nether's border has no arrow
+-- (atlas.same_side, as the party provider).
 function W.party_signature(player, session)
 	if not grug_parties.in_party(player) then return "" end
+	local own = player:get_pos()
+	if atlas.in_nether(own) then return "" end
 	local group = grug_parties.view(player)
 	local layout, zoom, view = session.layout, session.zoom or 1, atlas.view()
 	local parts = {}
 	for _, member in ipairs(group and group.members or {}) do
 		local other = member.online and core.get_player_by_name(member.name)
-		if other and layout then
+		if other and layout and atlas.same_side(own, other:get_pos()) then
 			local x, y = arrow_cell(view, other:get_pos(), layout, zoom)
 			parts[#parts + 1] = member.name .. "@" .. tostring(x) .. "," .. tostring(y)
 		end

@@ -55,6 +55,30 @@ Decided 2026-09-22, Round 17. Uses the standard unmodified Luanti client.
   respawn (`grug_home.register_respawn_home`, filled by `grug_expeditions/guard.lua`).
   A run that ended meanwhile hands the respawn on. In a box whose run is gone the same
   row is the waystone of the player's last way in, else the home.
+- **A death in the Nether** (Round 90, below the border chunk's top, the border chunk
+  included) respawns in its arrival hall, at the layout's arrival point, held like any
+  respawn (`grug_home.register_respawn_home`, filled by `grug_nether_portal`). Not when
+  the Nether has no layout (the ordinary home), and never for a character behind a
+  Nether reset, which character creation's hold sends home instead (the upgrade
+  contract §6.3). Return Home works below under its standing rules. A reconnect below
+  the border stands where the character stood.
+- **The Nether's portals** (Round 90, [world.md](world.md) §4b): an upright gate at the
+  rift and its twin in the Nether's arrival hall, used by a right-click on the gate. The
+  rift's leads down only for a level 60 character who has finished the quest against
+  Isquarre the Tithe-Eater (anyone else is told what is missing and stays); the hall's
+  leads up for anyone. Never in combat; a rider is dismounted first; nothing travels as
+  a party. The trip is the waystones' (`grug_home.travel`: the destination emerged, the
+  arrival judged, a refusal leaving the player where they were), with the player held
+  in place meanwhile, and never touches the home cooldown. The way up lands in front of
+  the rift's portal, or on the next free cell beside it. The hall also holds a waystone
+  of the network, hidden until discovered ([world.md](world.md) §6): a third way out
+  beside the portal and Return Home, and once discovered a way back in without the
+  portal, under the waystones' rules (out of combat: the ordinary check, in combat
+  while a creature fights you, 5 s after any other hit, 10 s after PvP contact, as at the portal and for Return Home; no
+  PvP-flag rule, the user's ruling of 2026-11-29) and
+  with the portal trip's
+  safety (the hall emerged, the player held, refused without a layout or behind a
+  Nether reset).
 - **Logging in inside an Expedition (Round 71):** out of combat a logout costs nothing
   and the player stands where they stood. Logged out on a pack's list, they die at the
   login, with the death penalty once, and respawn as above. Whoever logs in after their

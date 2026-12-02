@@ -98,21 +98,22 @@ Warmaster's main line carries it across the front to the finale at 60.
 
 ## Current state
 
-**0.89.2** reworks the three Expedition bosses. Each has a body of his own and skills
-the party answers by moving, announced by a warning line in the middle of the screen:
-Flintback drops rocks into rings under the party and rolls along a line shown on the
-floor, Auditor Nemm marks a player whose brand bursts on everyone near them and calls two
-miners at half health, and Duewarden leaves glowing brands where he strikes, sweeps his
-hall with heat you escape behind its columns and calls Ember Wisps that heat him up. A
-missed skill costs much health but never kills a healthy player alone. **0.89.0** shows
-how long an effect still runs on its icon, wraps a shielded player in a veined bubble and
-gives each hall of the arena **Breach Road** a balcony from which you watch the field.
-Since **0.86.0** a Claim Stone claims one map square of 80 × 80 nodes in your faction's
-level 11–30 or capital zones, and a character linked to an account on the realm's website
-(grudgelands.com/play) may choose the **Account Claim Stone**: one named home that the
-account's characters of one faction share, with shared belongings. The account's
-rewards, such as the **Cheer** emote and the Supporter and donor cloaks, reach every
-linked character, and accounts stay optional ([rules](docs/design/accounts.md),
+**0.90.0** opens the first version of **the Nether**, a demonic cave land below the
+world for level 60 characters who have finished the quest against Isquarre: a portal at
+the rift leads down to an arrival hall both factions share, and from there a generated
+labyrinth of dark caverns on eight floors, with lava that flows away from the hall, poison
+lakes a boat crosses, sulphur gas that fire sets off, and three new creatures that drop
+branded coins. The whole Nether is contested PvP ground, nothing can be built there but a
+torch, the maps stay blank, and it gets a new layout at every Nether reset. Its boss, more
+creatures and demonic armour come in the next versions
+([rules](docs/design/world.md#10-the-nether)). **0.89.2** gives the three Expedition bosses
+bodies of their own and skills the party answers by moving, announced by a warning line in
+the middle of the screen. Since **0.86.0** a Claim Stone claims one map square of 80 × 80
+nodes in your faction's level 11–30 or capital zones, and a character linked to an account
+on the realm's website (grudgelands.com/play) may choose the **Account Claim Stone**: one
+named home that the account's characters of one faction share, with shared belongings. The
+account's rewards, such as the **Cheer** emote and the Supporter and donor cloaks, reach
+every linked character, and accounts stay optional ([rules](docs/design/accounts.md),
 [contract](docs/technical/web-accounts.md)).
 
 Read the [changelog](CHANGELOG.md) for every earlier version and the upgrade
@@ -191,8 +192,8 @@ player) and tree regrowth. Damage is always on and creative mode is off. Details
 [world preparation](docs/design/world_preparation.md).
 
 **Updating a hosted world.** Each [changelog](CHANGELOG.md) entry says
-whether an existing world plays on, needs a map reset, a migration or a
-new server. A migration runs offline with the tool that comes with the
+whether an existing world plays on, needs a map reset, a Nether reset, a
+migration or a new server. A migration runs offline with the tool that comes with the
 game, from the root of the new version's repository checkout (Python 3.13
 or newer; a PostgreSQL world also needs psycopg 3, Debian's
 `python3-psycopg`):

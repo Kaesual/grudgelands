@@ -1,0 +1,54 @@
+<title>Nether Size</title>
+<style>
+:root {
+	--bg: #f7f5f2; --fg: #1f1d1a; --muted: #5c5750; --card: #ffffff; --line: #d9d4cc;
+	--ground: #ece7df; --cave: #6b4f3a; --hall: #2f6fb0; --lava: #d2521f; --poison: #4f8f3a;
+	--chasm: #7a6aa8; --way: #9a8f80; --lavaway: #e07a3a; --route: #c2187a; --mark: #111111;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		color-scheme: dark;
+		--bg: #16140f; --fg: #ece7df; --muted: #b3ab9f; --card: #201d18; --line: #3a352d;
+		--ground: #2a2620; --cave: #e0c3a6; --hall: #6fa8e0; --lava: #ff7a45; --poison: #7fc46a;
+		--chasm: #b0a2e0; --way: #7d7466; --lavaway: #ff9a5a; --route: #ff5fb6; --mark: #ffffff;
+	}
+}
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--bg: #16140f; --fg: #ece7df; --muted: #b3ab9f; --card: #201d18; --line: #3a352d;
+	--ground: #2a2620; --cave: #e0c3a6; --hall: #6fa8e0; --lava: #ff7a45; --poison: #7fc46a;
+	--chasm: #b0a2e0; --way: #7d7466; --lavaway: #ff9a5a; --route: #ff5fb6; --mark: #ffffff;
+}
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; padding: 0 16px; }
+main { max-width: 1200px; margin: 0 auto; padding-block: 24px 48px; }
+h1 { font-size: 1.6rem; margin: 0 0 8px; }
+h2 { font-size: 1.15rem; margin: 0 0 4px; }
+p { margin: 6px 0; }
+.muted, .cap { color: var(--muted); }
+.cap { font-size: 0.85rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 20px; margin-top: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.view { overflow-x: auto; margin: 8px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 4px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); width: 55%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--muted); margin: 8px 0; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+.ground { fill: var(--ground); }
+.way { stroke: var(--way); stroke-width: 1.5; }
+.lavaway { stroke: var(--lavaway); stroke-width: 2; }
+.cav { stroke: none; }
+.route { fill: none; stroke: var(--route); stroke-width: 2.5; stroke-linejoin: round; }
+.mark { fill: var(--mark); }
+.bar { stroke: var(--mark); stroke-width: 2; }
+.bartext { fill: var(--mark); font-size: 10px; }
+.floors { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.floors figure { margin: 0; }
+.floors figcaption { font-size: 0.75rem; color: var(--muted); text-align: center; }
+.floors svg { display: block; border-radius: 4px; }
+.descent { stroke-dasharray: 3 2; }
+.rampmark { fill: none; stroke: var(--fg); stroke-width: 1; }
+.routept { fill: var(--route); }
+.barsvg { vertical-align: middle; }
+.note { border-left: 3px solid var(--line); padding-left: 10px; }
+</style>

@@ -115,6 +115,11 @@ do
 	end)
 end
 
+-- The Nether (Round 90): the level's layout from the world seed and the Nether
+-- record, proved, handed to the mapgen environment, and its read interface (the
+-- placements, the walk data, the hall; docs/technical/nether-generator.md).
+grug_mapgen.nether = dofile(modpath .. "/nether/main.lua")(core, grug_core, modpath)
+
 -- Boot memory (Round 30 P3): the construction above leaves several hundred
 -- MiB of garbage; collecting it here, before the other mods load and the
 -- region maps and the map base are made, lowers the server's peak memory

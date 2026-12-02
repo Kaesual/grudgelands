@@ -2,8 +2,9 @@
 -- one window, all final. While a character is unfinished the player remains
 -- frozen and engine-immortal (creation stasis). The window waits for the
 -- selected server-wide preparation plan. Every player whose wait ends in a
--- teleport (an unfinished character's arrival, a map reset's relocation)
--- waits at the shared waiting point from the moment it joins; a complete
+-- teleport (an unfinished character's arrival, a map reset's or a Nether
+-- reset's relocation) waits at the shared waiting point from the moment it
+-- joins; a complete
 -- character reconnecting during preparation waits without changing position.
 --
 -- The choices are a DRAFT that lives only in this session (a Lua table):
@@ -160,22 +161,48 @@ end
 local WAITING_POINT = {x = 0, y = 31000, z = 0}
 
 -- At the start of a session: a player whose wait ends in a teleport waits at
--- the waiting point. That is a character with a map-reset backlog (the
--- relocation) and one that is not complete (new, drafting, or created but not
--- arrived: the arrival). A disconnect there is safe, because the backlog
--- record or the arriving mark stays until that teleport, and the next join
--- comes back here. A complete character without a backlog leaves the wait
--- without a teleport and keeps its position.
+-- the waiting point. That is a character with a map-reset or Nether-reset
+-- backlog (the relocation) and one that is not complete (new, drafting, or
+-- created but not arrived: the arrival). A disconnect there is safe, because
+-- the backlog record or the arriving mark stays until that teleport, and the
+-- next join comes back here. A complete character without a backlog leaves
+-- the wait without a teleport and keeps its position.
+local function at_waiting_point(pos)
+	return pos ~= nil and vector.distance(pos, WAITING_POINT) < 1
+end
+
 local function move_to_waiting_point(player, relocate)
 	if relocate or not character_complete(player) then
 		player:set_pos(WAITING_POINT)
 	end
 end
 
+-- The Nether reset (grug_core/nether_reset.lua): a complete character behind
+-- the Nether's record that stands in the band, or still waits at the waiting
+-- point because a disconnect interrupted that move, is moved home ("nether");
+-- any other catches up where it stands.
+local function nether_relocation(player)
+	local reset = grug_core.nether_reset
+	if not reset.behind(player) then
+		return nil
+	end
+	local pos = player:get_pos()
+	if reset.in_band(pos) or at_waiting_point(pos) then
+		return "nether"
+	end
+	reset.caught_up(player)
+	return nil
+end
+
 local function lock_player(player)
 	-- The platform's map reset (grug_core/map_reset.lua): a created character
-	-- that has not been moved to its race start since is held as well.
-	local relocate = grug_core.map_reset.needs_relocation(player)
+	-- that has not been moved to its race start since is held as well
+	-- ("map"; that move catches up with the Nether too). A Nether reset's
+	-- relocation ("nether") holds it the same way.
+	local relocate = grug_core.map_reset.needs_relocation(player) and "map" or nil
+	if not relocate and character_complete(player) then
+		relocate = nether_relocation(player)
+	end
 	if character_complete(player) and not relocate and
 			grug_core.world_preparation_status().ready then
 		return nil
@@ -485,6 +512,36 @@ local function relocate_player(player, session)
 	return false
 end
 
+-- The Nether reset's relocation of a complete character ("nether"): held at
+-- the waiting point until the preparation is ready, then sent the way a death
+-- outside the Nether is (grug_home.respawn: the Claim Stone set as home, else
+-- the bound innkeeper, else the starting town's, each validated on arrival
+-- and held until then). Its Nether-bound player state goes first; the record
+-- is written once the respawn's first teleport has taken it out of the
+-- waiting point. A failure is logged and disconnects the player with the
+-- record unwritten, so the next join tries again.
+local function relocate_home(player, session)
+	if session.relocating then
+		present(player)
+		return false
+	end
+	local name = player:get_player_name()
+	session.relocating = true
+	grug_core.nether_reset.clear_player(player)
+	if not (core.global_exists("grug_home") and grug_home.respawn(player)) or
+			at_waiting_point(player:get_pos()) then
+		core.log("error", "[grug_classes] Nether reset: moving " .. name ..
+			" home failed (no home could be prepared); the next join retries")
+		core.disconnect_player(name, "The Nether was renewed, but your home " ..
+			"could not be prepared. Please join again.")
+		return false
+	end
+	grug_core.nether_reset.record(player)
+	core.log("action", ("[grug_classes] Nether reset %d: %s moved home"):
+		format(grug_core.nether_reset.applied, name))
+	return release_player(player, session)
+end
+
 -- Binds the created start identity. The arrival load above may only start
 -- once the selected world preparation is complete: before that it
 -- would compete with the startup preload for the same mapgen threads.
@@ -521,8 +578,10 @@ finish_if_ready = function(player)
 		return false
 	end
 	if session.preparation_only then
-		if session.relocate then
+		if session.relocate == "map" then
 			return relocate_player(player, session)
+		elseif session.relocate == "nether" then
+			return relocate_home(player, session)
 		end
 		return release_player(player, session)
 	end

@@ -82,16 +82,31 @@ local function tier_row(tier)
 	return grug_materials.TIERS[tier]
 end
 
+-- T6 mining ends at the Nether's border chunk (Round 90, world.md §4c): the
+-- T6 rows reach down to the map floor as mapgen data, but below the border's
+-- top nothing is T6 rock and nothing is mined. A stub grug_core without the
+-- zone (a fixture) has no Nether.
+local function nether()
+	return rawget(_G, "grug_core") and grug_core.nether
+end
+
 -- The band in words, for refusals, descriptions and the Effects tab.
 function grug_guild.band_text(tier)
 	local row = tier_row(tier)
 	if tier == 1 then return "at y " .. row.y_min .. " and above" end
-	if tier == #grug_materials.TIERS then return "at y " .. row.y_max .. " and below" end
+	if tier == #grug_materials.TIERS then
+		local zone = nether()
+		if zone then return "between y " .. row.y_max .. " and " .. (zone.TOP_Y + 1) end
+		return "at y " .. row.y_max .. " and below"
+	end
 	return "between y " .. row.y_max .. " and " .. row.y_min
 end
 
 local function in_band(tier, y)
-	return grug_materials.tier_at(math.floor(y + 0.5)) == tier
+	local node_y = math.floor(y + 0.5)
+	local zone = nether()
+	if zone and zone.in_band_y(node_y) then return false end
+	return grug_materials.tier_at(node_y) == tier
 end
 
 local function rounded(pos)

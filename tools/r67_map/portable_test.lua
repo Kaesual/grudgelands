@@ -75,7 +75,10 @@ rawset(_G, "core", lax({
 	colorize = function(color, text) return "\27(c@" .. color .. ")" .. text .. "\27(c@#ffffff)" end,
 	get_us_time = function() return 0 end,
 }))
-rawset(_G, "grug_core", lax({plain_text = function(text) return text end}))
+-- grug_core.nether is a table in the game (Round 90's zone); the lax stub would
+-- answer a function, so the fixture names a zone where nothing is the Nether.
+rawset(_G, "grug_core", lax({plain_text = function(text) return text end,
+	nether = {place_at = function() return nil end}}))
 rawset(_G, "grug_sounds", {CLICK_STYLE = ""})
 dofile(repo .. "/mods/CORE/grug_core/ui.lua")
 dofile(repo .. "/mods/CORE/grug_core/ui_window.lua")

@@ -46,6 +46,29 @@ local TEMPLATES = {
 	},
 }
 
+-- Causes a mod names for its own hazards (Round 90: the Nether's poison
+-- water and gas): the node of an engine node-damage tick, or a custom_type,
+-- -> a category with its two lines. Asked before the fixed rules below.
+local causes = {}
+
+function grug_core.register_death_cause(key, category, lines)
+	assert(type(key) == "string" and type(category) == "string" and
+		type(lines) == "table" and #lines > 0, "death cause needs a key, a category and lines")
+	assert(not TEMPLATES[category] or TEMPLATES[category] == lines,
+		"death category already has other lines: " .. category)
+	TEMPLATES[category] = lines
+	causes[key] = category
+end
+
+local function registered_cause(reason)
+	if not reason then return nil end
+	local category = reason.custom_type and causes[reason.custom_type]
+	if not category and reason.type == "node_damage" and type(reason.node) == "string" then
+		category = causes[reason.node]
+	end
+	return category
+end
+
 -- The custom_type of a logout death (pvp-plan ruling 9): grug_pvp announces
 -- it with this reason when the player leaves in PvP combat and applies the
 -- death with it at the next join, which therefore broadcasts nothing.
@@ -113,7 +136,10 @@ function grug_core.death_message(player_name, reason)
 	local category = "fallback"
 	local actor
 	local reason_type = reason and reason.type
-	if reason and reason.custom_type == "grug_core:suffocation" then
+	local cause = registered_cause(reason)
+	if cause then
+		category = cause
+	elseif reason and reason.custom_type == "grug_core:suffocation" then
 		category = "suffocation"
 	elseif reason and reason.custom_type == "grug_mobs:ice_water" then
 		category = "cold"

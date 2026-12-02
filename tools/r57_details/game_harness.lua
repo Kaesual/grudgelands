@@ -24,7 +24,9 @@
 --     grug_expeditions (Round 71): it wants grug_home's travel seams and a real
 --     template file, and no player ever holds its waystone;
 --   - a file that fails is skipped and listed in `failures` (today: the
---     quest loader, which wants the world's NPC sockets, and grug_home);
+--     quest loader, which wants the world's NPC sockets, grug_home, and
+--     grug_nether_portal, which stops at grug_home's waystone seam after
+--     its nodes are registered);
 --   - mods-loaded callbacks run only for the files named in `callbacks`
 --     (default: the recipe registry's finalisation and the vendor shelf
 --     audit), each in the engine's registration order.

@@ -80,6 +80,31 @@ for _, hall in ipairs(breach and HALLS or {}) do
  by_cell[cell_key(row.pos)] = row
 end
 
+-- Round 90: a stone another mod owns (the Nether's arrival hall,
+-- grug_nether_portal), registered during the load like the rows above: `row`
+-- = {id, label, pos or nil, faction or any = true, hidden, no_map, side,
+-- refuse(player) -> nil or the refusal of a trip to it, travel(player, origin,
+-- still) -> ok, refusal: the trip itself, when the owner makes it}. Its id is
+-- stable saved state like every waystone's.
+local networks
+-- Since Round 90 a registered stone may get its position later, once its node
+-- stands (grug_nether_portal: the hall's stone is written when the hall is
+-- first visited): until then nobody discovers it, and the owner's trip judges it.
+function grug_home.place_waystone(id, pos)
+ local row = by_id[id]
+ if not row or row.pos then return end
+ row.pos = vector.new(pos)
+ by_cell[cell_key(row.pos)] = row
+end
+
+function grug_home.register_waystone(row)
+ assert(type(row.id) == "string" and not by_id[row.id], "waystone id taken: " .. tostring(row.id))
+ rows[#rows + 1] = row
+ by_id[row.id] = row
+ if row.pos then by_cell[cell_key(row.pos)] = row end
+ networks = {}
+end
+
 -- A player's discovered set, decoded once per session and kept by discover,
 -- the only writer of KEY (Round 81, audit P4-03: the discovery pass asks
 -- every second). Weak keys: a rejoin is a new object and decodes afresh.
@@ -96,7 +121,8 @@ end
 -- Each faction's network, built once (the rows are final after load). A
 -- player without a faction (before character creation) has none: an empty
 -- list, never a cache entry (a nil key would raise). Callers only read it.
-local networks, NO_NETWORK = {}, {}
+local NO_NETWORK = {}
+networks = {}
 local function network_of(faction)
  if faction == nil then return NO_NETWORK end
  local network = networks[faction]
@@ -119,11 +145,25 @@ local function discover(player, row)
  core.chat_send_player(player:get_player_name(), text)
 end
 
+-- The discovered stones of the player's own network this character may travel
+-- to, for the lists outside the waystone window (the Claim Stone's Waypoints
+-- tab): every known row, a hidden or unmapped one included; `pos` is nil while
+-- such a stone does not stand (yet) in this world, and the trip judges it.
+function grug_home.travel_waypoints(player)
+ local set, race, result = known_set(player), race_of(player), {}
+ for _, row in ipairs(network_of(grug_factions.get_faction(player))) do
+  if rules.known(set, row, race) then
+   result[#result + 1] = {id=row.id, label=row.label, pos=row.pos and vector.new(row.pos) or nil}
+  end
+ end
+ return result
+end
+
 -- The discovered stones of the player's own network, for the map markers.
 function grug_home.known_waypoints(player)
  local set, race, result = known_set(player), race_of(player), {}
  for _, row in ipairs(network_of(grug_factions.get_faction(player))) do
-  if rules.known(set, row, race) then
+  if rules.known(set, row, race) and row.pos and not row.no_map then
    result[#result + 1] = {id=row.id, label=row.label, pos=vector.new(row.pos)}
   end
  end
@@ -148,11 +188,11 @@ end
 -- grug_home.travel from outside the network: the Expeditions' way back (Round 71).
 function grug_home.waystone_pos(id)
  local row = by_id[id]
- return row and vector.new(row.pos) or nil
+ return row and row.pos and vector.new(row.pos) or nil
 end
 function grug_home.waystone_arrival(id)
  local row = by_id[id]
- return row and arrival_at(row) or nil
+ return row and row.pos and arrival_at(row) or nil
 end
 
 -- Round 72 (round72-plan.md §2.10): the window of a network stone has two tabs,
@@ -347,13 +387,16 @@ function grug_home.use_waystone(player, pos)
  local row = by_cell[cell_key(vector.round(pos))]
  if not row then return end
  if player:get_hp() <= 0 then return end
- if not grug_factions.serves(row.faction, player) then
+ if not row.any and not grug_factions.serves(row.faction, player) then
   grug_factions.refuse(player, "Waystone", row.faction)
   return
  end
+ if not rules.serves(row, grug_factions.get_faction(player)) then return end
  local set = known_set(player)
  if not rules.known(set, row, race_of(player)) then discover(player, row) end
- open(player, row, true)
+ -- A stone of every faction (the Nether's hall) has no Expeditions tab: an
+ -- Expedition's way back leads to a faction's own stone.
+ open(player, row, not row.any or nil)
 end
 
 -- Round 72: the window of a stone outside the network, an Expedition's
@@ -413,8 +456,17 @@ local function start_trip(player, origin, target)
  local refusal = rules.refusal({alive=player:get_hp() > 0, faction=faction,
   race=race_of(player), set=known_set(player), origin=origin, target=target,
   at_origin=origin ~= nil and at_origin(player, origin),
-  in_combat=grug_core.in_combat(player), pending=grug_home.is_pending(player)})
+  in_combat=grug_core.in_combat(player), pending=grug_home.is_pending(player),
+  barred=target and target.refuse and target.refuse(player) or nil})
  if refusal then return false, refusal end
+ -- A stone whose owner makes the trip (the Nether's hall: its arrival judged
+ -- and the player held there as on the portal's trip).
+ if target.travel then
+  return target.travel(player, origin, function(p)
+   return grug_factions.get_faction(p) == faction and not grug_core.in_combat(p) and
+    at_origin(p, origin)
+  end)
+ end
  local unavailable = target.claim and
   "Your Claim Stone cannot be reached right now. Please try again." or
   "The " .. target.label .. " waystone cannot be reached right now. Please try again."

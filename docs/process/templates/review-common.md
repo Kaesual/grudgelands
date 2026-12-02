@@ -40,9 +40,10 @@ of the plan or a user rule; not style nits.
   than decided silently; no file outside the brief and the plan's shared-file
   list edited.
 - **Rules:** release mode (the lane's classification, compatible, map reset,
-  migrate or new server, is right; saved data keeps its format; the saved-key
-  list checked against the diff; new map-bound state has its clear; a
-  migration step has its test and keeps the baseline rule); docs updated
+  migrate, new server or Nether reset, is right; saved data keeps its format;
+  the saved-key list checked against the diff; new map-bound state has its
+  map-reset clear, new Nether-bound state its Nether-reset clear; a migration
+  step has its test and keeps the baseline rule); docs updated
   where the change makes them wrong; no edits to forbidden files; vendored
   patches marked `-- GRUG PATCH` with a VENDOR.md entry; no scope creep; no new
   per-tick work over all players; no new globals.

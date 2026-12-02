@@ -1,0 +1,21 @@
+{
+ "nodes": {
+  "thin": "3,396",
+  "middle": "6,814",
+  "dense": "13,362"
+ },
+ "facts": [
+  "Picked (2026-12-01): the dense density at light 8; it ships. Both stay one constant each (layout.lua N.GLOW, N.GLOW_LIGHT).",
+  "Glowing nodes in a layout (seed 12345, record 0): thin 3,396, middle 6,814, dense 13,362; of them a player can stand on 37, 69, 130 (the shots were taken before the last floor rule, with a few more floor nodes: 74, 134, 294).",
+  "Light: a node of 8 shows its face at about half of full brightness and lights its neighbours 7, 6, ... 1; a torch gives 12, the lava 13. No glowing node lights a cell to 8, so a torch stays the strong light.",
+  "A glowing node in a floor costs a player standing on it 5 % of the pool a second, never a creature. None lies in the arrival hall's floor, a way's mouth, a stairwell, a bridge or at a place's or a creature's spot.",
+  "Per density one number k: a cavern gets k x its radius nodes (half wall, a third roof, a sixth floor), each way out 1 / 2 / 4 more, a way one every 16 / k nodes, a stairwell's legs every 8 / k.",
+  "Walking cells left dark (offline, the 132 band chunks of seed 12345): no glow 96.1 %; middle density at light 4 93.0 %, 6 83.6 %, 8 67.6 %; the pick, dense at light 8, 53.7 %.",
+  "Generation (offline, the same 132 chunks, write and light): 10.3 ms a chunk without glow, 24.0 ms with the pick (worst 83). In the engine, 12 band chunks: 66 ms each without glow, 82 ms with the pick."
+ ],
+ "dark": {
+  "middle": "93.0 %",
+  "middle_l6": "83.6 %",
+  "middle_l8": "67.6 %"
+ }
+}

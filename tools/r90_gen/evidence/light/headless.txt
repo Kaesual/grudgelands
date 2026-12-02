@@ -1,0 +1,6 @@
+staged probe: grug_r90_gen_probe
+headless boot: PASS (port 39941, 330 s)
+log: /tmp/grudgelands-headless.dfHJoo/server.log
+seed = 12345
+121:ACTION[Main]: Server for gameid="grudgelands" listening on 127.0.0.1:39941.
+kept: /tmp/grudgelands-headless.dfHJoo

@@ -9,7 +9,8 @@
 -- heights, the ground drop) runs, not a test double of it.
 --
 -- A. The curve (none above -300; 0.5/min at -300 to 1 at -1000 to 2 at -2000,
---    flat below), the caps 2 / 4 / 6 and the roster per band.
+--    flat below; none below the Nether's border, Round 90, in C), the caps
+--    2 / 4 / 6 and the roster per band.
 -- B. Placement: an open cave (6-14 nodes, in line of sight), a 1-wide
 --    corridor, a sealed 7x7 room (3 to 6 nodes), a sealed 3x3 bunker and a
 --    1x2 pocket (no spot), a flyer under a ceiling, a ground arrival on the
@@ -464,6 +465,19 @@ DP.state = {one = {owed = true}}
 p1.pos = {x = 0, y = -250, z = 0}
 script(0)
 check(DP.player_tick(p1, 70) == "idle" and DP.state.one.owed == nil, "C nothing above -300")
+-- Round 90 (lane ZONE): below the Nether's border nothing rolls either, an
+-- owed arrival is forgotten; at the lowest row above it the pulse runs.
+grug_core.nether = assert(loadfile(repo .. "/mods/CORE/grug_core/nether.lua"))()
+for _, y in ipairs({-4993, -6000, -20000}) do
+	DP.state = {one = {owed = true}}
+	p1.pos = {x = 0, y = y, z = 0}
+	script(0)
+	check(DP.player_tick(p1, 70) == "idle" and DP.state.one.owed == nil and
+		DP.in_nether(p1.pos), "C nothing below the Nether's border at " .. y)
+end
+check(not DP.in_nether({x = 0, y = -4992, z = 0}) and DP.rate(-4992) == 2,
+	"C the pulse's full rate at the lowest row above it")
+grug_core.nether = nil
 p1.pos = {x = 0, y = -340.5, z = 0}
 -- A dead player loses a pending wind-up.
 DP.state = {one = {pending = {spot = {x = 6, y = -340, z = 0}, mob = "blood_bat", start = 0,

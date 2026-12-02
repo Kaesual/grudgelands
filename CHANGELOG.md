@@ -13,6 +13,141 @@ The development record behind each round (lanes, reviews, tests) is in its
 round plan, section "Completion", linked from the
 [project status](docs/STATUS.md).
 
+## 0.90.0 — the Nether, first version (2026-12-01)
+
+**Nether reset** needed, a new kind of upgrade: the band below the world is
+emptied and generated anew, while the overworld map stays and characters keep
+everything (last point). The first of three Nether versions: this one builds
+the place, its dangers, the way in and three of its creatures; the boss, the
+other creatures and the demonic armour follow in the next two versions. The
+creatures' names are working names, and the Nether has no sound of its own
+yet (the ordinary cave ambience plays there).
+
+- **A cave land below the world.** Under a band of indestructible border
+  rock (y −5072 to −4993) lies the Nether: a labyrinth of caverns and tunnels
+  cut into dark brimstone on eight floors, with lava lakes and channels,
+  poison lakes, statue galleries, worm fields, sulphur grottos with gas,
+  plains and about 28 chasms crossed by rock bridges, never two
+  caverns of a kind side by side. About 475 caverns packed close: most ways
+  between two caverns are a few nodes of rock, a third of them mere openings,
+  and a floor is about 400 nodes across. Its floors are uneven, every rise a
+  stair; stairwells of two flights at the caverns' rims join the floors, and
+  the lava's descents and drop shafts into poison lakes lead down too. It is
+  generated while you explore and gets a new layout at every Nether
+  reset.
+- **The way in:** a portal stands 30 to 44 nodes from Isquarre the
+  Tithe-Eater's spot at the rift, placed the first time a player comes near:
+  a frame of charred cut stone five nodes wide and four high round a pane of
+  banked embers, with a keystone at the lintel's middle. A right-click takes
+  a level 60 character who has finished the quest against Isquarre down to
+  the Nether's **Arrival Hall**; anyone else is told what is missing. Never
+  in combat, and nothing travels as a party; a rider is dismounted first. You stand
+  still until the hall is ready. Nobody can wall the portal in: its ground takes no digging,
+  building, flowing liquid or falling sand.
+- **The Arrival Hall** is the highest cavern, with four exits. It is
+  friendly territory for both factions and the respawn point after a death
+  anywhere in the Nether; no creature enters it. Its portal leads back up to
+  the rift. Its **waystone**, "Arrival Hall", is hidden in every list until
+  you have stood at it; from then on it is part of your faction's network,
+  so you travel there from any waystone or your Claim Stone without the
+  portal. Return Home works below as everywhere. Each way out refuses while
+  you are in combat, the ordinary check (while a creature fights you, 5 s
+  after any other hit, 10 s after PvP contact), and Return Home also while its
+  30-minute cooldown runs; the PvP flag is not asked.
+- **Its rules:** the whole Nether is contested and flags every player for
+  PvP; the hall ends the location flag for both factions (contact and the
+  button still keep it for 60 s). Nothing can be dug or built: the only
+  thing anyone places is a torch, and anyone may take any torch, the hall
+  included. No horse, no flying mount (a summon is refused, a ride ends at
+  the border); boats work. Both maps are blank ("No map here: the Nether is
+  uncharted."), no party member shows across the border, and the location
+  line says "The Nether" or "Arrival Hall". No ordinary creature spawns or
+  arrives from the depths below the border; the deep contested land and the
+  sixth tier's mining end at the border rock.
+- **Dark, hot and poisonous:** darkness prevails (a torch gives 12), with no
+  sun, moon or stars and a near-black fog (the hall's a little warmer). Here
+  and there in walls, roofs and floors a node of **glowing brimstone** gives a
+  faint light, a little more of it beside the ways out and in the
+  stairwells, so a room's shape shows; about half of the ground stays dark.
+  Glowing brimstone in a floor burns a player standing on it, 5 % of the
+  health a second; creatures do not mind it. Nether lava never flows and burns like
+  lava, 20 % of your health a second. Green poison water costs a swimmer 5 %
+  a second; a boat floats on it, and its rider takes nothing. Every lake,
+  pool and lava channel has low shelves of rock at its surface, the only
+  place a swimmer climbs out, and every point of a poison lake lies within
+  12 nodes of one. Sulphur gas hangs in clouds: fire sets a cloud off (a
+  torch, lava beside it, or a Wickling), and the burst costs every player in
+  it a quarter of the health (creatures take nothing), runs on through the
+  clouds linked to it, throws the torches in its reach down as items and
+  grows back after 30 s.
+- **Boats everywhere:** damage from the place (lava, poison water, drowning,
+  suffocation, a gas burst) no longer throws a boat's rider out; an attack
+  still does. Mounts keep their rule: any damage dismounts.
+- **The way to follow:** lava always flows away from the hall. Its channels
+  branch down from the hall's pool to several lava lakes: one course runs
+  down to the deepest lava lake, whose plateau is kept for the boss's altar,
+  and the others end at other lava lakes; following the lava upstream always
+  leads back to the hall. Nothing else shows the way.
+- **Three creatures, level 65, in every cavern but the hall**; where worms lie,
+  a Wickling pack mostly stands with them:
+  - the **Suturemaw**, a worm rooted in its vent, lies **buried**: only its
+    broken rim shows on the floor, and nothing can see, target or hurt it.
+    Come within about 11 nodes in its sight and it breaks out, and every worm
+    of its cavern that sees you comes out with it. It turns to follow you and
+    spits a homing shot of venom without warning about every 8 s (2.5 times
+    its hit, with poison) whenever no rock blocks its line; stepping aside
+    does not shake the shot, a dodge does. Out of the ground it takes full
+    damage. With nobody left in
+    reach it sinks back under, whole again;
+  - the **Wickling**, a small runner in packs of 2 to 5: in a fight, standing
+    in gas, it crouches and its fuse burns for about 2 s inside an orange ring
+    on the floor, then sets the cloud off; pull it out of the gas or leave the
+    ring;
+  - the **Cradleback**, the worms' brood mother, an elite mini-boss at one or
+    two places a floor: the worm's homing shot, then her clutch: her needle
+    rises, a line names her target, and the groove he stands in and one
+    beside it, laid toward him wherever he stands, light up orange; 1.65 s
+    later two eggs sweep both grooves across their whole width and crack into
+    poison at the far end for 5 s. The third groove stays dry, and from her
+    open side she takes 1.5 times the damage for 2 s. No root, slow or stun
+    holds her.
+
+  A creature reaches into the caverns and ways around it, within its range
+  (24 nodes for the worms' shots, 20 for hers), but never into the Arrival
+  Hall. A hit on a creature that cannot reach you does nothing ("Out of its
+  reach"), and a player rock shields from every strike is given up for 15 s
+  ("It cannot reach you here"), with the creature healed when nobody else is
+  there. Cleared places come back after 5 minutes (worms), 10 (packs) and 30
+  (the Cradleback).
+- **Branded coins:** each Suturemaw and Wickling drops one, a Cradleback
+  gives ten to each player her kill credits, and once per character and
+  Nether reset she also gives an item of the boss-drop band (item level 65,
+  gold half the time). Traders never buy the coins: they will pay for the
+  boss's summoning.
+- **For the server's host:** the hosting platform runs the Nether reset
+  with this upgrade (upgrade contract §6): with the server stopped it deletes
+  the Nether's map blocks (every block with `posy <= -313`), raises
+  `grug_reset_nether` and starts the server. No backup and no tool run
+  belong to it alone; a world still on 0.88.0 or older also takes the
+  migration steps of 0.89.0 and 0.89.1 first. Later Nether resets run the
+  same way, on the operator's word. At the next start the game throws the
+  old Nether's state away and lays out a new one; a character who logged out
+  down there is sent home at its next join and keeps everything. A start
+  whose setting was raised without the delete stops itself and names the
+  repair (from the second Nether reset on; at this upgrade the game cannot
+  see a missing delete); a delete without the raise is reported at every
+  start until a whole reset is run.
+- Internal: the zone (`grug_core/nether.lua`, `place_at`), the reset
+  (`grug_core/nether_reset.lua`, declaration schema 4 with `nether_reset` and
+  `nether_band_posy`), the generator (`grug_mapgen/nether/`: layout,
+  rasterizer, walk grids and the proofs every layout passes,
+  [the generator](docs/technical/nether-generator.md)), the nodes and hazards
+  (`grug_nether`: rock, the glowing rock, lava, poison water, gas, the torch rule;
+  [hazards](docs/technical/nether-hazards.md)), the portals and the hall's
+  waystone (`grug_nether_portal`, `grug_home.register_waystone`), the cast
+  (`grug_mobs/nether_cast.lua`, `nether_mobs.lua`, `nether_places.lua`, three
+  original B3D models with their clips).
+
 ## 0.89.2 — the Expedition bosses reworked (2026-11-29)
 
 Compatible with 0.89.1: no map reset, no new world, nothing for the host to

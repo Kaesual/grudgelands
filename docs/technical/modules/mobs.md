@@ -5,7 +5,7 @@ area. mobs_redo and the mob runtime, sub-types, loot, spawn regions, garrisons, 
 [design docs](../../design/README.md) own the game rules. Source paths in code
 spans are repository-relative.
 
-Sections: [Mobs](#mobs), [Mob sub-types, loot and spawn regions](#mob-sub-types-loot-and-spawn-regions), [PvP garrisons and dragon arenas](#pvp-garrisons-and-dragon-arenas), [The rift](#the-rift), [Mob voices](#mob-voices), [Dawn departure](#dawn-departure), [Room for a body](#room-for-a-body), [Flier clips](#flier-clips), [Mobs in water](#mobs-in-water).
+Sections: [Mobs](#mobs), [Mob sub-types, loot and spawn regions](#mob-sub-types-loot-and-spawn-regions), [PvP garrisons and dragon arenas](#pvp-garrisons-and-dragon-arenas), [The rift](#the-rift), [Mob voices](#mob-voices), [Dawn departure](#dawn-departure), [Room for a body](#room-for-a-body), [Flier clips](#flier-clips), [Mobs in water](#mobs-in-water), [The Nether's cast](#the-nethers-cast).
 
 ## Mobs
 
@@ -387,7 +387,8 @@ Sections: [Mobs](#mobs), [Mob sub-types, loot and spawn regions](#mob-sub-types-
   - `depth_pulse.lua` (Round 46, `grug_mobs.depth_pulse`): the depth pulse
     below y −300 ([biomes_mobs.md](../../design/biomes_mobs.md) §4.1). One
     throttled globalstep serves the players and the live arrivals in four
-    slices of each second; per player a roll (`DP.rate`), the shared cap
+    slices of each second; per player a roll (`DP.rate`; none in the Nether,
+    `DP.in_nether`, Round 90), the shared cap
     within 24 nodes (`DP.cap`, `_grug_pulse` entities), a spot by up to four
     rays (`DP.find_spot` over `DP.world`), the refusals (`DP.refused`), a
     2 s wind-up (`depth_windup`, `depth_burst` in
@@ -466,7 +467,9 @@ Sections: [Mobs](#mobs), [Mob sub-types, loot and spawn regions](#mob-sub-types-
   respawn and particle numbers) and `rift.lua` (the void node, the one-time
   crack behind the storage key `rift_crack:<site>`, the particles, the rift
   boss and its once-a-second pass; `grug_mobs.rift_players` is the probe's
-  seam for stand-in players). The boss is `_grug_unsaved` and added through
+  seam for stand-in players; since Round 90 `grug_mobs.register_on_rift_near`
+  hands the pass, after the crack, to the Nether's portal,
+  `grug_nether_portal`). The boss is `_grug_unsaved` and added through
   `grug_mobs.add_entity_unsaved` (Round 84 ELITE; a saved copy removes
   itself). It settles through `bosses.lua`'s ledger
   (`grug_mobs.boss_settle`); a boss reward hook is `fn(self, boss_id, player,
@@ -651,3 +654,104 @@ Sections: [Mobs](#mobs), [Mob sub-types, loot and spawn regions](#mob-sub-types-
   else the rule (a node, at most 60 % of the edge reach); Flintback sets 1.5,
   since his snout reaches about 1.1 nodes past his square box. `tools/r78_boss`
   part C shows his swings still land.
+
+## The Nether's cast
+
+Round 90 lane MOBS; the rules and numbers are [biomes_mobs.md](../../design/biomes_mobs.md)
+"Round 90 the Nether's cast".
+
+- **Three files.** `nether_cast.lua` is pure (the numbers, one table per creature, the
+  state machines, the window and side rules, the grooves and the clutch's bands, the
+  places and the reach, the reward rule);
+  `nether_mobs.lua` registers the Suturemaw, the Wickling, the Cradleback, their spit and
+  the branded coin, and holds their steps; `nether_places.lua` (loaded like
+  `map_reset.lua`, outside the mob-file scans: it registers the reset's clears, the
+  particle effects and a player pass at load) places them, leashes them, brings them
+  back, voids a punch from where they cannot reach and pays the Cradleback's reward.
+- **Placement:** the layout's placements (`grug_mapgen.nether`) are read once in
+  `register_on_mods_loaded` with their walk data (the grids of the floors their places
+  stand on, `grug_mapgen.nether.walk_at`: about 0.1 s a floor, the places read in 1.0 s
+  at a start, Round 90 PACK's smoke boot); a player pass a second per player in the band fills the places near them
+  (an index of 64-node cells) when their map block is active, with
+  `grug_mobs.add_entity_unsaved`. No spawn row; nothing is saved but the respawn times.
+- **The buried worm** (Round 90 LURK, ruling 16): a worm's place fills with its rim
+  only, `grug_mobs:nether_worm_rim`, a plain entity (no mob: not pointable, not physical,
+  `static_save = false`, immortal, no step) with the worm's mesh whose Haunch bone is
+  overridden 2 nodes down and scaled to a point, so only the heel's seven torn lips show.
+  Nothing targets, hits or steps it. The same player pass wakes it (`would_take` within
+  `wake` 11: the Nether proper, alive, not peaceful, invisible or given up, then
+  the cast's sight from its eye, the worm's own target test): the RIM plays `emerge`
+  and its Haunch override slides up with the override's interpolation (0.7 s, the scale
+  whole again); `place.waking` holds the wake. A `core.after` of 0.7 s then lifts the rim
+  and adds the worm in the same pose (the clip's rest from frame 80) if somebody is there
+  for it (`takes`: a player within its reach, 24, that it would take), else the rim's body
+  sinks back and its lips return to the rest frame. So the name tag, health bar and box begin with the body out, and a stun cannot
+  hold the body under (the rim takes none). The worm looks and shoots only after the
+  clip's 1.4 s from the wake, timed by the clock. Every other buried worm of the same
+  `site` (`C.fields`) gets its turn by `core.after`, 0.3 s apart, and wakes only if
+  `takes` holds then (LURK fix round 1: never out only to sink); while any worm of a field
+  is out or rising, the visit asks its buried mates the same test with their whole reach
+  (`W.notice` 24) instead of the 11-node wake (fix round 2), so a mate the wake passed by
+  joins once a player stands in its reach and sight. A worm
+  out of the ground with no target and an idle cycle slides the bone down (0.6 s) and
+  `NP.bury` removes it and lays the rim at its yaw (no death, no due, no drop). The
+  players a worm gave up live on its place (`place.gave`), so its wake asks them too.
+- **Who owns a pose:** the two worms' `do_custom` returns false on every step (scripted:
+  their own target pick, never mobs_redo's states); the Wickling's while its fuse burns.
+  A mechanic's transition writes its clip with `set_animation(name, true)` (since Luanti
+  5.17 every write restarts the clip, so a loop already playing is not written again),
+  every one-shot clip is followed by the next phase's clip at its end, and the clips
+  blend (`frame_blend` 0.2). The worms carry `jump_height = 0`: mobs_redo's `do_jump`
+  (on_step, before `do_custom`) asks the height and `walk_chance`, never `jump`, and
+  made the worms hop while they fought (Round 90 FIGHT).
+- **The worms' shot** (the Suturemaw's and, since ruling 12, the Cradleback's) is a
+  homing shot of `register_homing_arrow` locked with `grug_core.actor_projectile_lock`
+  (the lock `stamp_arrow_damage` takes for the surface mobs) from the rooted body's
+  mouth at the shot clip's first frame (`crown` + `lift`, the model's handover). The
+  spit's `hit_player` hurts nobody in the arrival hall.
+- **Windows** (plan §3.4, one hit box): each creature's prototype `on_punch` returns at
+  once for a player's punch from where the creature cannot reach them (no damage, no
+  answer, no reset), and for a player the creature gave up after three strikes rock
+  stopped (`aim_failed`; a set per creature, `C.give_up`/`C.given_up`, in the target
+  veto, so threat and a taunt refuse them too); otherwise, on the Cradleback, it sets
+  the object's fleshy armour group from her window and the hitter's side against her
+  facing before mobs_redo resolves the punch, so a swing and an ability's punch read
+  the same value. The Suturemaw has no window since Round 90 FIGHT.
+- **Reach** (Round 90 FIGHT, ruling 4): `C.may_reach` (the Nether proper, never the
+  arrival hall or above the band, and within `_grug_nm_reach` on the worms'
+  prototypes, their shot's range) is the creatures' target rule, `_grug_target_veto`
+  and the punch rule (`grug_mobs.nether_reaches`); a place's bounds play no part. The
+  Wickling reaches `reach_dy` 12 rows up or down (`_grug_nm_reach_dy`) and chases by the
+  ordinary chase leash (`_grug_leash_range` 20, aggro.lua); a 1 Hz test resets it home
+  when its target leaves its reach, and sends it home when it stands in the hall itself.
+  Her eggs' hit and her poison's tick are `set_hp` with a punch reason naming her (no
+  engine push; dodge, fit, armour and absorbs apply). Nothing in the cast pushes a
+  player (the eggs' first push of 3 m/s carried about 0.23 nodes: a client brakes a push
+  in the air at 20 nodes/s², clientpackethandler.cpp:502 with localplayer.cpp:709).
+- **Sight** (Round 90 follow-up): every sight test of the cast (target taking in `look`,
+  the give-up's other player, a buried worm's wake and a field mate's test) asks
+  `grug_mobs.nether_sees(a, b)`: a `core.raycast` with liquids, stopped by a walkable
+  node's box (rock, a slab's or stair's half), an engine liquid (poison water) or an
+  unknown node, never by a torch, a plant or another node a body walks through
+  (`core.line_of_sight` stops at every node but air, environment.cpp:63-79). Nether lava
+  does not stop it: `grug_nether:lava` is no engine liquid (no `liquidtype`) and not
+  pointable, so the ray passes it (it stopped `line_of_sight` before). The shot's
+  lock (`grug_core.actor_projectile_lock`) and mobs_redo's own sight, which the Wickling
+  uses, already ask walkable nodes only (and let liquids through). Round 91's families
+  call the same helper.
+- **The floor as it is:** the warnings read the nodes, not a flat floor: the fuse's reach marks per
+  cloud once, at its first fuse, then kept; the grooves' points and their edges' surfaces
+  at each clutch, from the walk data's rows and one downward ray a point.
+- **The clutch's aim** (Round 90 LURK, ruling 19): at `clutch_warn` she faces her
+  target's position and `C.aim_grooves` lays the three grooves along that bearing (any
+  angle; `place.floor_at` rounds a point to its walk-data column), so the target stands
+  in the middle one; the eggs and the poison run down that clutch's grooves (`st.aim`).
+  The facing `C.pick_grooves` picks at the start is only her first facing and the site's
+  check. A clutch entered with nobody to aim at stops before its marks.
+- **The Cradleback** carries `_grug_boss_id` `nether:<record>:<site>` (the bosses'
+  ledger: participation, `boss_attempt_reset` on her reset, no boss floor: her id is no
+  floor kind); her death calls `grug_mobs.boss_settle` with the credit id
+  `nether:cradleback`, and `register_on_boss_kill` pays each credited player.
+- **Saved state:** `nether_due` (mod storage) and `grug_mobs:nether_brood_loot` (player
+  meta), [upgrade contract](../upgrade-contract.md) §6.2, §6.3. Fixture `tools/r90_mobs`.
+

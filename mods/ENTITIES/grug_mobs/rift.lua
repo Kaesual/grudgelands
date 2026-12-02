@@ -419,6 +419,14 @@ function grug_mobs.rift_players()
 	return core.get_connected_players()
 end
 
+-- fn(site, near) once a second while a player is near, after the crack
+-- (Round 90 lane ENTRY: the Nether's portal, grug_nether_portal, is placed
+-- and shows its motes on this pass; `near` are the players in range).
+local near_callbacks = {}
+function grug_mobs.register_on_rift_near(fn)
+	near_callbacks[#near_callbacks + 1] = fn
+end
+
 -- Whether `player` may call the boss up (R.eligible): asked of grug_quests,
 -- which loads after grug_mobs and stays optional (without it, everyone).
 local function eligible(player)
@@ -452,6 +460,7 @@ core.register_globalstep(function(dtime)
 	if #near == 0 then return end
 	if not write_crack(s) then return end
 	emit_particles(s)
+	for _, fn in ipairs(near_callbacks) do fn(s, near) end
 	local due = tonumber(storage:get_string(due_key(R.SITE))) or 0
 	if R.may_spawn(boss_alive(), due, os.time()) and any_eligible(near) then
 		spawn_boss(s, near)

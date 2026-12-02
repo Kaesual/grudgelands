@@ -35,7 +35,7 @@ row grug_mobs:bog_fowl {active_object_count=2,chance=2933,day_toggle=true,interv
 abm grug_mobs surface spawning interval 20 chance 248 y 0..600
   nodes {default:dirt_with_grass,grug_nodes:mud_with_wet_grass,default:sand,default:dry_dirt_with_dry_grass,grug_nodes:blight_dirt,default:dirt_with_rainforest_litter,grug_nodes:dirt_with_bone_litter,grug_nodes:dirt_with_canopy_litter,grug_nodes:dirt_with_moss,grug_nodes:swamp_moss,default:dirt_with_coniferous_litter,grug_nodes:dirt_with_silver_litter,grug_nodes:dirt_with_forest_litter,default:gravel,default:snowblock,grug_nodes:mud,grug_nodes:mud_dry,grug_nodes:mud_mottled}
   neighbors {air}
-abm grug_mobs underground spawning interval 20 chance 135 y -31000..-1
+abm grug_mobs underground spawning interval 20 chance 135 y -4992..-1
   nodes {default:stone,group:grug_stratum}
   neighbors {air}
 abm grug_mobs water spawning interval 30 chance 1629 y -30..600

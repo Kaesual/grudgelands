@@ -33,11 +33,21 @@ function grug_core.register_natural_renewal_guard(guard)
 	natural_renewal_guards[#natural_renewal_guards + 1] = guard
 end
 
+-- The Nether (Round 90, plan section 3.2; grug_core.nether): the band below
+-- the world, its border chunk included. A fixture's stub grug_core without
+-- the zone has none.
+local function in_nether(pos)
+	local nether = grug_core.nether
+	return nether ~= nil and nether.place_at(pos) ~= nil
+end
+
 -- The territory part alone: whether the world itself may change here (towns,
--- landmarks, the open sea and other immutable ground refuse). Generation
--- never consults claims.
+-- landmarks, the open sea and other immutable ground refuse; the Nether
+-- too, Round 90: nothing there is altered, whatever the column above says).
+-- Generation never consults claims.
 function grug_core.natural_ground_alterable(pos)
 	if not grug_core.zone_authority_installed() then return false end
+	if in_nether(pos) then return false end
 	local territory = grug_zones.territory_rule_at(pos)
 	return territory == "accord_home" or territory == "throng_home" or
 		territory == "contested_land"
@@ -116,6 +126,19 @@ function core.is_protected(pos, name)
 	-- Empty/offline actors remain protected. This also avoids consulting
 	-- player state that cannot be resolved authoritatively.
 	if name == "" then
+		return true
+	end
+
+	-- The Nether (Round 90): nobody digs or places there, for both factions
+	-- and whatever the column above. Two things pass: the torch this player
+	-- is placing through placement.lua's seam (placement.torch_placer), and
+	-- what a world exception allows; that is the torch rule's seam, whose
+	-- owner registers who may take a placed torch away.
+	if in_nether(pos) then
+		local placement = grug_core.placement
+		if (placement and placement.torch_placer == name) or world_exception(pos, name) then
+			return previous_is_protected(pos, name)
+		end
 		return true
 	end
 
@@ -224,6 +247,8 @@ local PROTECTION_HINTS = {
 	poi = "Point of interest – protected",
 	-- Round 85: the arena Breach Road (its protected box)
 	arena = "Arena – protected",
+	-- Round 90: the Nether, where a torch is all a player places
+	nether = "The Nether – only torches can be placed",
 	accord_home = "Accord home territory – protected",
 	throng_home = "Throng home territory – protected",
 	immutable = "Open sea – protected",
@@ -237,6 +262,12 @@ function grug_core.protection_reason(pos, name)
 	if not core.is_protected(pos, name) then return nil end
 	if name == "" or not grug_core.zone_authority_installed() then
 		return "protected"
+	end
+	-- The Nether's rule holds for everyone, a player without a faction too.
+	if in_nether(pos) then
+		local _, hint = world_exception(pos, name)
+		if hint then return "world_exception", hint end
+		return "nether"
 	end
 	local faction = grug_core.get_player_faction(name)
 	if faction ~= "accord" and faction ~= "throng" then return "no_faction" end

@@ -1,0 +1,15 @@
+ACTION[Main]: [r90_reset_probe] boot 1: pending false, applied 0, state before "" after ""
+ACTION[Main]: [r90_reset_probe] ok   boot 1 is planned
+ACTION[Main]: [r90_reset_probe] ok   boot 1: pending false
+ACTION[Main]: [r90_reset_probe] ok   boot 1: applied 0
+ACTION[Main]: [r90_reset_probe] ok   boot 1: the probe's state is ""
+ACTION[Server]: [grug_core] Nether reset check: number 0, applied 0, marker absent, confirmed false, verdict ok
+ACTION[Server]: [r90_reset_probe] ok   boot 1: band blocks in the map: false (ignore)
+ACTION[Server]: [r90_reset_probe] ok   surface: a new character's record is 0
+ACTION[Server]: [r90_reset_probe] setup surface: saved at (301,60,-301)
+ACTION[Server]: [r90_reset_probe] ok   the band block at (200,-5300,200) is generated (grug_materials:t6_stone, action 4)
+ACTION[Server]: [r90_reset_probe] ok   deep: a new character's record is 0
+ACTION[Server]: [r90_reset_probe] setup deep: saved at (201,-5300,201)
+ACTION[Server]: [r90_reset_probe] characters, band and preparation done
+ACTION[Main]: [r90_reset_probe] ok   the game played on until the probe ended the boot
+ACTION[Main]: [r90_reset_probe] RESULT PASS checks=9 failures=0 t=39.8s

@@ -7,6 +7,12 @@
 -- 85). A faction's network is its own eight rows.
 -- Discovery is per character: the stored list plus the character's own
 -- start, which counts as discovered from creation.
+-- Since Round 90 a row may also carry (grug_home.register_waystone): `any`,
+-- a stone of every faction's network (the Nether's arrival hall); `hidden`,
+-- absent from every list of a character who has not discovered it (no row,
+-- no greyed entry); `no_map`, never a map marker; and no `pos` when the stone
+-- does not stand in this world now (it is then discovered by nobody and
+-- refused as a target).
 
 local M = {}
 
@@ -30,10 +36,15 @@ function M.encode(set, rows)
  return table.concat(ids, " ")
 end
 
+-- Whether `row` belongs to `faction`'s network.
+function M.serves(row, faction)
+ return faction ~= nil and (row.faction == faction or row.any == true)
+end
+
 function M.network(rows, faction)
  local result = {}
  for _, row in ipairs(rows) do
-  if faction ~= nil and row.faction == faction then result[#result + 1] = row end
+  if M.serves(row, faction) then result[#result + 1] = row end
  end
  return result
 end
@@ -43,7 +54,7 @@ function M.known(set, row, race)
 end
 
 function M.near(row, pos)
- if type(pos) ~= "table" then return false end
+ if type(pos) ~= "table" or type(row.pos) ~= "table" then return false end
  local dx, dy, dz = pos.x - row.pos.x, pos.y - row.pos.y, pos.z - row.pos.z
  return dy <= M.REACH and dy >= -M.REACH and dx * dx + dz * dz <= M.REACH * M.REACH
 end
@@ -60,13 +71,16 @@ function M.newly_found(rows, faction, set, race, pos)
 end
 
 -- The travel list shown at waystone `here_id`: every own-faction waystone in
--- order, each "here", "travel" (known) or "unknown".
+-- order, each "here", "travel" (known) or "unknown"; a hidden one only once
+-- known.
 function M.entries(rows, faction, set, race, here_id)
  local result = {}
  for _, row in ipairs(M.network(rows, faction)) do
-  local state = row.id == here_id and "here" or
-   (M.known(set, row, race) and "travel" or "unknown")
-  result[#result + 1] = {row = row, state = state}
+  local known = M.known(set, row, race)
+  if known or row.id == here_id or not row.hidden then
+   local state = row.id == here_id and "here" or (known and "travel" or "unknown")
+   result[#result + 1] = {row = row, state = state}
+  end
  end
  return result
 end
@@ -84,19 +98,20 @@ end
 
 -- Why a trip from `origin` to `target` may not start, or nil when it may.
 -- `t`: alive, faction, race, set, origin, target, at_origin, in_combat,
--- pending. Travel is free and has no cooldown, so nothing else refuses it.
+-- pending, and `barred` (the target's own refusal, a row's `refuse`). Travel
+-- is free and has no cooldown, so nothing else refuses it.
 -- A Claim Stone target (a row with `claim`) needs no visit; the stone is an
 -- origin too (Round 45 PT9 follow-up).
 function M.refusal(t)
  if not t.alive then return "You cannot travel now." end
- if not t.origin or t.faction == nil or t.origin.faction ~= t.faction then
+ if not t.origin or not M.serves(t.origin, t.faction) then
   return "This waystone does not answer you."
  end
  if not t.at_origin then
   return t.origin.claim and "Stand at your Claim Stone to travel." or
    "Stand at the waystone to travel."
  end
- if not t.target or t.target.faction ~= t.faction then
+ if not t.target or not M.serves(t.target, t.faction) then
   return "That waystone is not on your path."
  end
  if t.target.id == t.origin.id then return "You are already here." end
@@ -105,6 +120,7 @@ function M.refusal(t)
  end
  if t.in_combat then return "Cannot travel in combat." end
  if t.pending then return "Travel is already being prepared." end
+ if t.barred then return t.barred end
  return nil
 end
 

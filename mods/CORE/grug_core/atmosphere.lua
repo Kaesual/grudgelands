@@ -41,9 +41,11 @@
 --   lighting     table for player:set_lighting, or nil for "engine defaults"
 --   sky          optional table for player:set_sky   (nil = engine default sky)
 --   clouds       optional table for player:set_clouds (nil = engine defaults)
--- Both sky and clouds reset to their defaults when called with no arguments
--- (lua_api.md:9390 and :9536), which is how a preset without them undoes a
--- preset that had them.
+--   sun, moon, stars  optional tables for player:set_sun/set_moon/set_stars
+--                (nil = engine defaults; only the Nether's moods carry them)
+-- Sky, clouds, sun, moon and stars reset to their defaults when called with no
+-- arguments (lua_api.md:9390 and :9536; l_object.cpp:2493, :2548, :2597),
+-- which is how a preset without them undoes a preset that had them.
 --
 -- RESPAWN: no re-apply is needed. Lighting lives on the RemotePlayer
 -- (remoteplayer.h:116-118, m_lighting at :159), which survives death — respawn
@@ -309,6 +311,19 @@ function grug_core.set_atmosphere(player, preset_name)
 	end
 	if preset.clouds or (previous and previous.clouds) then
 		player:set_clouds(preset.clouds)
+	end
+	-- Sun, moon and stars the same way (Round 90: only the Nether's moods
+	-- hide them): called with nil they reset to the engine's defaults
+	-- (l_object.cpp:2493, :2548, :2597), so leaving such a mood shows them
+	-- again and every other preset needs no opinion.
+	if preset.sun or (previous and previous.sun) then
+		player:set_sun(preset.sun)
+	end
+	if preset.moon or (previous and previous.moon) then
+		player:set_moon(preset.moon)
+	end
+	if preset.stars or (previous and previous.stars) then
+		player:set_stars(preset.stars)
 	end
 
 	applied[name] = preset_name

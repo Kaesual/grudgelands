@@ -123,10 +123,18 @@ local room_writer = dofile(wp40 .. "/guild_room_writer.lua")
 local rooms_or_degrade = room_writer.or_degrade(severe,
 	room_writer.new(rooms_module, guild_rooms))
 
+-- The Nether (Round 90, `nether/mapgen.lua`): the last step, writing every chunk at
+-- and below the border chunk whole (the refinement and the rooms change nothing that
+-- deep); nothing above the border chunk's top. Its layout comes from main
+-- (`nether/main.lua`) in its own payload.
+local nether_pass = dofile(modpath .. "/nether/mapgen.lua")(core, severe,
+	modpath .. "/nether", dofile(core_path .. "/nether.lua"))
+
 core.register_on_generated(function(vmanip, minp, maxp, blockseed)
 	-- Measurement-only comparison mode: retain the untouched v7 VM bytes so
 	-- the external R8 cave checker can prove the component the real writer saw.
 	if native_baseline then return end
 	refine_or_degrade(refine, vmanip, minp, maxp)
 	rooms_or_degrade(vmanip, minp, maxp)
+	nether_pass(vmanip, minp, maxp)
 end)

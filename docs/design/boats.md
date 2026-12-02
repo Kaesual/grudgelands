@@ -126,18 +126,30 @@ shows the tier name and its speed ("4 nodes/s on water").
   node, so it fits every channel.
 - Boats have no currents, fuel or docking rules.
 
-## 6. Damage: any hit ejects the rider
+## 6. Damage: an attack ejects the rider
 
-- **Any incoming damage ejects the player from the boat, immediately, in PvE
-  and PvP alike** — the same rule and reason as `mounts.md` §3.1: escaping
-  must not become free. The boat vanishes; the player is in the water where
-  the boat was. Re-summoning then waits for the five-second combat window.
+- **Any attack ejects the player from the boat, immediately, in PvE and PvP
+  alike** — the same rule and reason as `mounts.md` §3.1: escaping must not
+  become free. The boat vanishes; the player is in the water where the boat
+  was. Re-summoning then waits for the five-second combat window.
+- **Hazard damage does not** (Round 90 ruling 4): what the place does to a
+  body keeps the rider seated — the engine's node-damage tick (lava, the
+  Nether's lava and poison water), drowning, suffocation and the Nether's gas
+  bursts (`grug_core.is_hazard_damage`). A fall never ejected either. A
+  seated rider takes no damage from the poison water under the boat at all
+  (the rider's body is above it). Every other loss of health counts as an
+  attack, a mod's ground effect such as dragon scorch included. Mounts keep
+  their own rule (`mounts.md` §3.1: any damage).
 - Boats have no hit points and are never sunk by damage; a hit only ejects.
 - **Implementation seam:** mobs_redo punches what the player is attached to
   (`local target = self.attack:get_attach() or self.attack`), so a mob's melee
   swing lands on the boat entity. The eject therefore uses **two** hooks, the
   mount pattern: the boat entity's `on_punch` forwards the punch to the rider,
-  and the player HP-change observer ejects on any HP loss.
+  and the player HP-change observer ejects on any HP loss but a fall or a
+  hazard's.
+- **Poison water** (the Nether, Round 90) is boat water: it is in the
+  `water` group, so a boat is summoned on it and floats there like on any
+  other water.
 - Deep-ocean and channel columns neither flag nor clear PvP: a player keeps
   the location flag they had (sail out unflagged, stay unflagged;
   [pvp.md](pvp.md) §2).

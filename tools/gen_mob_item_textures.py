@@ -537,6 +537,27 @@ GUARD_BANNER = """
 # shut at the neck ('s' = cord), and a torn faction pennant on a snapped
 # pole. Both exist to be sold to vendors and are never worn, so they read at
 # icon size rather than carrying detail.
+# Round 90 MOBS: the branded coin the Nether's cast drops (grug_mobs:branded_coin,
+# nether_mobs.lua): a tarnished bronze coin with a glowing horned brand.
+BRANDED_COIN = """
+................
+.....oooooo.....
+...oohhhhhhoo...
+..ohhcccccccso..
+..ohccRcccRcso..
+.ohccRrcccrRcso.
+.ohcccrrcrrccso.
+.ohccccrrrcccso.
+.ohcccccrccccso.
+.ohcccrrrrrccso.
+.ohccccccccccso.
+.occcccccccccso.
+..occccccccsso..
+..ossccccccsso..
+...oossssssoo...
+.....oooooo.....
+"""
+
 STOLEN_PURSE = """
 ................
 ................
@@ -670,6 +691,10 @@ ICONS = [
      {"o": "#3d2a19", "b": "#8a5f38", "h": "#a97a4a", "s": "#6f4c2c"}),
     ("grug_mobs_item_war_trophy.png", WAR_TROPHY,
      {"o": "#241a13", "p": "#6b4a2a", "c": "#a8323c", "h": "#e8c46a"}),
+    # Round 90 MOBS: the Nether's branded coin.
+    ("grug_mobs_item_branded_coin.png", BRANDED_COIN,
+     {"o": "#2e1d0e", "h": "#c9a24a", "c": "#8c6a2c", "s": "#5c4218",
+      "r": "#c8361a", "R": "#ff8a3a"}),
 ]
 
 # Vendor consumables (mods/ENTITIES/grug_traders). One file today: the weak

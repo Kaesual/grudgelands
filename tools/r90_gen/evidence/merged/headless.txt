@@ -1,0 +1,6 @@
+staged probe: grug_r90_gen_probe
+headless boot: PASS (port 37092, 330 s)
+log: /tmp/grudgelands-headless.M3MaPc/server.log
+seed = 12345
+121:ACTION[Main]: Server for gameid="grudgelands" listening on 127.0.0.1:37092.
+kept: /tmp/grudgelands-headless.M3MaPc

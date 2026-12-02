@@ -242,8 +242,12 @@ local game = dofile(repo .. "/tools/r57_details/game_harness.lua")(repo)
 local load_seconds = os.clock() - started
 local failed = {}
 for _, line in ipairs(game.failures) do failed[#failed + 1] = line:match("^[^:]+") end
-eq(table.concat(failed, " "), "mods/PLAYER/grug_quests/loader.lua mods/PLAYER/grug_home/init.lua",
-	"R the harness skips only the files that want the world (the quest loader, grug_home)")
+-- Round 90: grug_nether_portal registers the hall's waystone with grug_home at
+-- load, and grug_home cannot load here, so it stops there (its nodes are in).
+eq(table.concat(failed, " "), "mods/PLAYER/grug_quests/loader.lua mods/PLAYER/grug_home/init.lua " ..
+	"mods/PLAYER/grug_nether_portal/init.lua",
+	"R the harness skips only the files that want the world (the quest loader, grug_home) " ..
+	"and grug_nether_portal, which depends on grug_home")
 -- Round 67 removed 83 records (the stairs' routes back, the stem planks, the
 -- metal rods and their weapon variants).
 check(#grug_jobs.recipes > 500, "R the real recipe registry is loaded (" .. #grug_jobs.recipes .. " recipes)")

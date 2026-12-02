@@ -133,6 +133,9 @@ grug_core = {
 	FLASH_COLOR = {error = 0xff4444, notice = 0xf0e6c8},
 	zone_authority_installed = function() return true end,
 	world_preparation_status = function() return deep_copy(prep) end,
+	-- Round 90: the Nether reset (grug_core/nether_reset.lua), idle here;
+	-- tools/r90_reset covers its relocation.
+	nether_reset = {behind = function() return false end},
 	register_on_preparation_progress = function(fn)
 		progress_listeners[#progress_listeners + 1] = fn
 	end,
@@ -406,7 +409,9 @@ do
 	check(source:find("local WAITING_POINT = {x = 0, y = 31000, z = 0}", 1, true) ~= nil,
 		"S the waiting point is one named constant")
 	local _, uses = source:gsub("WAITING_POINT", "")
-	eq(uses, 2, "S ...defined once and used once")
+	-- Round 90: the Nether reset's relocation also asks whether a joining
+	-- character still waits there (at_waiting_point), hence one more use.
+	eq(uses, 3, "S ...defined once, moved to once, asked once")
 	local _, calls = source:gsub("move_to_waiting_point%(", "")
 	eq(calls, 2, "S one helper, called once")
 	local lock = source:match("local function lock_player%(player%)(.-)\nend\n")

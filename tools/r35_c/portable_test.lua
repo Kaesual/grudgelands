@@ -163,6 +163,9 @@ grug_core = {
 	-- Round 41: the platform's map reset (grug_core/map_reset.lua), idle
 	-- here; tools/r41_up covers the relocation.
 	map_reset = {needs_relocation = function() return false end, record = noop},
+	-- Round 90: the Nether reset (grug_core/nether_reset.lua), idle here;
+	-- tools/r90_reset covers its relocation.
+	nether_reset = {behind = function() return false end},
 	create_tag_carrier = function() return {} end,
 	set_tag_carrier_text = noop,
 	remove_tag_carrier = noop,

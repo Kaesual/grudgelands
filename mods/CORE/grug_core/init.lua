@@ -94,6 +94,10 @@ grug_core.FLIGHT_CEILING = 600
 -- The platform's map reset (upgrade contract): before every file and mod
 -- that clears its map-bound state during its load, starts_preload.lua first.
 dofile(modpath .. "/map_reset.lua")
+-- The Nether (Round 90): the zone's one answer (pure, also loaded by the
+-- mapgen environment) and its reset, the shape of the map reset.
+grug_core.nether = dofile(modpath .. "/nether.lua")
+dofile(modpath .. "/nether_reset.lua")
 -- The deletion of a character (Round 83): the one list of every mod's
 -- per-character clear. A listed mod without its clear stops the start.
 grug_core.character_delete = dofile(modpath .. "/character_delete.lua")

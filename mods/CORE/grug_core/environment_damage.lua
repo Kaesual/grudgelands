@@ -122,6 +122,36 @@ function grug_core.bypasses_absorb(reason)
 		grug_core.is_max_hp_clamp(reason)
 end
 
+-- Hazard damage (Round 90 ruling 4): what the place does to a body, never an
+-- attack. The engine's own node-damage tick (lava, the Nether's lava and
+-- poison water, the rift's void), drowning, this file's suffocation, and the
+-- custom types a hazard's owner registers (the Nether's gas). A boat's rider
+-- stays seated through it (grug_mounts entity.lua); mod-issued node damage
+-- (the dragon scorch) and every other reason count as an attack.
+local hazard_custom_types = {
+	["grug_core:suffocation"] = true,
+	[grug_core.DROWNING_CUSTOM_TYPE] = true,
+}
+
+function grug_core.register_hazard_damage(custom_type)
+	assert(type(custom_type) == "string" and custom_type ~= "",
+		"hazard damage needs a custom_type")
+	hazard_custom_types[custom_type] = true
+end
+
+function grug_core.is_hazard_damage(reason)
+	if not reason then
+		return false
+	end
+	if reason.type == "drown" then
+		return true
+	end
+	if reason.type == "node_damage" then
+		return reason.from == "engine"
+	end
+	return reason.custom_type ~= nil and hazard_custom_types[reason.custom_type] == true
+end
+
 -- Mirrors the engine's drowning condition (src/server/player_sao.cpp:154-170):
 -- a head node with `drowning > 0`, no breath left, not immortal and the
 -- player's `drowning` flag on. Only the damage cadence and amount are ours.

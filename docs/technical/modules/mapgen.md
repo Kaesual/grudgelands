@@ -158,6 +158,12 @@ Sections: [Mapgen and biomes](#mapgen-and-biomes), [Preparation](#preparation), 
   rooms are public as `grug_mapgen.guild_rooms`; the ambient underground
   spawns (`spawn_policy.lua`) refuse a room box through `room_at`, the depth
   pulse through `hard_protection_kind_at`. Fixture `tools/r58_rooms`.
+- **The Nether** (Round 90, `nether/`): the last step of `r7_mapgen.lua`'s
+  callback writes every chunk at and below the border chunk (y = −5072) whole,
+  its shell included, and nothing above −4993; the layout comes from main in
+  its own payload (`grug_mapgen:nether_v1`, `nether/main.lua`), the read
+  interface is `grug_mapgen.nether`. Everything else:
+  [the Nether's generator](../nether-generator.md). Fixture `tools/r90_gen`.
 
 ### Per-column caches
 

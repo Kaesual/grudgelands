@@ -1,5 +1,6 @@
 -- Zone-driven atmosphere moods: one look per race region, plus underground,
--- open ocean, the shared Battlegrounds and the two level-60 dragon islands.
+-- open ocean, the shared Battlegrounds, the two level-60 dragon islands and
+-- the Nether.
 -- Loaded after atmosphere.lua, which owns the preset table, the send-on-change
 -- rule and the /atmosphere command; this file only adds presets to that table
 -- and decides which one a player should be carrying.
@@ -66,10 +67,11 @@
 -- ramp is exactly the per-globalstep packet traffic this package exists to
 -- avoid. The sky ease covers the largest visual jump on its own.
 --
--- SUN/MOON: deliberately not touched. set_sun/set_moon are two more packets
--- per change and would have to be stated by EVERY preset to stay merge-safe
--- (including the shipped four, which are frozen). The directional warmth a
--- mood wants is already available inside the sky packet as
+-- SUN/MOON: touched only by the Nether's two moods (Round 90), which hide
+-- sun, moon and stars. set_atmosphere sends those three packets only into
+-- and out of such a mood and resets them to the engine's defaults on the way
+-- out, so no other preset has to state them (the shipped four stay frozen).
+-- Every other mood takes its directional warmth from the sky packet's
 -- fog_sun_tint/fog_moon_tint, which cost nothing extra.
 
 local zones_enabled = core.settings:get_bool("grug_atmosphere_zones", true)
@@ -331,6 +333,55 @@ mood("underground", "Underground: near-black rock, torch bloom, short fog",
 	{density = 0, color = "#6a645ae5", ambient = "#000000",
 		height = 120, thickness = 16, drift = -2.0, shadow = "#3a3630"})
 
+-- The Nether (Round 90; grug_core.nether.place_at decides, below): a hell's
+-- dark red in place of "underground". No sky shows down there and the sun,
+-- moon and stars are switched off, so nothing of the day reaches the band;
+-- set_atmosphere shows them again when the player leaves (atmosphere.lua).
+-- The fog is near black, so the dark stays dark at any distance (a sealed
+-- cavern keeps light 0; lava, glowing brimstone and torches are the only light), and bloom is
+-- the highest in the game, so a lava fall glows. The arrival hall is the
+-- same place a little friendlier: warmer, its fog later and a shade lighter.
+local NETHER_HIDDEN = {
+	sun = {visible = false, sunrise_visible = false},
+	moon = {visible = false},
+	stars = {visible = false},
+}
+
+local function nether_mood(name, description, light_spec, sky_spec, cloud_spec)
+	mood(name, description, light_spec, sky_spec, cloud_spec)
+	presets[name].sun = NETHER_HIDDEN.sun
+	presets[name].moon = NETHER_HIDDEN.moon
+	presets[name].stars = NETHER_HIDDEN.stars
+end
+
+nether_mood("nether", "The Nether: ember-dark rock, lava glow, near-black fog",
+	{shadow_intensity = 0.20, shadow_r = 30, shadow_g = 8, shadow_b = 4,
+		saturation = 0.95, exposure = 0.28, bloom = 0.16},
+	{clouds_visible = false,
+		day_sky = "#120604", day_horizon = "#1a0805",
+		dawn_sky = "#120604", dawn_horizon = "#1a0805",
+		night_sky = "#120604", night_horizon = "#1a0805",
+		indoors = "#1e0b07",
+		fog_sun_tint = "#ffffff", fog_moon_tint = "#ffffff",
+		fog_tint_type = "default",
+		fog_distance = -1, fog_start = 0.15, fog_color = "#140605"},
+	{density = 0, color = "#3a1a12e5", ambient = "#000000",
+		height = 120, thickness = 16, drift = 0, shadow = "#2a120c"})
+
+nether_mood("nether_hall", "The Nether's arrival hall: the same rock, a warmer, kinder light",
+	{shadow_intensity = 0.20, shadow_r = 30, shadow_g = 14, shadow_b = 6,
+		saturation = 1.0, exposure = 0.34, bloom = 0.14},
+	{clouds_visible = false,
+		day_sky = "#1a0b06", day_horizon = "#24100a",
+		dawn_sky = "#1a0b06", dawn_horizon = "#24100a",
+		night_sky = "#1a0b06", night_horizon = "#24100a",
+		indoors = "#2a140c",
+		fog_sun_tint = "#ffffff", fog_moon_tint = "#ffffff",
+		fog_tint_type = "default",
+		fog_distance = -1, fog_start = 0.35, fog_color = "#22100a"},
+	{density = 0, color = "#3a1a12e5", ambient = "#000000",
+		height = 120, thickness = 16, drift = 0, shadow = "#2a120c"})
+
 grug_core.atmosphere_moods = MOODS
 
 ---------------------------------------------------------------------------
@@ -553,6 +604,16 @@ end
 -- zone authority exists yet (in which case the player keeps whatever they
 -- have).
 local function mood_key_at(pos, name)
+	-- The Nether first (Round 90): its place from y and the hall's box, a
+	-- few comparisons, no zone query; the underground band starts afresh
+	-- when the player comes back up. grug_core.nether loads after this
+	-- file, so it is read here, not captured.
+	local nether = grug_core.nether
+	local place = nether and nether.place_at(pos)
+	if place then
+		underground_of[name] = nil
+		return place == "hall" and "nether_hall" or "nether"
+	end
 	-- THE COST OF THIS PACKAGE, per evaluated player per 2 s: one
 	-- depth_below_surface, which answers from the player's column memo
 	-- while the player stays in one node column and otherwise runs the

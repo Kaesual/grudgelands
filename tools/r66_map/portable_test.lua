@@ -18,6 +18,8 @@
 --      keeps 32;
 --   M  the minimap per profile against its own hole (1080p unchanged; the
 --      phone's box is the desktop's, its markers no longer HUD-scaled);
+--   N  the map window in the Nether (Round 90): its plain "no map here"
+--      state, nothing of the map;
 --   C  the camps' icons: war camps by the slot's faction, construction
 --      camps by their race's faction, fortresses unchanged, every variant
 --      shipped with its master's mask.
@@ -183,6 +185,36 @@ do
 	end
 	local icon = drawn_icon(nil)
 	check(icon and math.floor(icon * 72) == M.SIZE, "W no window information: 26 px")
+
+	-- N  the Nether (Round 90 lane ZONE): the window shows its plain "no map
+	-- here" state in the map's place; no map image, marker, scrollbar or
+	-- layer button. (atlas.in_nether itself: tools/r90_zone.)
+	do
+		grug_core.ui.colors = {muted = "#a0a0a0"}
+		core.hypertext_escape = function(text) return text end
+		grug_map.atlas.in_nether = function() return true end
+		local state = W.new_state()
+		state.layer = "trainers"
+		local nether = W.formspec(player, state, by["1920x1080"].info)
+		check(nether:find(W.NETHER_TEXT, 1, true) and nether:find("hypertext[", 1, true) and
+			not nether:find("scroll_container[", 1, true) and not nether:find("scrollbar[", 1, true) and
+			not nether:find("grug_map_trainer_tailor.png", 1, true) and
+			not nether:find("base.png", 1, true) and not nether:find("grug_map_layer_", 1, true),
+			"N the Nether's window: the plain state, nothing of the map")
+		check(state.marker_count == 0 and state.tooltip_count == 0, "N (no marker, no tooltip)")
+		-- The inventory key closes it: the focus goes to the zoom-out button
+		-- (a drawn element eating no key), named before the button is created.
+		local focus = nether:find("set_focus[grug_map_zoom_out;true]", 1, true)
+		local button = nether:find(";grug_map_zoom_out;", 1, true)
+		check(focus and button and focus < button and
+			not nether:find("set_focus[grug_map_scroll", 1, true),
+			"N the zoom-out button takes the focus, named before it is drawn")
+		grug_map.atlas.in_nether = function() return false end
+		local surface = W.formspec(player, W.new_state(), by["1920x1080"].info)
+		check(surface:find("scroll_container[", 1, true) and
+			surface:find("set_focus[grug_map_scroll_x;true]", 1, true),
+			"N above the border the map and its scrollbar's focus as before")
+	end
 
 	-- G  the body text grows with the form on a grown ceiling (ruling 4):
 	-- the "Current:" line, the quest rows and the zone labels; at 1080p

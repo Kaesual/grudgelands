@@ -25,11 +25,12 @@ or travel. Overworld foreshadowing does not unlock or include that expansion.
   in parallel and in competition. (Cross-faction cooperation is NOT part
   of the MVP story.)
 - In V1 the rift's crack at Tombroad Ambush and ten ember-tinted corrupted
-  creatures (§2a) foreshadow a connection from below; no Nether portal or
-  crossing is built. Scorched breaches and twisted vegetation are not built
-  in V1.
-  V2 introduces the portals and the walkable Nether, revealing that
-  **something opened the connections from the other side.**
+  creatures (§2a) foreshadow a connection from below. Scorched breaches and
+  twisted vegetation are not built in V1.
+  The Nether's first version (Rounds 90–92, [world.md](world.md) §10) opens
+  it through one portal at the rift, behind the finished quest against
+  Isquarre, revealing that **something opened the connections from the
+  other side.**
 
 ## 2. Main questline
 
@@ -59,10 +60,12 @@ or travel. Overworld foreshadowing does not unlock or include that expansion.
   that a Crownbinder uses to crown one item (Round 33,
   [item_tiers.md](item_tiers.md) §4), never housing deeds or universal
   progression ingredients (`items_crafting.md` §5.4).
-- Phase 2 payoff: the Nether becomes walkable through its own later travel
-  contract, and its
-  **world bosses are demonic lords** behind challenges
-  (TODO-design-nether.md) — the questline's late chapters point there.
+- The payoff: the Nether ([world.md](world.md) §10), where the questline's
+  late chapters point. Defeating Isquarre makes a player immune to the effect
+  of the **branded coins**, which is why a player can pick them up in the
+  Nether and use them (the user, 2026-11-29); its boss, Yokehorn, is
+  summoned with them at an altar (Round 91). Further demonic lords are open
+  (`TODO-design-nether.md`).
 
 ## 2a. The main line, levels 41–60 (Round 36)
 
@@ -135,7 +138,8 @@ threat, beats, objects, cloaks), the quest structure is in
 - Corruption visuals at overworld breaches (scorched ground, twisted
   vegetation) — the darkness leaks through. Not built in V1, whose only
   corruption is the rift's crack and the ember-tinted creatures (§2a).
-  There are no Nether portals in V1.
+  The one Nether portal stands at the rift (Round 90, [world.md](world.md)
+  §4b).
 - Distinct from the Undead race's blight home region (§7 world.md):
   the Undead are a *faction people*, not the demon threat — their blight
   is old death, the Nether corruption is fresh, fiery evil.
