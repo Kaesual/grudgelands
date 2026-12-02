@@ -60,7 +60,9 @@ end)
 
 -- Ends a player's Charge dash now (installed by grug_abilities, charge.lua):
 -- travel calls it before its set_pos, which a player riding the dash's
--- carrier would ignore. nil until installed.
+-- carrier would ignore. nil until installed. Since Round 91 CAST it also ends a
+-- ride on the Nether's carriers (grug_mobs nether_families.lua wraps it), and
+-- blink calls it too.
 grug_core.cancel_dash = nil
 
 -- Shared minimum-level decision for every item-backed gate. Gear, food and

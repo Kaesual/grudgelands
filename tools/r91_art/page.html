@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Nether places · Grudgelands</title>
+<style>__STYLE__
+h1,h2 {font:normal clamp(2.2rem,4vw,3.8rem)/1 Georgia,serif;letter-spacing:-.04em;margin:.4em 0}
+h2 {font-size:clamp(1.7rem,3vw,2.7rem)} nav,.controls {display:flex;flex-wrap:wrap;gap:1em}
+nav a {color:var(--ink)} main {padding-bottom:4rem} section {padding:2rem 0;border-bottom:1px solid var(--line)}
+section>p {margin:.8rem 0 1.4rem;max-width:76ch;color:var(--quiet)} figure {margin:0;min-width:0}
+figure img {width:100%;display:block;background:#211e22;object-fit:contain}
+.comparison,.pieces {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.comparison img {aspect-ratio:16/9} .pieces {grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}
+figcaption {line-height:1.35;color:var(--quiet);font-size:.87rem;margin:.5rem 0}
+.controls {margin:.8rem 0 1.4rem} select {font:inherit;margin-left:.35em;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:.25em}
+@media(max-width:620px){.comparison{grid-template-columns:1fr}.pieces{grid-template-columns:1fr 1fr}}
+.detail {display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+.question {font:italic 1.15rem Georgia,serif} dialog {width:min(90vw,940px);border:1px solid var(--line);background:var(--panel);color:var(--ink)} dialog img {display:block;margin:auto;max-width:100%;width:auto;max-height:73vh} dialog div {display:flex;justify-content:space-between;align-items:center;margin-top:.7rem} dialog::backdrop {background:#151015c9}
+</style></head><body><header><b>Grudgelands</b><span>Art department / Round 91</span></header>
+<main><h1>Places of the Nether</h1><nav aria-label="Subjects">__NAV__</nav>__BODY__</main>
+<dialog id="detail-view"><img alt=""><div><span></span><button type="button" autofocus>Close</button></div></dialog>
+<script>
+const detail = document.querySelector('#detail-view');
+detail.querySelector('button').onclick = () => detail.close();
+for (const button of document.querySelectorAll('.detail')) button.onclick = () => {
+  const img = button.querySelector('img');
+  Object.assign(detail.querySelector('img'), {src:img.src,alt:img.alt});
+  detail.querySelector('span').textContent = img.alt;
+  detail.showModal();
+};
+for (const section of document.querySelectorAll('main section')) {
+  const view = section.querySelector('.scene'), light = section.querySelector('.light');
+  const img = section.querySelector('.studio'), caption = section.querySelector('.receipt');
+  const plates = section.querySelectorAll('.pieces img');
+  let request = 0;
+  function show() {
+    const id = ++request, capture = new Image();
+    capture.onload = () => {
+      if (id !== request) return;
+      img.style.filter = 'none';
+      img.src = capture.src;
+      caption.textContent = view.selectedOptions[0].text + ' · ' + light.selectedOptions[0].text + ' · client capture';
+    };
+    capture.onerror = () => {
+      if (id !== request) return;
+      img.src = plates[view.selectedOptions[0].dataset.plate].src;
+      img.style.filter = {dim:'brightness(.52) sepia(.17)',torch:'brightness(.83) sepia(.14)',bright:'none'}[light.value];
+      caption.textContent = view.selectedOptions[0].text + ' · illustrated ' + light.selectedOptions[0].text + ' · client capture pending';
+    };
+    capture.src = 'shots/' + view.value + '_' + light.value + '.png';
+  }
+  view.onchange = light.onchange = show;
+  show();
+}
+</script></body></html>

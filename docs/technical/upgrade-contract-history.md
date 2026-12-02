@@ -1,7 +1,7 @@
 # Upgrade contract: the declared releases
 
 The per-release case history of the [upgrade contract](upgrade-contract.md) §2 (the
-declaration): why each release from 0.41.0 to 0.90.0 declared its map reset, step,
+declaration): why each release from 0.41.0 to 0.91.0 declared its map reset, step,
 Nether reset or neither. Section numbers (§) refer to the upgrade contract. The rules are in the
 contract; this file only records the cases.
 
@@ -217,3 +217,16 @@ contract; this file only records the cases.
   step. A world on 0.89.1 or 0.89.2 crosses the Nether reset alone; one on
   0.88.0 or older also the steps 0.89.0 and 0.89.1 (Nether reset + migrate,
   §1).
+- 0.91.0 (Round 91, the Nether's places, creatures and boss) declares a Nether
+  reset again, `nether_reset: ["0.90.0", "0.91.0"]`: the generator's output
+  changed (the altar's long hall, `N.SCHEMA` v11, the places of interest,
+  v12, and the fix round after the user's joint test, v13: the hall's natural walls,
+  the rails' corners, a strongroom a layout, v14: the places' art, the camp's pieces by
+  its plans, the rail's pieces, no vent stone under a sac, v15: the Worm Nest's sacs and vents,
+  v16: a nest's vents on its plain floor). Everything else is compatible: the demonic lava is a new node whose
+  cells the game sweeps at load; the creatures are never saved; the altar's
+  open offering and owed coins, the places' takes and the mini-bosses' item
+  keys start empty (§3.2, §6.2, §6.3). No Nether had been released, so the
+  reset loses nothing. A world on 0.90.0 crosses this Nether reset alone; one
+  on 0.89.1 or 0.89.2 crosses 0.90.0 and 0.91.0, one Nether reset; one on
+  0.88.0 or older also the steps 0.89.0 and 0.89.1.

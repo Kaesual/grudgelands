@@ -848,7 +848,9 @@ Normal tier at level L:
   round89.2-plan.md §3; `grug_mobs/boss_kit.lua`, whose header lists the
   calls): a boss that declares a kit has skills, each timed (a first use
   after some seconds of fight, then one every so many seconds after the
-  previous one started) or tied to a health share (once per attempt). **One
+  previous one started) or tied to a health share (once per attempt), or
+  armed by an event of the fight (Round 91: Yokehorn's window after a
+  payment, once per arming, after the health shares). **One
   skill at a time**: a skill winds up or runs while the next waits, with a
   short gap (2 s) between the end of one and the start of the next; health
   thresholds go first, then the timed skill that waited longest. During a

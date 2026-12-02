@@ -14,9 +14,66 @@
 -- and a fixture's box all get the same node whichever is written first. Nothing above
 -- the border chunk's top is ever written.
 --
--- ids: kind -> content id for "rock", "brimstone", "air", "lava", "stair", "water".
+-- ids: kind -> content id for "rock", "brimstone", "air", "lava", "stair", "water", and the
+-- places' kinds (R.PLACE_KINDS, R.place_ids).
 return function(Z)
 	local R = {}
+
+	-- ---- the places' nodes (Round 91 PLACES; grug_nether places.lua registers them) ------
+	-- kind -> its node and how a walker and the light take it: `walk` "brimstone" (a full
+	-- node one stands on), "plinth" (a full node one stands on but never steps up onto: a
+	-- statue's or a Latchstone's, MODEL's node placed in the first air cell over it), "decor"
+	-- (in the way: nobody stands in it or on it), "air" (passed through: walkable = false);
+	-- every one but the full nodes passes light. The altar's node is ALTAR's (the review's L2): air where it is not
+	-- registered (R.place_ids).
+	R.PLACE_KINDS = {
+		-- (a Sulphur Geysers' vent; a Worm Nest's vents are its plain floor, Round 91 VENT)
+		vent = {node = "grug_nether:vent_stone", walk = "brimstone"},
+		bone = {node = "grug_nether:bone_deck", walk = "brimstone"},
+		plinth = {node = "grug_nether:plinth", walk = "plinth"},
+		statue = {node = "grug_nether:statue", walk = "decor"},
+		statue_broken = {node = "grug_nether:statue_broken", walk = "decor"},
+		desk = {node = "grug_nether:ledger_desk", walk = "decor"},
+		counter = {node = "grug_nether:counter", walk = "decor"},
+		strongbox = {node = "grug_nether:strongbox", walk = "decor"},
+		lectern = {node = "grug_nether:lectern", walk = "decor"},
+		bloom = {node = "grug_nether:sulphur_bloom", walk = "decor"},
+		speaking_stone = {node = "grug_nether:speaking_stone", walk = "decor"},
+		crate = {node = "grug_nether:crate", walk = "decor"},
+		supply_pack = {node = "grug_nether:supply_pack", walk = "decor"},
+		standing_stone = {node = "grug_nether:standing_stone", walk = "decor"},
+		-- (the Bone Bridge's rail pieces, Round 91 WIRE: R.rail_piece picks one per cell)
+		rail = {node = "grug_nether:bone_rail", walk = "decor"},
+		rail_outer = {node = "grug_nether:bone_rail_outer", walk = "decor"},
+		rail_inner = {node = "grug_nether:bone_rail_inner", walk = "decor"},
+		rail_end = {node = "grug_nether:bone_rail_end", walk = "decor"},
+		rail_tee = {node = "grug_nether:bone_rail_tee", walk = "decor"},
+		rail_cross = {node = "grug_nether:bone_rail_cross", walk = "decor"},
+		rail_post = {node = "grug_nether:bone_rail_post", walk = "decor"},
+		rib = {node = "grug_nether:bone_rib", walk = "decor"},
+		rib_tip = {node = "grug_nether:bone_rib_tip", walk = "decor"},
+		altar = {node = "grug_nether:tithe_altar", walk = "decor"},
+		ember_stone = {node = "grug_nether:ember_waystone", walk = "decor"},
+		bedroll = {node = "grug_nether:bedroll", walk = "air"},
+		banner = {node = "grug_nether:banner", walk = "air"},
+		coin_heap = {node = "grug_nether:coin_heap", walk = "air"},
+		fire_ring = {node = "grug_nether:fire_ring", walk = "air"},
+		-- (the Fallen Camp's two new pieces, Round 91 WIRE: walked through)
+		fallen_fly = {node = "grug_nether:fallen_fly", walk = "air"},
+		spilled_pot = {node = "grug_nether:spilled_pot", walk = "air"},
+	}
+	-- The places' kinds as content ids (an unregistered node is air), and the light levels of
+	-- those that give light (R.light's point sources).
+	function R.place_ids(registered, cid, air)
+		local out, levels = {}, {}
+		for kind, k in pairs(R.PLACE_KINDS) do
+			local def = registered[k.node]
+			out[kind] = def and cid(k.node) or air
+			local l = def and math.min(14, def.light_source or 0) or 0
+			if l > 1 then levels[kind] = l end
+		end
+		return out, levels
+	end
 
 	R.CHUNK = 80
 	-- the border chunk's top and bottom node (grug_core.nether owns the numbers)
@@ -60,6 +117,12 @@ return function(Z)
 	local RING = 3.2
 	function R.dome_column(sh, x, z)
 		local dx, dz = x - sh.x, z - sh.z
+		-- (the altar's beach stops at its clip, a disc round the plateau: Round 91 HALL)
+		local cl = sh.clip
+		if cl then
+			local cx, cz = x - cl.x, z - cl.z
+			if cx * cx + cz * cz < cl.r * cl.r then return nil end
+		end
 		local d = sqrt(dx * dx + dz * dz)
 		local ux, uz = 0, 0
 		if d > 0 then ux, uz = dx / d * RING, dz / d * RING end
@@ -333,6 +396,16 @@ return function(Z)
 	-- Whether (x, z) of a cavern is a stalagmite's column or a stalactite's (writers.dome).
 	local function mite_column(sh, x, z) return sh.mites and x % 5 == 0 and z % 5 == 0 end
 	local function tite_column(x, z) return (x + 2) % 4 == 0 and (z + 2) % 4 == 0 end
+	-- The height of the stalagmite standing in a cavern's column (d its distance from the
+	-- centre), or nil where none stands (writers.dome: a column of their grid holds one only
+	-- where its noise passes, near the middle, away from the relief's zones).
+	local function mite_height(sh, x, z, d)
+		if not mite_column(sh, x, z) then return nil end
+		local hsh = noise(sh.seed + 81, x * 0.5 + 0.25, z * 0.5 + 0.25)
+		if hsh > 0.5 and d <= sh.r * 0.6 and R.keep_dist(sh.relief, x, z) >= 3 then
+			return 3 + floor((hsh - 0.5) * 6)
+		end
+	end
 
 	-- A cavern: per column of its outline the floor at its relief level (the node under the
 	-- feet shaped by shape_for), a stalagmite on a sparse grid where the layout allows them,
@@ -374,13 +447,7 @@ return function(Z)
 						-- the walls and the roof follow the floor (a chasm's stand on its site's
 						-- height: its gallery's bridges cross it at a fixed height)
 						local top = column_top(sh, rr, wall, vault, d, ux, uz, fy)
-						local bottom = fy
-						if mite_column(sh, x, z) then
-							local hsh = noise(sh.seed + 81, x * 0.5 + 0.25, z * 0.5 + 0.25)
-							if hsh > 0.5 and d <= sh.r * 0.6 and R.keep_dist(sh.relief, x, z) >= 3 then
-								bottom = fy + 3 + floor((hsh - 0.5) * 6)
-							end
-						end
+						local bottom = fy + (mite_height(sh, x, z, d) or 0)
 						if tite_column(x, z) then
 							local hk = noise(sh.seed + 91, x * 0.5 + 0.25, z * 0.5 + 0.25)
 							if hk > 0.4 then top = max(min(top, fy + 6), top - 1 - floor((hk - 0.4) * 5)) end
@@ -545,6 +612,31 @@ return function(Z)
 	-- every zone of the cavern's relief (a way's mouth band, a ramp's connector, a
 	-- creature's or a place's spot, a lake's shore: R.keep_dist), never under a stalagmite.
 	local GLOW_KEEP = 2.5
+	-- whether a player can step round a cell: its eight neighbours in turn round it, `w[i]`
+	-- whether the i-th is a walking cell on its level; every walking neighbour of its four
+	-- sides on one unbroken run of them round it (layout.lua N.way_round, the same rule)
+	R.RING8 = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}}
+	function R.way_round(w)
+		local start
+		for i = 1, 8 do if not w[i] then start = i end end
+		if not start then return true end
+		local arc, run = {}, 0
+		for k = 1, 8 do
+			local i = (start + k - 1) % 8 + 1
+			if w[i] then
+				if k == 1 or not w[(i + 6) % 8 + 1] then run = run + 1 end
+				arc[i] = run
+			end
+		end
+		local seen
+		for _, i in ipairs({1, 3, 5, 7}) do
+			if w[i] then
+				if seen and seen ~= arc[i] then return false end
+				seen = arc[i]
+			end
+		end
+		return true
+	end
 	-- how far (x, z) lies from the cavern's relief zones, a spot's disc taken at least a node
 	-- wide (a disc soft_value shrank to nothing still marks a creature's or a place's spot)
 	local function glow_keep(rel, x, z)
@@ -621,18 +713,56 @@ return function(Z)
 				if top >= fy + R.HEAD then out[#out + 1] = {x, top + 1, z} end
 			end
 		end
+		-- (the floor's nodes, the user's word of 2026-12-01, Round 91 PLACES' fix round: up to
+		-- `floor_max` of `floor` tries, each a full floor node (no stair: R.shape_for) with no
+		-- stalagmite, `floor_keep` off its relief's zones (a way's mouth band, a ramp's
+		-- connector, a creature's spot, a lake's shore), never beside another, and a player
+		-- always able to step round it: N.way_round (layout.lua) over its eight neighbours, each
+		-- a column of the cavern on its level, open two rows, no stalagmite, no box (a statue,
+		-- a jetty) on it)
+		local placed = {}
 		for i = 0, (spec.floor or 0) - 1 do
+			if #placed >= (spec.floor_max or math.huge) then break end
 			local ux, uz = dir(i, spec.floor, 21)
 			local f = 0.25 + 0.6 * hash(seed + 23, i, 4)
 			local x, z = floor(sh.x + ux * f * sh.r + 0.5), floor(sh.z + uz * f * sh.r + 0.5)
-			if inside(x, z) and not mite_column(sh, x, z) and sh.relief and
-					glow_keep(sh.relief, x, z) >= GLOW_KEEP then
-				local l = R.dome_level(sh, x, z)
-				local function lv(qx, qz) return inside(qx, qz) and R.dome_level(sh, qx, qz) or nil end
-				if not R.shape_for(l, lv(x + 1, z), lv(x - 1, z), lv(x, z + 1), lv(x, z - 1)) and
-						away(c, x, sh.y + l - 1, z) then
-					out[#out + 1] = {x, sh.y + l - 1, z, floor = true}
+			local ok = inside(x, z) and not mite_column(sh, x, z) and sh.relief ~= nil and
+				glow_keep(sh.relief, x, z) >= (spec.floor_keep or GLOW_KEEP)
+			for _, q in ipairs(placed) do
+				if ok and math.abs(q[1] - x) <= 1 and math.abs(q[2] - z) <= 1 then ok = false end
+			end
+			local l = ok and R.dome_level(sh, x, z)
+			local function lv(qx, qz) return inside(qx, qz) and R.dome_level(sh, qx, qz) or nil end
+			if ok and R.shape_for(l, lv(x + 1, z), lv(x - 1, z), lv(x, z + 1), lv(x, z - 1)) then ok = false end
+			local boxes
+			if ok and c then
+				boxes = {}
+				local fy = sh.y + l
+				for _, k in ipairs(R.prims_in(c, {x = x - 1, y = fy, z = z - 1}, {x = x + 1, y = fy + 1, z = z + 1})) do
+					local q = c.prims[k]
+					if q.t == "box" then boxes[#boxes + 1] = q end
 				end
+			end
+			if ok then
+				local w = {}
+				for j, d in ipairs(R.RING8) do
+					local qx, qz = x + d[1], z + d[2]
+					-- (a stalagmite where one stands: a column of their grid without one is a
+					-- walking cell like any; SHAPE: counted blocked, it let a glow pass whose
+					-- two walking sides it parted, on layout 16838/4)
+					local qd = sqrt((qx - sh.x) * (qx - sh.x) + (qz - sh.z) * (qz - sh.z))
+					local good = lv(qx, qz) == l and not mite_height(sh, qx, qz, qd) and
+						R.dome_open(sh, qx, sh.y + l, qz) and R.dome_open(sh, qx, sh.y + l + 1, qz)
+					for _, q in ipairs(boxes or {}) do
+						if good and qx >= q.x1 and qx <= q.x2 and qz >= q.z1 and qz <= q.z2 then good = false end
+					end
+					w[j] = good
+				end
+				ok = R.way_round(w)
+			end
+			if ok and away(c, x, sh.y + l - 1, z) then
+				out[#out + 1] = {x, sh.y + l - 1, z, floor = true}
+				placed[#placed + 1] = {x, z}
 			end
 		end
 		-- beside each way out, `side` nodes off its line, at rows 2 and 3
@@ -684,11 +814,83 @@ return function(Z)
 			end
 		end
 	end
+	-- The altar's long hall (Round 91 PLACES, HALL's review M2: its walls and vault glow
+	-- like other caverns', never its floor, path, plateau or shelves): `wall` nodes in the rock
+	-- beside its air, two thirds round the pool's wall (along a ray from the plateau's centre,
+	-- the face neighbour outside the last column of its footprint, as dome_glow's rim) and a
+	-- third along the corridor's sides (the first column outside it across the axis), at rows
+	-- 1 to 5 over the rim's feet row (every wall's top lies higher: arena_geo); `ceil` nodes
+	-- over a column's roof (a tooth's tip where one hangs).
+	local function arena_glow(sh, spec, out)
+		local seed = sh.seed + 7001
+		local function inside(u, v) return R.arena_inside(sh, u, v) end
+		local function xz(u, v) return sh.x + u * sh.ax - v * sh.az, sh.z + u * sh.az + v * sh.ax end
+		local n = spec.wall or 0
+		for i = 0, n - 1 do
+			local t = 1 + floor(hash(seed + 3, i, 2) * 5)
+			if i % 3 ~= 2 then
+				local a = 2 * math.pi * (i + hash(seed, i, 1)) / n
+				local cu, cv = math.cos(a), math.sin(a)
+				local lu, lv
+				-- (from the plateau's edge out, half a node a step)
+				for step = 26, 2 * (sh.pool_hi + 2) do
+					local u, v = floor(cu * step * 0.5 + 0.5), floor(cv * step * 0.5 + 0.5)
+					if inside(u, v) then
+						lu, lv = u, v
+					elseif lu then
+						local su, sv = cu >= 0 and 1 or -1, cv >= 0 and 1 or -1
+						local first, second = {su, 0}, {0, sv}
+						if math.abs(cv) > math.abs(cu) then first, second = second, first end
+						for _, dd in ipairs({first, second}) do
+							if not inside(lu + dd[1], lv + dd[2]) then
+								local x, z = xz(lu + dd[1], lv + dd[2])
+								out[#out + 1] = {x, sh.y + t, z}
+								break
+							end
+						end
+						break
+					end
+				end
+			else
+				local u = sh.from + floor(hash(seed + 5, i, 3) * (sh.to - sh.from + 1))
+				local sg = hash(seed + 7, i, 4) < 0.5 and -1 or 1
+				local v = 0
+				while inside(u, v) and v * sg < sh.pool_hi + 1 do v = v + sg end
+				local x, z = xz(u, v)
+				out[#out + 1] = {x, sh.y + t, z}
+			end
+		end
+		-- the plateau's floor nodes (layout.lua N.HALL.FLOOR_GLOW: level cells of its
+		-- terraces, so each floor node is the arena's full brimstone)
+		for _, q in ipairs(spec.floor or {}) do
+			local u, v = q[1], q[2]
+			local d2 = u * u + v * v
+			local l = d2 <= sh.crown * sh.crown and 2 or (d2 <= sh.middle * sh.middle and 1 or 0)
+			local x, z = xz(u, v)
+			out[#out + 1] = {x, sh.y - 1 + l, z, floor = true}
+		end
+		for i = 0, (spec.ceil or 0) - 1 do
+			local a = 2 * math.pi * (i + hash(seed + 11, i, 5)) / max(1, spec.ceil)
+			local f = 0.85 * sqrt(hash(seed + 13, i, 6))
+			local u, v = floor(sh.pool * f * math.cos(a) + 0.5), floor(sh.pool * f * math.sin(a) + 0.5)
+			if i % 3 == 2 then
+				u = sh.from + floor(hash(seed + 17, i, 7) * (sh.to - sh.from + 1))
+				v = floor((2 * hash(seed + 19, i, 8) - 1) * (sh.half - 1) + 0.5)
+			end
+			local t = R.arena_top(sh, u, v)
+			if t > -math.huge then
+				local x, z = xz(u, v)
+				out[#out + 1] = {x, t + 1, z}
+			end
+		end
+	end
 	-- The glow's nodes of a host shape, once.
 	-- (`c`: the compiled layout, whose index the floor nodes consult; R.compile's)
 	function R.glow_cells(host, spec, c)
 		local out = {}
-		if host.t == "dome" then dome_glow(host, spec, out, c) else seg_glow(host, spec, out) end
+		if host.t == "dome" then dome_glow(host, spec, out, c)
+		elseif host.t == "arena" then arena_glow(host, spec, out)
+		elseif host.t == "seg" then seg_glow(host, spec, out) end
 		return out
 	end
 	-- a glow shape's nodes, once (its writer and R.light share them)
@@ -1165,6 +1367,401 @@ return function(Z)
 		end
 	end
 
+	-- The altar's long hall (layout.lua N.HALL and "arena", Round 91 HALL): per column of its
+	-- footprint (in the hall's own u along its axis and v across it: the corridor from `from`
+	-- to `to` and the pool round P, their outlines natural since SHAPE, arena_geo) one of its
+	-- own floor cells (the plateau, the path, a shelf, the landing: `cells`, u, v and level
+	-- triples) gets rock from ARENA_LOW under y up to its support, the node under its feet
+	-- shaped by shape_for against its neighbours' levels (every rise a stair, a shelf in
+	-- the lava's row), and air above; every other column is the lake: rock up to the lava's
+	-- row (y - 3), lava in it, air above. The air reaches the column's top (arena_geo: the
+	-- walls, the vault, its ledges and teeth; never under the column's top row, which LAVA's
+	-- height scan starts from); a column's air is one run from its floor up (no ledge). Nothing
+	-- outside the footprint is written.
+	R.ARENA_LOW = 7
+	-- The hall's shape (Round 91 SHAPE, the user's ruling of 2026-12-01: walls and vault like
+	-- the caverns'; layout.lua N.HALL.ROUGH says the numbers), once per shape: per column
+	-- (u, v) its top row over y, false outside the footprint. The pool's outline at the lava's
+	-- surface varies by direction as a cavern's (R.dome_column's two noises on a circle round
+	-- P), the corridor's walls each by noise along it; the roof falls from the vault's crown to
+	-- the wall's top at the outline (the walls steep, the vault high over the plateau), with a
+	-- bump by position and ledges of a step noise; the union of both where they meet. Over the
+	-- hall's own cells and the column (and the column's rows) the roof is never under the
+	-- design's (POOL_TOP, POOL_WALL, CORRIDOR_TOP + 1: today's, whatever its noise); teeth hang
+	-- only over the lava, tooth_keep from those cells, never under tooth_low. `protected`:
+	-- the columns whose roof the design's holds, `clamped` how many the rule had to raise.
+	local arena_geos = setmetatable({}, {__mode = "k"})
+	local function arena_geo(sh)
+		local G = arena_geos[sh]
+		if G then return G end
+		local rg, seed = sh.rough, sh.seed
+		local u0, u1, w = sh.from, sh.pool_hi, sh.pool_hi
+		local sx = u1 - u0 + 1
+		local function idx(u, v) return (v + w) * sx + (u - u0) + 1 end
+		local top, prot = {}, {}
+		for i = 1, #sh.cells, 3 do prot[idx(sh.cells[i], sh.cells[i + 1])] = true end
+		for u = sh.column.u, sh.column.u + 2 do
+			for v = -1, 1 do prot[idx(u, v)] = true end
+		end
+		local P2 = sh.pool * sh.pool
+		-- the design's roof (today's at most) over (u, v), rows over y
+		local function design(u, v)
+			local t, d2 = -math.huge, u * u + v * v
+			if d2 <= P2 then t = sh.pool_top - floor((sh.pool_top - sh.pool_wall) * d2 / P2 + 0.5) end
+			if u >= sh.from and u <= sh.to and v >= -sh.half and v <= sh.half then
+				local av = v < 0 and -v or v
+				t = max(t, sh.corridor_top + 1 - floor(max(0, av - 6) / 2))
+			end
+			return t
+		end
+		local clamped = 0
+		for v = -w, w do
+			for u = u0, u1 do
+				local t, cap = -math.huge, rg.cap_corridor
+				local d = sqrt(u * u + v * v)
+				local ux, uz = 0, 0
+				if d > 0 then ux, uz = u / d * RING, v / d * RING end
+				local n = 0.75 * (2 * noise(seed, ux + 20, uz + 20) - 1) +
+					0.25 * (2 * noise(seed + 7, ux * 2 + 60, uz * 2 + 60) - 1)
+				local rp = min(max(rg.pool + rg.pool_amp * n, rg.pool_lo), sh.pool_hi)
+				-- (toward the landing, by a weight that grows over the tenth of the cosine
+				-- before keep_cos: no step in the roof)
+				local kw = d > 0 and min(max((u / d - rg.keep_cos + 0.1) / 0.1, 0), 1) or 0
+				local inner = rg.inner + (rg.inner_keep - rg.inner) * kw
+				rp = max(rp, rg.pool_lo + (rg.pool_keep - rg.pool_lo) * kw)
+				if d <= rp then
+					local pw = rg.pool_wall + rg.pool_wall_amp * noise(seed + 11, ux + 27, uz + 27)
+					local pm = rg.pool_mid + rg.pool_mid_amp * noise(seed + 17, ux * 1.5 + 33, uz * 1.5 + 33)
+					local pt = rg.pool_top + rg.pool_top_amp * noise(seed + 23, u / 9 + 40, v / 9 + 40)
+					if d <= inner then
+						local s = d / inner
+						t = pt - (pt - pm) * s * s
+					else
+						t = pm - (pm - pw) * (d - inner) / (rp - inner)
+					end
+					cap = rg.cap_pool
+				end
+				if u >= sh.from and u <= sh.to then
+					local side = v < 0 and 1 or 2
+					local av = v < 0 and -v or v
+					local hw = rg.half + rg.half_amp * (0.75 * (2 * noise(seed + 3 + side, u / 6, 3) - 1) +
+						0.25 * (2 * noise(seed + 13 + side, u / 2.5, 7) - 1))
+					hw = min(max(hw, rg.half_lo), sh.half_hi)
+					if av <= hw then
+						local s = av / hw
+						local cw = rg.cor_wall + rg.cor_wall_amp * noise(seed + 5 + side, u / 6, 1)
+						local ct = rg.cor_top + rg.cor_top_amp * noise(seed + 9, u / 9, 0)
+						t = max(t, ct - (ct - cw) * s * s)
+					end
+				end
+				local i = idx(u, v)
+				if t > -math.huge or prot[i] then
+					t = t + rg.bump * noise(seed + 37, u / 5, v / 5) +
+						rg.ledge * floor(1.999 * noise(seed + 41, u / 9 + 0.5, v / 9 + 0.5))
+					local tt = min(floor(t + 0.5), cap)
+					if prot[i] then
+						local dt = design(u, v)
+						if dt > tt then tt, clamped = dt, clamped + 1 end
+					end
+					top[i] = tt
+				else
+					top[i] = false
+				end
+			end
+		end
+		-- the teeth: on the grid, over the lava only, tooth_keep from every protected column
+		local near = {}
+		local k = rg.tooth_keep
+		for i in pairs(prot) do
+			local u, v = (i - 1) % sx + u0, floor((i - 1) / sx) - w
+			for dv = -k, k do
+				for du = -k, k do
+					if u + du >= u0 and u + du <= u1 and v + dv >= -w and v + dv <= w then
+						near[idx(u + du, v + dv)] = true
+					end
+				end
+			end
+		end
+		local hang = {}
+		local g = rg.tooth_grid
+		for cv = floor(-w / g), floor(w / g) do
+			for cu = floor(u0 / g), floor(u1 / g) do
+				-- (one a grid cell at most, at a place of its own in it)
+				local u = cu * g + floor(hash(seed + 93, cu, cv) * g)
+				local v = cv * g + floor(hash(seed + 95, cu, cv) * g)
+				local hk = hash(seed + 91, cu, cv)
+				if u >= u0 and u <= u1 and v >= -w and v <= w and top[idx(u, v)] and not near[idx(u, v)] then
+					if hk > rg.tooth_at then
+						local len = rg.tooth_len + floor((hk - rg.tooth_at) / (1 - rg.tooth_at) * (rg.tooth_span + 1))
+						for dv = -1, 1 do
+							for du = -1, 1 do
+								local q = idx(u + du, v + dv)
+								local hl = len - 2 * ((du < 0 and -du or du) + (dv < 0 and -dv or dv))
+								if u + du >= u0 and u + du <= u1 and v + dv >= -w and v + dv <= w and
+										hl > 0 and top[q] and not near[q] and hl > (hang[q] or 0) then
+									hang[q] = hl
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		local teeth = 0
+		for q, hl in pairs(hang) do
+			local t = top[q]
+			local nt = max(t - hl, rg.tooth_low - 1)
+			if nt < t then top[q], teeth = nt, teeth + 1 end
+		end
+		G = {top = top, idx = idx, u0 = u0, u1 = u1, w = w, protected = prot, clamped = clamped,
+			teeth = teeth, design = design}
+		arena_geos[sh] = G
+		return G
+	end
+	R.arena_geo = arena_geo
+	-- The hall's roof over (u, v), the top air row's y; -inf outside its footprint.
+	local function arena_top(sh, u, v)
+		local G = arena_geo(sh)
+		if u < G.u0 or u > G.u1 or v < -G.w or v > G.w then return -math.huge end
+		local t = G.top[G.idx(u, v)]
+		return t and sh.y + t or -math.huge
+	end
+	R.arena_top = arena_top
+	-- Whether (u, v) lies in the hall's footprint (its lava or its own cells).
+	function R.arena_inside(sh, u, v) return arena_top(sh, u, v) > -math.huge end
+	-- The corridor's mouth into the beach (SHAPE): the beach's roof over its last `mouth.n`
+	-- columns before the corridor (inside the corridor's width at `from`) rises toward the
+	-- corridor's, `mouth.fall` rows lower a node back, so the beach opens into the hall instead
+	-- of a low slot at its outline's edge: air from the beach's floor up, where the beach has
+	-- its own air (one run; its floor and its walking cells as they are).
+	function writers.arena(sh, shapes)
+		local lv = {}
+		local cells = sh.cells
+		for i = 1, #cells, 3 do lv[cells[i + 1] * 4096 + cells[i]] = cells[i + 2] end
+		local beach
+		for _, q in ipairs(shapes or {}) do
+			if q.t == "dome" and q.owners and sh.owners and q.owners[1] == sh.owners[1] then beach = q end
+		end
+		local ax, az = sh.ax, sh.az
+		local function level_xz(x, z)
+			local dx, dz = x - sh.x, z - sh.z
+			return lv[(dz * ax - dx * az) * 4096 + dx * ax + dz * az]
+		end
+		local function top(u, v) return arena_top(sh, u, v) end
+		-- (the altar's node in its cell on the rim, Round 91 PLACES: its front toward the beach)
+		local al = sh.altar
+		local alx, alz, alp2
+		if al then
+			alx, alz = sh.x + al.u * ax - al.v * az, sh.z + al.u * az + al.v * ax
+			alp2 = ({["0,-1"] = 0, ["-1,0"] = 1, ["0,1"] = 2, ["1,0"] = 3})[(-ax) .. "," .. (-az)] or 0
+		end
+		return function(put, w0, w1)
+			local y = sh.y
+			for z = max(sh.z1, w0.z), min(sh.z2, w1.z) do
+				for x = max(sh.x1, w0.x), min(sh.x2, w1.x) do
+					local dx, dz = x - sh.x, z - sh.z
+					local u, v = dx * ax + dz * az, dz * ax - dx * az
+					local l = lv[v * 4096 + u]
+					local t = top(u, v)
+					if l or t > -math.huge then
+						local y0 = max(y - R.ARENA_LOW, w0.y)
+						if l then
+							local kind, kp2 = R.shape_for(l, level_xz(x + 1, z), level_xz(x - 1, z),
+								level_xz(x, z + 1), level_xz(x, z - 1))
+							for yy = y0, min(y - 2 + l, w1.y) do put(x, yy, z, "brimstone", 0) end
+							local s = y - 1 + l
+							if s >= w0.y and s <= w1.y then put(x, s, z, kind or "brimstone", kp2 or 0) end
+							for yy = max(y + l, w0.y), min(t, w1.y) do put(x, yy, z, "air", 0) end
+						else
+							for yy = y0, min(y - 4, w1.y) do put(x, yy, z, "brimstone", 0) end
+							if y - 3 >= w0.y and y - 3 <= w1.y then put(x, y - 3, z, "lava", 0) end
+							for yy = max(y - 2, w0.y), min(t, w1.y) do put(x, yy, z, "air", 0) end
+						end
+					elseif beach and sh.mouth and u >= sh.from - sh.mouth.n and u < sh.from then
+						local ct = top(sh.from, v)
+						if ct > -math.huge and R.dome_column(beach, x, z) then
+							local nt = floor(ct - sh.mouth.fall * (sh.from - u) + 0.5)
+							for yy = max(beach.y + R.dome_level(beach, x, z), w0.y), min(nt, w1.y) do
+								put(x, yy, z, "air", 0)
+							end
+						end
+					end
+				end
+			end
+			if al and alx >= w0.x and alx <= w1.x and alz >= w0.z and alz <= w1.z and y >= w0.y and y <= w1.y then
+				put(alx, y, alz, "altar", alp2)
+			end
+		end
+	end
+
+	-- A place of interest's nodes (layout.lua build_shapes "poi", Round 91 PLACES): its cells
+	-- (x, y, z, kind, param2, five numbers each, every level known to the layout) and its
+	-- fills (a row of cells from wall to wall, each on its cavern's floor there, only where
+	-- the cavern's outline holds the column).
+	function writers.poi(sh, shapes)
+		local dome
+		for _, q in ipairs(shapes or {}) do
+			if q.t == "dome" and q.owners and q.owners[1] == sh.site then dome = q end
+		end
+		local fill
+		local function fills()
+			if fill then return fill end
+			fill = {}
+			for _, f in ipairs(sh.fills or {}) do
+				for i = 1, #f.cells, 2 do
+					local x, z = f.cells[i], f.cells[i + 1]
+					if dome and R.dome_column(dome, x, z) then
+						fill[#fill + 1] = {x, dome.y + R.dome_level(dome, x, z), z, f.kind, f.p2}
+					end
+				end
+			end
+			return fill
+		end
+		local cells = sh.cells
+		return function(put, w0, w1)
+			for i = 1, #cells, 5 do
+				local x, y, z = cells[i], cells[i + 1], cells[i + 2]
+				if x >= w0.x and x <= w1.x and y >= w0.y and y <= w1.y and z >= w0.z and z <= w1.z then
+					put(x, y, z, cells[i + 3], cells[i + 4])
+				end
+			end
+			for _, c in ipairs(fills()) do
+				if c[1] >= w0.x and c[1] <= w1.x and c[2] >= w0.y and c[2] <= w1.y and c[3] >= w0.z and c[3] <= w1.z then
+					put(c[1], c[2], c[3], c[4], c[5])
+				end
+			end
+		end
+	end
+
+	-- A Bone Bridge (layout.lua build_shapes "bone", Round 91 PLACES): its gallery's deck (the
+	-- top node of every column its spans and islet write, as their writers leave it) in bone
+	-- where it is level, and beside every deck cell whose neighbour column (its eight: the outer
+	-- corners too, SHAPE) lies open over the chasm (the chasm's outline at the deck's row,
+	-- R.dome_open) a rail two rows high, a rib every fourth: nobody falls from the deck
+	-- (proofs.lua places "bridge"). Every node a function of the layout.
+	R.RIB_EVERY = 4
+	-- THE RAIL'S PIECES (Round 91 WIRE, the art's handover tools/r91_art/HANDOVER.md, "Selecting
+	-- the mesh and facedir"): a rail cell's mask is the rail or rib cells beside it in its own row
+	-- (north +z 1, east +x 2, south -z 4, west -x 8); the table gives its piece and facedir, so
+	-- each of the piece's arms points at a neighbour and every neighbour gets an arm (R.RAIL_ARMS:
+	-- the arms of each piece by facedir). A corner is the outer turn where the column between
+	-- its two arms (the cell's diagonal) is deck, else the inner. A rib column (every RIB_EVERY-th
+	-- on the x + z diagonal) whose top row is a straight (mask 5 or 10) takes the blade on that
+	-- row and the bowed rib on every straight row under it, turned to face away from the deck.
+	R.RAIL_BITS = {{0, 1, 1}, {1, 0, 2}, {0, -1, 4}, {-1, 0, 8}}
+	R.RAIL_TABLE = {[0] = {"rail_post", 0}, {"rail_end", 3}, {"rail_end", 0}, {"corner", 0}, {"rail_end", 1},
+		{"rail", 1}, {"corner", 1}, {"rail_tee", 1}, {"rail_end", 2}, {"corner", 3}, {"rail", 0}, {"rail_tee", 0},
+		{"corner", 2}, {"rail_tee", 3}, {"rail_tee", 2}, {"rail_cross", 0}}
+	R.RIB_MASK = {[5] = true, [10] = true}
+	-- the arms (the masks' bits) of each piece at facedir 0 .. 3 (the handover's second table)
+	local ARMS_STRAIGHT = {[0] = 10, 5, 10, 5}
+	local ARMS_CORNER = {[0] = 3, 6, 12, 9}
+	R.RAIL_ARMS = {rail = ARMS_STRAIGHT, rib = ARMS_STRAIGHT, rib_tip = ARMS_STRAIGHT,
+		rail_outer = ARMS_CORNER, rail_inner = ARMS_CORNER, rail_end = {[0] = 2, 4, 8, 1},
+		rail_tee = {[0] = 11, 7, 14, 13}, rail_cross = {[0] = 15, 15, 15, 15}, rail_post = {[0] = 0, 0, 0, 0}}
+	function R.rail_mask(has, x, y, z)
+		local m = 0
+		for _, b in ipairs(R.RAIL_BITS) do
+			if has(x + b[1], y, z + b[2]) then m = m + b[3] end
+		end
+		return m
+	end
+	-- The piece (a kind of R.PLACE_KINDS) and facedir of the rail cell x, y, z: `has(x, y, z)`
+	-- whether a rail cell stands there, `deck(x, z)` whether the column is the bridge's deck (its
+	-- spans' and islet's footprint, steps included), `rib` nil or the rib's kind it may take.
+	function R.rail_piece(has, deck, x, y, z, rib)
+		local m = R.rail_mask(has, x, y, z)
+		local t = R.RAIL_TABLE[m]
+		local kind, p2 = t[1], t[2]
+		if kind == "corner" then
+			local dx, dz = 0, 0
+			for _, b in ipairs(R.RAIL_BITS) do
+				if m % (2 * b[3]) >= b[3] then dx, dz = dx + b[1], dz + b[2] end
+			end
+			kind = deck(x + dx, z + dz) and "rail_outer" or "rail_inner"
+		elseif rib and R.RIB_MASK[m] then
+			kind = rib
+			-- the blade away from the deck: open is off the deck's footprint
+			if m == 5 and deck(x + 1, z) and not deck(x - 1, z) then p2 = 3 end
+			if m == 10 and deck(x, z + 1) and not deck(x, z - 1) then p2 = 2 end
+		end
+		return kind, p2
+	end
+	function writers.bone(sh, shapes, c)
+		local out
+		local function compute()
+			out = {}
+			local chasm
+			for _, q in ipairs(shapes) do
+				if q.t == "dome" and q.owners and q.owners[1] == sh.chasm then chasm = q end
+			end
+			local tops, keys = {}, {}
+			local w0 = {x = sh.x1, y = sh.y - 12, z = sh.z1}
+			local w1 = {x = sh.x2, y = sh.y + 2, z = sh.z2}
+			for i, q in ipairs(shapes) do
+				if (q.t == "span" or q.t == "blob") and q.owners and q.owners[1] == sh.gallery and c.prims[i] then
+					c.prims[i].write(function(x, y, z, kind, p2)
+						if kind ~= "air" then
+							local k = z * 65536 + x
+							local t = tops[k]
+							if not t then keys[#keys + 1] = k end
+							if not t or y > t[2] then tops[k] = {x, y, z, kind, p2} end
+						end
+					end, w0, w1)
+				end
+			end
+			table.sort(keys)
+			local rails, rkeys = {}, {}
+			for _, k in ipairs(keys) do
+				local t = tops[k]
+				local x, y, z = t[1], t[2], t[3]
+				if t[4] == "brimstone" then out[#out + 1] = {x, y, z, "bone", 0} end
+				-- (its eight neighbours: a deck's outer corner keeps its rail, the user's finding
+				-- 5 of 2026-12-01; the rail's connected node box joins it to both sides)
+				for _, d in ipairs(R.RING8) do
+					local nx, nz = x + d[1], z + d[2]
+					local nk = nz * 65536 + nx
+					if not tops[nk] and chasm and R.dome_open(chasm, nx, y, nz) then
+						local q = rails[nk]
+						if not q then
+							q = {nx, y + 1, nz, y + 1}
+							rails[nk] = q
+							rkeys[#rkeys + 1] = nk
+						end
+						q[2], q[4] = min(q[2], y + 1), max(q[4], y + 1)
+					end
+				end
+			end
+			table.sort(rkeys)
+			-- each rail cell's piece and facing from the rail cells beside it in its row
+			-- (R.rail_piece; Round 91 WIRE), every row of a column on its own (a sag's extra rows)
+			local cells = {}
+			for _, k in ipairs(rkeys) do
+				local q = rails[k]
+				for yy = q[2], q[4] + 1 do cells[q[1] .. "," .. yy .. "," .. q[3]] = true end
+			end
+			local function has(x, y, z) return cells[x .. "," .. y .. "," .. z] == true end
+			local function deck(x, z) return tops[z * 65536 + x] ~= nil end
+			for _, k in ipairs(rkeys) do
+				local q = rails[k]
+				local x, z, top = q[1], q[3], q[4] + 1
+				local rib = (x + z) % R.RIB_EVERY == 0 and R.RIB_MASK[R.rail_mask(has, x, top, z)]
+				for yy = q[2], top do
+					local kind, p2 = R.rail_piece(has, deck, x, yy, z, rib and (yy == top and "rib_tip" or "rib"))
+					out[#out + 1] = {x, yy, z, kind, p2}
+				end
+			end
+		end
+		return function(put, w0, w1)
+			if not out then compute() end
+			for _, o in ipairs(out) do
+				if o[1] >= w0.x and o[1] <= w1.x and o[2] >= w0.y and o[2] <= w1.y and o[3] >= w0.z and o[3] <= w1.z then
+					put(o[1], o[2], o[3], o[4], o[5])
+				end
+			end
+		end
+	end
+
 	function writers.box(sh)
 		local kind = sh.kind
 		return function(put, w0, w1)
@@ -1254,11 +1851,17 @@ return function(Z)
 	local PASSES = {air = true, lava = true, stair = true, slab = true, outer = true, water = true}
 	local L_IDS = {rock = 1, brimstone = 2, air = 3, lava = 4, stair = 5, water = 6, slab = 7, outer = 8,
 		glow = 9}
+	-- (the places' nodes: a full node passes no light, a slab does, every other passes it like
+	-- air: Round 91 PLACES)
+	for kind, k in pairs(R.PLACE_KINDS) do
+		L_IDS[kind] = (k.walk == "brimstone" or k.walk == "plinth") and 2 or 3
+	end
+	R.L_IDS = L_IDS
 	local L_PASS = {[3] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true}
 	local lbuf, lval, lqueue = {}, {}, {}
 	local function lava_shape(sh)
 		return (sh.t == "seg" and sh.trench) or (sh.t == "disc" and (sh.kind == "pool" or
-			sh.kind == "lava_lake"))
+			sh.kind == "lava_lake")) or sh.t == "arena"
 	end
 	local tbuf = {}
 	-- lbuf over r0..r1 from the known nodes inside emin..emax and the rasterizer outside
@@ -1314,78 +1917,106 @@ return function(Z)
 	-- another's agree with a common spread: each node's light is the largest of level less
 	-- path length)
 	local gbig, gval, gq = {}, {}, {}
-	local function glow_light(c, glow, emin, emax, light, wmin, wmax, known)
-		local gr = glow - 1
+	-- (and the places' light sources, Round 91 PLACES: a shape's `lights` {x, y, z, kind}, of
+	-- the level `levels[kind]`; such a node passes light, so it takes its own level too, as
+	-- the engine keeps a light-passing source's)
+	local function glow_light(c, glow, emin, emax, light, wmin, wmax, known, levels)
+		local top = glow
+		for _, lv in pairs(levels or {}) do if lv > top then top = lv end end
+		if top <= 1 then return 0 end
+		local gr = top - 1
 		local ys, zs = emax.x - emin.x + 1, (emax.x - emin.x + 1) * (emax.y - emin.y + 1)
 		local h0 = {x = wmin.x - gr, y = wmin.y - gr, z = wmin.z - gr}
 		local h1 = {x = wmax.x + gr, y = min(wmax.y + gr, R.BORDER_TOP), z = wmax.z + gr}
 		local shapes = c.layout.shapes
 		local lit, read = 0, false
 		local hx, hxy = h1.x - h0.x + 1, (h1.x - h0.x + 1) * (h1.y - h0.y + 1)
+		local function inside_h(x, y, z)
+			return x >= h0.x and x <= h1.x and y >= h0.y and y <= h1.y and z >= h0.z and z <= h1.z
+		end
+		local function spread(x, y, z, lvl, self)
+			local r0 = lvl - 1
+			local b0 = {x = max(x - r0, h0.x), y = max(y - r0, h0.y), z = max(z - r0, h0.z)}
+			local b1 = {x = min(x + r0, h1.x), y = min(y + r0, h1.y), z = min(z + r0, h1.z)}
+			local bx, by = b1.x - b0.x + 1, b1.y - b0.y + 1
+			local bz = b1.z - b0.z + 1
+			local bxy = bx * by
+			for i = 1, bxy * bz do gval[i] = 0 end
+			-- the box's index of a node, and its region's
+			local function big(i)
+				local m = i - 1
+				return (b0.z + floor(m / bxy) - h0.z) * hxy +
+					(b0.y + floor(m / bx) % by - h0.y) * hx + (b0.x + m % bx - h0.x) + 1
+			end
+			local centre = (z - b0.z) * bxy + (y - b0.y) * bx + (x - b0.x) + 1
+			gval[centre] = lvl
+			local head, tail = 1, 1
+			gq[1] = centre
+			while head <= tail do
+				local i = gq[head]; head = head + 1
+				local v = gval[i] - 1
+				if v > 0 then
+					local m = i - 1
+					local px, py, pz = m % bx, floor(m / bx) % by, floor(m / bxy)
+					local g = big(i)
+					if px > 0 and gval[i - 1] < v and L_PASS[gbig[g - 1]] then gval[i - 1] = v; tail = tail + 1; gq[tail] = i - 1 end
+					if px < bx - 1 and gval[i + 1] < v and L_PASS[gbig[g + 1]] then gval[i + 1] = v; tail = tail + 1; gq[tail] = i + 1 end
+					if py > 0 and gval[i - bx] < v and L_PASS[gbig[g - hx]] then gval[i - bx] = v; tail = tail + 1; gq[tail] = i - bx end
+					if py < by - 1 and gval[i + bx] < v and L_PASS[gbig[g + hx]] then gval[i + bx] = v; tail = tail + 1; gq[tail] = i + bx end
+					if pz > 0 and gval[i - bxy] < v and L_PASS[gbig[g - hxy]] then gval[i - bxy] = v; tail = tail + 1; gq[tail] = i - bxy end
+					if pz < bz - 1 and gval[i + bxy] < v and L_PASS[gbig[g + hxy]] then gval[i + bxy] = v; tail = tail + 1; gq[tail] = i + bxy end
+				end
+			end
+			for t = self and 1 or 2, tail do
+				local i = gq[t]
+				local m = i - 1
+				local wx, wy, wz = b0.x + m % bx, b0.y + floor(m / bx) % by, b0.z + floor(m / bxy)
+				if wx >= wmin.x and wx <= wmax.x and wy >= wmin.y and wy <= wmax.y and
+						wz >= wmin.z and wz <= wmax.z then
+					local li = (wz - emin.z) * zs + (wy - emin.y) * ys + (wx - emin.x) + 1
+					local v = gval[i] * 17
+					if light[li] < v then
+						if light[li] == 0 then lit = lit + 1 end
+						light[li] = v
+					end
+				end
+			end
+		end
+		local function read_region()
+			if not read then
+				region_nodes(c, h0, h1, emin, emax, known, gbig)
+				read = true
+			end
+		end
 		for _, k in ipairs(R.prims_in(c, h0, h1)) do
 			local q = c.prims[k]
-			if q.t == "glow" then
+			if q.t == "glow" and glow > 1 then
 				for _, cl in ipairs(cells_of(q.shape, shapes, c)) do
 					local x, y, z = cl[1], cl[2], cl[3]
-					if x >= h0.x and x <= h1.x and y >= h0.y and y <= h1.y and z >= h0.z and z <= h1.z then
-						if not read then
-							region_nodes(c, h0, h1, emin, emax, known, gbig)
-							read = true
-						end
+					if inside_h(x, y, z) then
+						read_region()
 						if gbig[(z - h0.z) * hxy + (y - h0.y) * hx + (x - h0.x) + 1] == 9 then
-							local b0 = {x = max(x - gr, h0.x), y = max(y - gr, h0.y), z = max(z - gr, h0.z)}
-							local b1 = {x = min(x + gr, h1.x), y = min(y + gr, h1.y), z = min(z + gr, h1.z)}
-							local bx, by = b1.x - b0.x + 1, b1.y - b0.y + 1
-							local bz = b1.z - b0.z + 1
-							local bxy = bx * by
-							for i = 1, bxy * bz do gval[i] = 0 end
-							-- the box's index of a node, and its region's
-							local function big(i)
-								local m = i - 1
-								return (b0.z + floor(m / bxy) - h0.z) * hxy +
-									(b0.y + floor(m / bx) % by - h0.y) * hx + (b0.x + m % bx - h0.x) + 1
-							end
-							local centre = (z - b0.z) * bxy + (y - b0.y) * bx + (x - b0.x) + 1
-							gval[centre] = glow
-							local head, tail = 1, 1
-							gq[1] = centre
-							while head <= tail do
-								local i = gq[head]; head = head + 1
-								local v = gval[i] - 1
-								if v > 0 then
-									local m = i - 1
-									local px, py, pz = m % bx, floor(m / bx) % by, floor(m / bxy)
-									local g = big(i)
-									if px > 0 and gval[i - 1] < v and L_PASS[gbig[g - 1]] then gval[i - 1] = v; tail = tail + 1; gq[tail] = i - 1 end
-									if px < bx - 1 and gval[i + 1] < v and L_PASS[gbig[g + 1]] then gval[i + 1] = v; tail = tail + 1; gq[tail] = i + 1 end
-									if py > 0 and gval[i - bx] < v and L_PASS[gbig[g - hx]] then gval[i - bx] = v; tail = tail + 1; gq[tail] = i - bx end
-									if py < by - 1 and gval[i + bx] < v and L_PASS[gbig[g + hx]] then gval[i + bx] = v; tail = tail + 1; gq[tail] = i + bx end
-									if pz > 0 and gval[i - bxy] < v and L_PASS[gbig[g - hxy]] then gval[i - bxy] = v; tail = tail + 1; gq[tail] = i - bxy end
-									if pz < bz - 1 and gval[i + bxy] < v and L_PASS[gbig[g + hxy]] then gval[i + bxy] = v; tail = tail + 1; gq[tail] = i + bxy end
-								end
-							end
-							for t = 2, tail do
-								local i = gq[t]
-								local m = i - 1
-								local wx, wy, wz = b0.x + m % bx, b0.y + floor(m / bx) % by, b0.z + floor(m / bxy)
-								if wx >= wmin.x and wx <= wmax.x and wy >= wmin.y and wy <= wmax.y and
-										wz >= wmin.z and wz <= wmax.z then
-									local li = (wz - emin.z) * zs + (wy - emin.y) * ys + (wx - emin.x) + 1
-									local v = gval[i] * 17
-									if light[li] < v then
-										if light[li] == 0 then lit = lit + 1 end
-										light[li] = v
-									end
-								end
-							end
+							spread(x, y, z, glow, false)
 						end
+					end
+				end
+			end
+			for _, L in ipairs(q.shape.lights or {}) do
+				-- (a place's glowing floor node is the glowing rock: of the glow's level, passing
+				-- no light itself; any other a place's light source of its node's level)
+				local is_glow = L.kind == "glow"
+				local lv = is_glow and glow or (levels and levels[L.kind])
+				if lv and lv > 1 and inside_h(L.x, L.y, L.z) then
+					read_region()
+					if not is_glow or gbig[(L.z - h0.z) * hxy + (L.y - h0.y) * hx + (L.x - h0.x) + 1] == 9 then
+						spread(L.x, L.y, L.z, lv, not is_glow)
 					end
 				end
 			end
 		end
 		return lit
 	end
-	function R.light(c, level, emin, emax, light, wmin, wmax, glow, known)
+	function R.light(c, level, emin, emax, light, wmin, wmax, glow, known, levels)
 		glow = glow or 0
 		local ys = emax.x - emin.x + 1
 		local zs = ys * (emax.y - emin.y + 1)
@@ -1452,7 +2083,7 @@ return function(Z)
 				end
 			end
 		end
-		if glow > 1 then lit = lit + glow_light(c, glow, emin, emax, light, wmin, wmax, known) end
+		if glow > 1 or levels then lit = lit + glow_light(c, glow, emin, emax, light, wmin, wmax, known, levels) end
 		return lit
 	end
 	R.PASSES = PASSES

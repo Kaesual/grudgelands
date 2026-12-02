@@ -1009,3 +1009,63 @@ register("boss_press_heat", function(frame)
 	return {spawner(96, 0.6, lit({color = "#ff6a24", shape = {"box", {-0.2, -0.3, -0.2}, {0.2, 0.3, 0.2}},
 		vel = {{x0, -0.6, z0}, {x1, 0.6, z1}}, exp = {1.4, 2.2}, size = {4, 7}, collide = true}))}
 end, {dir = {x = 0, y = 0, z = 1}})
+
+-- Yokehorn, the Nether's boss (Round 91 BOSS, grug_mobs/yokehorn.lua; the boss
+-- design's §1.6: under 250 alive at the peak, every warning readable without
+-- them). caster = a feet or floor position, dir = his facing where it matters.
+-- The sweep's arc: the front 120 degrees at frame.reach (his reach, at most 8)
+-- on the floor for the 1.5 s wind-up, six chords of five motes: 30.
+register("yokehorn_sweep_arc", function(frame)
+	local r = math.max(1, math.min(8, frame.reach or 5))
+	local out = {}
+	for i = 0, 5 do
+		local a0, a1 = math.rad(-60 + 20 * i), math.rad(-40 + 20 * i)
+		out[#out + 1] = single(5, lit({color = "#ff4a1a", fade = false,
+			shape = {"line", {r * math.cos(a0), 0.1, r * math.sin(a0)},
+				{r * math.cos(a1), 0.1, r * math.sin(a1)}},
+			exp = {1.5, 1.5}, size = {3, 3}}))
+	end
+	return out
+end, {reach = 5})
+-- The yoke's furrow (caster-free: frame.from..frame.to along its middle): a line of
+-- motes for 3 s, played three times over its 8 s life, so a player who never received the
+-- furrow's map blocks still sees it (the design's 4.6); at most 50 (a 40-node line).
+register("yokehorn_furrow", function(frame)
+	local n = 8
+	if frame.from and frame.to then
+		local dx, dz = frame.to.x - frame.from.x, frame.to.z - frame.from.z
+		n = math.max(2, math.min(50, math.ceil(math.sqrt(dx * dx + dz * dz) / 0.8) + 1))
+	end
+	return {single(n, lit({color = "#ff2a3a", shape = {"line", "frame"},
+		vel = {{0, 0.1, 0}, {0, 0.3, 0}}, exp = {3, 3}, size = {3, 4}}))}
+end, {from = {x = 0, y = 0, z = 0}, to = {x = 20, y = 0, z = 0}})
+-- The column he climbs out of (caster = its foot, the pool's lava row): 40 a
+-- second, played once a second for the 3 s of the rise, each mote 1-1.6 s.
+register("yokehorn_column", {
+	spawner(40, 1, lit({color = "#ff3a20", shape = {"box", {-1.5, 0, -1.5}, {1.5, 9, 1.5}},
+		vel = {{-0.2, 1.5, -0.2}, {0.2, 3, 0.2}}, exp = {1, 1.6}, size = {3, 5}})),
+})
+-- The lake heaves beside the rim (caster = the lava's surface where he breaches):
+-- 20 a second, played twice for the 2 s warning, 40 in all.
+register("yokehorn_heave", {
+	spawner(20, 1, lit({color = "#ff5a1a", shape = {"disc", {0, 0.2, 0}, 1.6, false},
+		vel = {{-0.4, 1.5, -0.4}, {0.4, 3.5, 0.4}}, acc = {0, -4, 0}, exp = {0.8, 1.4},
+		size = {4, 7}})),
+})
+-- The breach's slam (caster = his feet where he comes up): 24 thrown outward.
+register("yokehorn_breach", {
+	single(24, lit({color = "#ff4020", shape = {"disc", {0, 0.3, 0}, 0.8, true},
+		radial = {5, 8}, vel = {{0, 1, 0}, {0, 3, 0}}, acc = {0, -6, 0}, exp = {0.6, 1},
+		size = {4, 6}})),
+})
+-- A Bailiff climbs out of the lake onto a shelf (caster = its feet): 12.
+register("yokehorn_bailiff_climb", {
+	single(12, lit({color = "#ff4a1a", shape = {"disc", {0, 0.2, 0}, 0.6, false},
+		vel = {{-0.6, 2, -0.6}, {0.6, 4, 0.6}}, acc = {0, -8, 0}, exp = {0.6, 1},
+		size = {3, 5}})),
+})
+-- The pour's lava falls at its carrier's feet (caster = the feet): 10 falling.
+register("yokehorn_pour", {
+	single(10, lit({color = "#ff2a2a", shape = {"box", {-0.4, 3, -0.4}, {0.4, 4, 0.4}},
+		vel = {{0, -8, 0}, {0, -6, 0}}, exp = {0.5, 0.6}, size = {4, 6}})),
+})

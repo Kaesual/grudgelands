@@ -222,6 +222,8 @@ function G.burst(cloud)
 			local hp = obj:get_hp()
 			if hp > 0 then
 				local share = pool_share(obj:get_properties().hp_max, G.BURST_PERCENT)
+				-- (Sulphur-cured, a Sulphur Geysers' boon, Round 91 PLACES: a burst costs half)
+				if G.cured and G.cured(obj) then share = math.max(1, math.ceil(share / 2)) end
 				obj:set_hp(math.max(0, hp - share),
 					{type = "set_hp", from = "mod", custom_type = G.GAS_TYPE})
 				hits[#hits + 1] = obj:get_player_name() .. "-" .. share
@@ -233,6 +235,9 @@ end
 
 -- G.on_burst(cloud, chain, hits): the probe's log seam; nil in the game.
 G.on_burst = nil
+-- G.cured(player) -> true when a burst costs the player half (Round 91 PLACES: places.lua
+-- sets it to its Sulphur-cured boon); nil: none.
+G.cured = nil
 
 -- Chains are stepped only while one runs: one comparison a step otherwise.
 local STEP = 0.1

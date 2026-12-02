@@ -10,6 +10,8 @@ times (round completions, `#carry-overs` anchors, code comments, tools).
 ## Active (not yet built, or the live plan)
 
 - [round80-plan.md](round80-plan.md): Round 80, accounts phase 2.
+- [round91-plan.md](round91-plan.md): Round 91, the Nether's second round (the cast, the places of interest, the altar and Yokehorn).
+- [round91-places-design.md](round91-places-design.md) and [round91-yokehorn-design.md](round91-yokehorn-design.md): Round 91's two designs (the places of interest; Yokehorn's encounter) as written before the user's rulings; the plan's Completion says where the built round differs.
 - [nether-concept.md](nether-concept.md): the first version of the Nether (the user's rulings of 2026-11-29, proposals and open points); the source for Rounds 90–92.
 - [accounts-concept.md](accounts-concept.md): the long-term accounts model and the order of the later phases.
 - [work-package-scopes.md](work-package-scopes.md): scope detail of the work packages BACKLOG still lists.

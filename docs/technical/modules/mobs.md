@@ -608,7 +608,14 @@ Sections: [Mobs](#mobs), [Mob sub-types, loot and spawn regions](#mob-sub-types-
   knows no Expedition: the players of a fight, the room and a skill's hit on
   a player come from the boss's declaration (grug_expeditions offers them as
   `grug_mobs.expedition_*` calls). A new boss skill is a kit skill, never a
-  second clock in a boss's `do_custom`. Fixture `tools/r892_kit`.
+  second clock in a boss's `do_custom`. Round 91 BOSS added two pieces: an
+  **armed** skill (`armed = true`: due only after `grug_mobs.kit_arm(self, id)`,
+  once per arming, after the thresholds and before the timed skills; Yokehorn's
+  window after a payment) and the charge's `push` (replaces
+  `grug_core.push_player` for a passed player: a push carries a player only
+  v^2/40 nodes on a real client, so a boss that must move him uses CAST's
+  carrier) and `trail` (each step of the travel, the stretch covered: his
+  furrow). Fixture `tools/r892_kit`.
 - **The Expedition bosses' bodies (Round 89.2 MODELS):**
   `grug_mobs/boss_bodies.lua`, data only, loaded before the mob files:
   `grug_mobs.boss_bodies[flintback | auditor_nemm | duewarden]` (its header
@@ -629,6 +636,27 @@ Sections: [Mobs](#mobs), [Mob sub-types, loot and spawn regions](#mob-sub-types-
   `on_die`/`on_death`), after the credit and the door. Fixture
   `tools/r892_models`; `tools/r78_boss` reads a boss's boxes from the table
   once his file names `boss_bodies`.
+- **Yokehorn, the Nether's boss (Round 91 BOSS,
+  [nether-yokehorn.md](../nether-yokehorn.md)):** `yokehorn.lua` (loaded after
+  `nether_altar.lua`, whose hooks it registers: `summon`, `clear`, the roster's
+  callback, `guard`) with its pure numbers in `yokehorn_rules.lua`; the Bailiff
+  (`grug_mobs:nether_bailiff`, the Wickling's body through `nether_kit.base`) and the
+  pour's ring live there too. His timed skills answer by their own clock by phase
+  (`Y.next_at`), checked every 0.5 s of the kit's; one fight table a server (one
+  altar a layout). His carries go through CAST's one carrier helper,
+  `grug_mobs.nether_carry` (`nether_families.lua`'s `carry`, exported). Fixture
+  `tools/r91_boss`.
+- **The Tithe Altar's arena (Round 91 ALTAR,
+  [nether-altar.md](../nether-altar.md)):** `nether_altar.lua`, the table
+  `grug_mobs.nether_altar`: one state for the layout's one altar (idle, summoning,
+  fight, clearing), the offering in the node's `on_rightclick` (the node is
+  `grug_nether/tithe_altar.lua`'s, written by the generator), the roster, the guard on a
+  boss's target veto and punch, the wrap of `grug_mobs.nether_reaches` (the cast's calm
+  in the arena while it is not idle), the torch refusal over grug_core's placement seam,
+  LAVA's session over `altar.box`. A boss registers `summon` and `clear` and ends through
+  `boss_died` or `finish`. Saved: `yokehorn_open` and `yokehorn_refund:<player>` (kept
+  by `map_reset.lua`, the refund key cleared by `grug_mobs.forget_character`). Fixture
+  `tools/r91_altar`.
 - **The three Expedition bosses** have a file each since Round 89.2, loaded
   after the file whose pieces they use: `flintback.lua` (after `golem.lua`,
   whose rock he throws; rockfall through `expedition_strikes`, the roll
@@ -677,15 +705,18 @@ Round 90 lane MOBS; the rules and numbers are [biomes_mobs.md](../../design/biom
 - **The buried worm** (Round 90 LURK, ruling 16): a worm's place fills with its rim
   only, `grug_mobs:nether_worm_rim`, a plain entity (no mob: not pointable, not physical,
   `static_save = false`, immortal, no step) with the worm's mesh whose Haunch bone is
-  overridden 2 nodes down and scaled to a point, so only the heel's seven torn lips show.
+  overridden 2 nodes down and scaled to a point, so only the heel's seven torn lips could
+  show; its Heel bone is overridden `W.lips` 0.16 nodes down too (Round 91 VENT, the user:
+  "the spikes stick out of the ground"), so of the lips' tips (0.11 to 0.20 over the floor as
+  drawn) only three break the floor, the highest 0.04 (`tools/r91_vent`).
   Nothing targets, hits or steps it. The same player pass wakes it (`would_take` within
   `wake` 11: the Nether proper, alive, not peaceful, invisible or given up, then
   the cast's sight from its eye, the worm's own target test): the RIM plays `emerge`
-  and its Haunch override slides up with the override's interpolation (0.7 s, the scale
-  whole again); `place.waking` holds the wake. A `core.after` of 0.7 s then lifts the rim
+  and its Haunch and Heel overrides slide up with the override's interpolation (0.7 s, the
+  scale whole again); `place.waking` holds the wake. A `core.after` of 0.7 s then lifts the rim
   and adds the worm in the same pose (the clip's rest from frame 80) if somebody is there
   for it (`takes`: a player within its reach, 24, that it would take), else the rim's body
-  sinks back and its lips return to the rest frame. So the name tag, health bar and box begin with the body out, and a stun cannot
+  and heel sink back and its lips return to the rest frame. So the name tag, health bar and box begin with the body out, and a stun cannot
   hold the body under (the rim takes none). The worm looks and shoots only after the
   clip's 1.4 s from the wake, timed by the clock. Every other buried worm of the same
   `site` (`C.fields`) gets its turn by `core.after`, 0.3 s apart, and wakes only if
@@ -693,7 +724,8 @@ Round 90 lane MOBS; the rules and numbers are [biomes_mobs.md](../../design/biom
   is out or rising, the visit asks its buried mates the same test with their whole reach
   (`W.notice` 24) instead of the 11-node wake (fix round 2), so a mate the wake passed by
   joins once a player stands in its reach and sight. A worm
-  out of the ground with no target and an idle cycle slides the bone down (0.6 s) and
+  out of the ground with no target and an idle cycle slides the Haunch down and the Heel to
+  the rim's rest (0.6 s) and
   `NP.bury` removes it and lays the rim at its yaw (no death, no due, no drop). The
   players a worm gave up live on its place (`place.gave`), so its wake asks them too.
 - **Who owns a pose:** the two worms' `do_custom` returns false on every step (scripted:
@@ -738,7 +770,9 @@ Round 90 lane MOBS; the rules and numbers are [biomes_mobs.md](../../design/biom
   pointable, so the ray passes it (it stopped `line_of_sight` before). The shot's
   lock (`grug_core.actor_projectile_lock`) and mobs_redo's own sight, which the Wickling
   uses, already ask walkable nodes only (and let liquids through). Round 91's families
-  call the same helper.
+  ask the same helper for every sight test (nether_families.lua `sees`, the stone's
+  watch, the gust, the draw's choice, warning and hold, the drain, the leap's landing),
+  so a torch on the line hides nobody from them either (r91-sight).
 - **The floor as it is:** the warnings read the nodes, not a flat floor: the fuse's reach marks per
   cloud once, at its first fuse, then kept; the grooves' points and their edges' surfaces
   at each clutch, from the walk data's rows and one downward ray a point.
@@ -747,7 +781,28 @@ Round 90 lane MOBS; the rules and numbers are [biomes_mobs.md](../../design/biom
   angle; `place.floor_at` rounds a point to its walk-data column), so the target stands
   in the middle one; the eggs and the poison run down that clutch's grooves (`st.aim`).
   The facing `C.pick_grooves` picks at the start is only her first facing and the site's
-  check. A clutch entered with nobody to aim at stops before its marks.
+  check. A clutch entered with nobody to aim at stops before its marks. Every groove is
+  built from `lane_start` 3 to 10 nodes out as before; the middle one then reaches back
+  toward her, column by column down to `mid_start` 1, while the floor connects (Round 91
+  DEATH, the user's finding 2: from 3 nodes out a melee player at her body was never in
+  it), and carries its `head` (its first point). Its sweep and its marks begin at her
+  collision front on the clutch's bearing (`C.near_front`, kept as `st.aim.front`:
+  `mid_front` 1.3, or where a player pushing into her stands flush, less 0.05: 1.2 east or
+  west, because the engine never turns her box, ±0.95 by ±1.275, and his 0.3), so a
+  player hugging her flank is not swept. The middle egg rolls up to 0.9 s and the crack
+  follows it. The poison (`C.pool_span`) lies where it lay: the groove's last five
+  nodes, never nearer than 2.5.
+- **The death** (Round 91 DEATH, the user's findings 3 and 8): every Nether creature dies
+  through `grug_mobs.nether_death` (nether_mobs.lua; `base()` sets it as `on_die`,
+  Yokehorn's and the Bailiff's own `on_die` and the sac's call it), not mobs_redo's
+  `death_anim`, which removed the body at its clip's last frame: its `die` range plays,
+  then it lies in that pose `C.DEATH_HOLD` (2 s) before a `core.after` removes it; at once
+  it is no longer pointable, collidable or saved and its tag carrier goes. The two worms'
+  `die` (200-226, 301-327) twists into a hook and draws back into the rest pose (every
+  worm clip of `tools/r90_model` ends on frame 0), so they play it only to the held hook
+  (217, 318); every other death clip ends on a held dead pose
+  (`tools/r91_death/clip_ends.py` measures the shipped meshes). A dead mob runs no step
+  and every other clip writer asks for a living body, so nothing replaces the clip.
 - **The Cradleback** carries `_grug_boss_id` `nether:<record>:<site>` (the bosses'
   ledger: participation, `boss_attempt_reset` on her reset, no boss floor: her id is no
   floor kind); her death calls `grug_mobs.boss_settle` with the credit id
@@ -755,3 +810,157 @@ Round 90 lane MOBS; the rules and numbers are [biomes_mobs.md](../../design/biom
 - **Saved state:** `nether_due` (mod storage) and `grug_mobs:nether_brood_loot` (player
   meta), [upgrade contract](../upgrade-contract.md) §6.2, §6.3. Fixture `tools/r90_mobs`.
 
+
+### The next three families (Round 91 CAST)
+
+The rules and numbers are [biomes_mobs.md](../../design/biomes_mobs.md) "Round 91 the
+Nether's next three families".
+
+- **A fourth file.** `nether_families.lua` registers the Latchstone, the Bankbreaker and
+  the Stillvoice, the Latchstone's stone and the Stillvoice's carrier, and holds their
+  steps; `nether_mobs.lua` loads it at its end and hands it its helpers
+  (`grug_mobs.nether_kit`: the clip, warning, reach, hit and victims helpers). Their
+  numbers, phase list and pure rules are `nether_cast.lua`'s; their places
+  `nether_places.lua`'s.
+- **Melee between moves:** all three are mobs_redo dogfight mobs with the Wickling's
+  reach (`_grug_nm_reach_dy` 12) and chase leash (`_grug_leash_range` 20), the target
+  veto and the punch rule; their `do_custom` returns false only while a move runs
+  (`self.temp.grug_nf.phase`), so mobs_redo chases and strikes between moves. Windows are
+  states of the whole mob set before the punch resolves: `C.latch_factor` (its wake a
+  quarter, its landing 1.5), `C.brute_factor` (his recovery 1.5).
+- **The Latchstone's stone** (`grug_mobs:nether_gargoyle_stone`): a plain entity like
+  the worm's rim, but pointable and physical (`collide_with_objects`, so a player bumps
+  into it as into the statue node; collision.cpp `add_object_boxes` asks the other
+  object), immortal, `static_save = false`, the statue node's boxes. Its own `on_step`
+  looks every 0.25 s at the players within 17 nodes (`C.latch_look`) and once a second
+  for a wielded torch (group `torch`) within 4 (its ember skin by `set_properties`). Its
+  `on_punch` and a pass call `NP.wake_latch`: the stone goes, the creature takes its place
+  (`grug_mobs.nether_latch_wake`: phase `wake`) and the punch is forwarded to it
+  (`object:punch`), so it resolves at the wake's quarter. Without a target it runs the
+  evade home, which ends within 4 nodes (aggro.lua `EVADE_ARRIVED`); within 5 it walks
+  the rest onto its perch by its own velocity (at most 6 s), then petrifies; at the
+  petrify's end `NP.perch` removes the creature and lays the stone again (no death, no
+  due).
+- **The leap** moves the creature by `set_pos` along `C.arc` each step (its velocity
+  zeroed); the landing is `C.behind` the player's horizontal look, on the walk data's
+  nearest standing cell (`C.landing_cell`: within two nodes, two rows clear, within a row
+  of his feet, not his own column) in its sight from the plinth; none: no leap.
+- **The Bankbreaker's cycle** is `C.BRUTE_PHASES` on `C.cycle_step` (the Cradleback's
+  machinery): a warning entered without a target aborts the cycle; a lane shorter than
+  two nodes turns the charge into the gust. The charge moves him with `move_to` down
+  `C.lane` (the walk data's rows); a hit is `set_hp` with a punch reason naming him
+  (nether_mobs.lua `hit_still`). A throw (the charge's 2 nodes, the gust's 4; half under
+  Stone Ward) is a ride on the carrier to an end laid along the walk data
+  (`C.throw_end` on `C.floor_end`: half a node before a column with no walking cell or a
+  row more than one off; nil when less than half a node is left, then no throw), which
+  steers itself (`C.pull_velocity` at `throw_speed` 10) and lets the rider go at its
+  end, when it stops moving (a wall) or after its time: `grug_core.push_player` at 4.6
+  m/s moved the real client 0.53 nodes (tools/r91_cast's engine run), as the Round 90
+  prototype found for impulses. The gust asks the cast's sight from his chest to the
+  player's. Stone Ward is read with `grug_core.get_status(player, C.STONE_WARD)` where
+  he throws, not in `push_player` (round91-plan.md §3 said there; PLACES sets the
+  status); the lane's and the strip's marks reuse the grooves' effect `nether_groove`.
+- **The carrier** (`grug_mobs:nether_draw_carrier`) serves the draw and the throws and
+  steers itself toward its end (`_to`). A draw's carrier carries its Stillvoice
+  (`_owner`) and lets the rider go at once when she no longer holds it (gone, dead or
+  dying, stunned, evading, or drawing with another carrier), so it never drifts once her
+  step stops. A teleport or a blink ends a ride first: `grug_core.cancel_dash` (the
+  Charge dash's seam, which travel, Return Home and the Nether's portal call; blink
+  since this round) is wrapped at load to let a rider off a carrier too.
+- **The Stillvoice's draw:** she reaches for a player of her fight 3 to 12 nodes off in
+  her sight (her target first, else the farthest); `C.draw_end` lays the draw along the
+  walk data's rows; the
+  carrier (`grug_mobs:nether_draw_carrier`: physical, a player's box, stepheight 0.6,
+  gravity, invisible, `static_save = false`) is added at the player and he is attached to
+  it; the carrier steers itself to the end and each of her steps asks `C.draw_released`
+  (a companion's hit flagged by `grug_mobs.nether_voice_hit` from the punch rule, her
+  sight by `grug_mobs.nether_sees`, arrival, 1.5 s). The carrier removes itself when its
+  rider is no longer on it and lets him go 2 s after it was added at the latest; a
+  player who dies or leaves while drawn is let go (`register_on_dieplayer`,
+  `register_on_leaveplayer`). Her drain's pulse needs him within `range` in her sight;
+  it heals her by the health it took (his health before and after `hit_still`), at most
+  `drain_mult` of her hit.
+  The Hall of Voices' boon is `grug_core.get_status(player, C.VOICE_WARD)`, asked once
+  per Stillvoice and player (`st.drawn`). One effect of its own: `nether_palm`.
+- **Placement:** `C.places(placements, record, site)` turns a pack place into a family
+  by `C.pack_family` (the cavern's type and `C.roll` of its site and the Nether record:
+  the same at every start); a place of interest whose record carries `creatures`
+  replaces its cavern's packs and worms (`C.poi_places`: `packs`, `lurks`, `families`
+  entries {family, pos, facing}; a family entry is a place of one). `NP.gallery_places`
+  adds two Latchstones beside each ordinary statue gallery's statues (the layout's `box`
+  shapes of `brimstone` the gallery owns, `C.gallery_perches`). Saved state: none new
+  (their respawn times are `nether_due` entries by place id). Fixture `tools/r91_cast`.
+
+
+### The mini-bosses and the brood sacs (Round 91 MINIBOSS)
+
+The rules and numbers are [biomes_mobs.md](../../design/biomes_mobs.md) "Round 91 the
+Nether's mini-bosses".
+
+- **A fifth file.** `nether_minibosses.lua` registers the Lintel Wardens
+  (`grug_mobs:nether_gargoyle_boss_pale`, `_ember`), the Widow of Echoes
+  (`nether_succubus_boss`), the Plumb Collector (`nether_demon_boss`) and the brood sac
+  (`nether_sac`), and holds their steps; `nether_mobs.lua` loads it after
+  `nether_families.lua`, whose pieces it takes (`grug_mobs.nether_family_kit`: the throw,
+  the gust's strip marks, a line of floor marks, the families' sight, the floor's
+  heights; `grug_mobs.nether_carry`). Their numbers and pure rules are `nether_cast.lua`'s
+  (`C.WARDENS`, `C.WIDOW`, `C.PLUMB`, `C.SAC`, `C.held_place`, `C.on_seam`,
+  `C.plumb_stand`, `C.sac_places`, `C.free_vent`, ...); their places `nether_places.lua`'s.
+- **Held places:** `C.places` adds, for a place of interest with `boss` and `spots.boss`,
+  its mini-boss (`C.held_place`: kind `wardens` (size 2), `widow`, `plumb`, or `boss` for
+  a Cradleback holding a nest) beside the place's own creatures, and a Worm Nest's sacs
+  (`C.sac_places`, kind `sac`, each with the nest it shares). The ordinary sites in
+  `placements.bosses` stay Cradlebacks.
+- **On the boss kit** (`boss_kit.lua`): the Wardens (one skill, the seam, polled every half
+  second; the pair's clock and turn are the place's `pair`) and the Plumb Collector (the
+  weight and the gust, the kit's gap 4 s). The kit holds a wind-up and every end of an
+  attempt (reset, evade, death, gone) cuts the use and takes its marks back
+  (`kit.clear`): a Warden's reset takes its twin home and brings a fallen twin back
+  (`NP.restore_pair`); the Plumb Collector comes down where he hangs. The Widow keeps the
+  Stillvoice's state machine (`self.temp.grug_nf`, so CAST's carrier holds her draws by
+  its own rule) with the echo's phases.
+- **Windows** as states of the whole mob, set before the punch resolves:
+  `C.warden_factor` (the sender 1.5, the receiver 0.5 through a seam), `C.widow_factor`
+  (her fold 1.5), `C.plumb_factor` (his haul 1.5).
+- **The Plumb Collector's lift** reads the nodes over his spot (`grug_mobs.nether_headroom`:
+  rows of air up to seven); `disable_falling` and a zero acceleration hold him in the air
+  (mobs_redo `falling()`), his own step moves him (`set_pos`) and the kit's end or his
+  landing gives the fall back.
+- **The sacs' clock:** a player's visit at a nest (`C.at_nest`) keeps its clock
+  (`C.nest_seen`); each sac's own step reads `C.ripe_at` and shows its state
+  (`C.sac_state`: dormant, young, swollen, ripe, hatch; `die` from its `on_die`) through
+  `C.SAC_LOOK`, one row per state naming the clip of the art lane's brood sac mesh (`idle`,
+  `ripe`, `hatch`, `die`; `grug_mobs_nether_sac.b3d`, wired by Round 91 WIRE), the clip's
+  speed (the breath quickens: dormant 10, young 20, swollen 30 frames a second) and its
+  skin (the amber `grug_mobs_nether_sac_ripe.png` from the warning on, the brood skin
+  again when the clock resets, a killed sac keeping its own), sent only when the state
+  changes (Round 91 DEATH). At its time, when
+  `NP.can_ripen` finds room (below the cap, a free vent, counting the vents and slots
+  other hatching sacs hold) and holds its vent and slot for it (`nest.claims` by object,
+  until its ripening, its death or its hatch plus 1 s), it hatches for `C.SAC.hatch`
+  (1.05 s: the hatch clip, its open husk shown), then calls `NP.ripen`, which removes it (no death, its place's time set), adds a `lurk` place
+  marked `risen` at the nearest free vent to the places, the index and the field, lays
+  its rim and lets it break out as a field mate; a risen worm's death marks its place
+  `gone`. At the cap (`C.SAC.cap` worm places of the field that are not gone, those waiting out their respawn among them) or with every vent taken a
+  ripe sac waits, never hatching. Killed, it plays its `die` clip and lies the hold
+  through `grug_mobs.nether_death` (its own `on_die`: mobs_redo's death path stays off).
+  The numbers (`C.SAC`): ripening 20 to 30 s from the arrival, the warning the last 6 s,
+  back 5 minutes after it burst or ripened (the user, 2026-12-01), at most 9 worms a nest
+  (`C.SAC.cap`, Round 91 NEST; was 6).
+- **A sac pays nothing** (Round 91 NEST, the user after WIRE: "a danger, not a reward"), nor
+  does a worm a sac became (the coordinator's default): `nether_places.lua`'s `unpaid` (a
+  place of kind `sac` or one marked `risen`) makes its wrap of `grug_mobs._item_drop_filter`
+  refuse every row (no item, no coin bag) and its wrap of the death boundary set
+  `grug_kill_loot_settled` and `grug_xp_settled` before the boundary runs, so `init.lua`
+  pays no gear, experience, quest, achievement or participant credit (the way an
+  Expedition boss's add settles, `grug_expeditions` packs.lua). The sac's definition also
+  carries no drop row, `_grug_no_coin_bag` and `_grug_xp_reward` 0 (the target frame's
+  "(no XP)"). The nest's own buried worms and its mini-boss pay as every creature.
+- **The reward:** each mini-boss carries `_grug_boss_id` `nether:<record>:<site>` (the
+  pair one id); the death boundary settles it under `C.CREDIT_OF[kind]` (the Wardens when
+  the second falls), and the one `register_on_boss_kill` callback pays by `C.REWARDS`
+  (ten coins, the item under each family's key).
+- **Saved state:** the three new item keys in player meta beside the Cradleback's
+  ([upgrade contract](../upgrade-contract.md) §6.3); the sacs' times in `nether_due`.
+  Fixtures `tools/r91_miniboss`, `tools/r91_nest` (the pay and the nest's spots; its
+  `fight.lua` the nest's fight as a model).

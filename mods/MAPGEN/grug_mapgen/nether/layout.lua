@@ -21,8 +21,8 @@
 -- that floor cross the chasm on bridges and look down into it. The arrival hall is the
 -- highest cavern, in the level's middle on the first floor, with four exits.
 -- Lava springs in the hall and runs in channels along ways that never climb (each channel
--- tunnel straight and its two caverns aligned) down every floor to the altar's lava lake,
--- with side lakes at its leaves; every channel has a bank on one side. The caverns' types
+-- tunnel straight and its two caverns aligned) down every floor to the altar's long hall
+-- (N.HALL, Round 91), with side lakes at its leaves; every channel has a bank on one side. The caverns' types
 -- are never alike side by side.
 --
 -- Geometry conventions (plan section 3.3): a walking surface s means a support (rock or
@@ -33,10 +33,10 @@ local N = {}
 -- The generator's version: it enters the layout's digest (main.lua), so a change of
 -- what layout.lua or raster.lua produce must raise it (upgrade contract 6.2: such a
 -- release declares a Nether reset, and a start that missed it reports nether:changed).
-N.SCHEMA = "grug_nether_layout_v10"
+N.SCHEMA = "grug_nether_layout_v16"
 N.HEAD = 4
 -- The irregularity of the cave (raster.lua): a round cavern's outline by direction (share of
--- its radius: the hall's and the altar's lake's; the others' are drawn, `lobes`); a way's bend (nodes either side), its widening (lanes per side) and its
+-- its radius: the hall's; the others' are drawn, `lobes`; the altar's beach N.HALL); a way's bend (nodes either side), its widening (lanes per side) and its
 -- roof (rows above HEAD); a ramp's and a connector's roof.
 N.AMP, N.BEND, N.WIDEN, N.ROOF, N.BUMP = 0.2, 4, 3, 3, 2
 -- A gas cloud's radius, and how far past it a burst reaches (grug_nether gas.lua: a
@@ -79,13 +79,13 @@ N.DEFAULTS = {
 	pois = 4,       -- places of interest per floor (each kind several times in a level)
 	notice = 16,    -- a pack notices a player this far (the pack rule's radius)
 	attempts = 8,   -- derived seeds tried before the band stays rock
-	-- The caverns' radii by type (a number, or {lo, hi} drawn per cavern); `altar` is the
-	-- deepest lava lake's, `other` a worm field's, a sulphur grotto's and a plain cavern's.
+	-- The caverns' radii by type (a number, or {lo, hi} drawn per cavern); `other` a worm
+	-- field's, a sulphur grotto's and a plain cavern's (the altar's hall: N.HALL).
 	-- A pack's cavern keeps its reach within `notice` less one (N.PACK_REACH), and the cast's
 	-- shot ranges cover a worm field's and a mini-boss's cavern (nether_cast.lua: spit_range).
 	-- (COMPACT: a wider spread, small grottos to large halls; before it lava lakes 19-23,
 	-- poison lakes 17-20, statue galleries 14-18, the others 10-12)
-	radius = {hall = 18, lava_lake = {17, 24}, altar = 26, poison_lake = {15, 25}, chasm = 12,
+	radius = {hall = 18, lava_lake = {17, 24}, poison_lake = {15, 25}, chasm = 12,
 		statue_gallery = {12, 23}, other = {8, 12}},
 	-- The outline's unevenness (raster.lua dome_column): its lobes' share of the radius,
 	-- drawn per cavern from `lobes` (0.2 for every cavern before COMPACT), and a stretch
@@ -140,12 +140,6 @@ local STATUE_AT = {4, 8}
 
 -- Theme types of the ordinary caverns (the concept's section 4 and 6).
 N.THEMES = {"statue_gallery", "worm_field", "sulphur_grotto", "plain", "poison_lake"}
--- Places of interest by the type of cavern they live in (concept section 6).
-local POI_OF = {
-	{"counting_house", "plain"}, {"gargoyle_cathedral", "statue_gallery"},
-	{"worm_nest", "worm_field"}, {"sulphur_geysers", "sulphur_grotto"},
-	{"bone_bridge", "gallery"}, {"hall_of_voices", "plain"},
-}
 
 -- ---- types, sizes, positions -------------------------------------------------------
 local function neighbours(g, id)
@@ -163,13 +157,13 @@ end
 -- its reach at most `reach` (a pack's cavern within the
 -- pack's notice; the mini-boss's sites are such caverns, nether_cast.lua: spit_range), its
 -- stretch at most `stretch` and fixed lobes where its features need a round outline (the
--- hall with ENTRY's gate and waystone, a chasm under its bridges, the altar's lake with
--- Round 91's plateau).
+-- hall with ENTRY's gate and waystone, a chasm under its bridges; the altar's beach is set
+-- by N.HALL, form).
 N.PACK_REACH = 15
 N.CHANNEL_RMIN, N.CHANNEL_R = 10, 12
 local OUTLINE = {
 	hall = {lobes = N.AMP, stretch = 0},
-	altar = {lobes = N.AMP, stretch = 0},
+	altar = {lobes = 0, stretch = 0},
 	chasm = {reach = N.PACK_REACH, stretch = 0},
 	lava_lake = {rmin = 13, stretch = 0.15},
 	poison_lake = {rmin = 12},
@@ -235,7 +229,10 @@ local function form(p, r, s, t, gallery_y)
 	if t == "hall" then
 		s.r, s.wall, s.cap = rad(RAD.hall), 9, 7
 	elseif t == "lava_lake" then
-		s.r, s.wall, s.cap = rad(s.altar and RAD.altar or RAD.lava_lake), r.int(6, 7), r.int(4, 5)
+		s.r, s.wall, s.cap = rad(RAD.lava_lake), r.int(6, 7), r.int(4, 5)
+	elseif t == "altar" then
+		-- the altar's hall's beach (N.HALL, Round 91 HALL): its outline is fixed below
+		s.r, s.wall, s.cap = N.HALL.BEACH_R, 9, 5
 	elseif t == "poison_lake" then
 		s.r, s.wall, s.cap = rad(RAD.poison_lake), r.int(5, 7), r.int(4, 5)
 	elseif t == "chasm" then
@@ -248,7 +245,11 @@ local function form(p, r, s, t, gallery_y)
 		-- reach at most 15: a pack in the middle notices every cell (notice 16)
 		s.r, s.wall, s.cap = rad(RAD.other), r.int(5, 7), r.int(4, 5)
 	end
-	outline(p, r, s, s.altar and "altar" or t)
+	outline(p, r, s, t)
+	if t == "altar" then
+		-- (stretched across the hall's axis: its direction is set where the hall is placed)
+		s.amp, s.el = N.HALL.BEACH_AMP, N.HALL.BEACH_EL
+	end
 	bounds(s)
 end
 -- A gallery over chasm c: one space, the chasm's outline; its bridges at its own floor.
@@ -448,9 +449,270 @@ function N.calm_dist(zone, x, y, z)
 	local dy = max(zone.y1 - y, 0, y - zone.y2)
 	return sqrt(dx * dx + dy * dy + dz * dz)
 end
+
+-- ---- the altar's long hall (Round 91 HALL; the boss design r91/boss/yokehorn-encounter.md
+-- section 2, the user's ruling Q3 (a)) -------------------------------------------------
+-- The deepest lava lake's cavern is a long hall: a beach (the site itself: a cavern the
+-- lava's channel ends in, every way into the hall arriving there), a corridor of lava, a
+-- path three wide over it, and at the far end a plateau of three terraces in a round
+-- pool. Its own axis u runs from the beach toward the plateau along the lava's inflow, v
+-- across it (v = u turned a quarter toward +z from +x); u = 0 at the plateau's centre P,
+-- the rows by the site's height y (the rim's feet row; the lava two below, at y - 3, as
+-- every lava lake's). The numbers are the design's first numbers (section 2.2):
+--   plateau  radius 13: the rim (9.5 .. 13) at 0, the middle ring (5.5 .. 9.5) at +1,
+--            the crown at +2, every rise a stair; nothing on it but the altar's cell
+--   pool     radius 21 round it, lava one row deep
+--   path     u -47 .. -14, v -1 .. 1, at 0: three wide and 34 long, two over the lava (its
+--            row at -13 beside the plateau's one cell there meets the rim three wide)
+--   corridor u -47 .. -12, v -10 .. 10: the lava between the beach and the pool
+--   shelves  ways out of the lava (proofs.lua exits): beside the path at u -43, -33, -23
+--            (a step at v +-2, a shelf in the lava's row at v +-3), and round the plateau
+--            at 45, 90, 135, 225, 270 and 315 degrees from +u (the Bailiffs climb out at 90
+--            and 270), each a stair from the lava up to the rim
+--   landing  u 14 .. 16, v -2 .. 2 (0 degrees): the stair Yokehorn climbs out by (and its
+--            cells at 13 beside the plateau's one there: five wide onto the rim)
+--   column   u 18 .. 20, v -1 .. 1, the rows y - 2 .. y + 7 over the pool (the summoning's)
+--   altar    its cell at u 11, v 0 on the rim, its eight neighbours level rim
+--   beach    the site's cavern, centred at u BEACH_U, its outline clipped to REACH + R from
+--            P: every walking cell that is not the hall's own lies at least REACH (34)
+--            nodes from every plateau cell (the longest reach of a player's skill is 31:
+--            the design's section 2.1), its front at the path's first cell
+-- The hall writes no node of the world but its own footprint (raster.lua writers.arena);
+-- the growth keeps everything else out of reach (grow: hall_room).
+N.HALL = {
+	R = 13, MIDDLE = 9.5, CROWN = 5.5, POOL = 21, HALF = 10,
+	PATH_FROM = -47, PATH_TO = -14, CORRIDOR_TO = -12,
+	REACH = 34,
+	-- the beach: a cavern of radius 13 stretched across the axis (its outline 1 - 0.2 along
+	-- the axis, 1 + 0.2 across it: about 21 deep and 31 wide), lobes held small
+	BEACH_R = 13, BEACH_EL = 0.2, BEACH_AMP = 0.03, BEACH_U = -58,
+	-- the beach's return point (the boundary's relocation: a joiner on the plateau or the
+	-- path while a fight runs is moved here)
+	RETURN_U = -52,
+	SHELF_U = {-43, -33, -23},
+	SPOKES = {45, 90, 135, 225, 270, 315},
+	BAILIFFS = {90, 270},
+	ALTAR_U = 11, LANDING_U = 14, COLUMN_U = 18, COLUMN_ROWS = 10,
+	-- the roofs the design drew (over y): the pool's vault (its top at the centre and at its
+	-- wall of radius POOL), the corridor's (over its middle, lower toward its walls); since
+	-- SHAPE the least roof over the hall's own cells and the column (raster.lua arena_geo:
+	-- never less than these over them)
+	POOL_TOP = 16, POOL_WALL = 10, CORRIDOR_TOP = 9,
+	-- the walls and the vault as natural rock (Round 91 SHAPE, the user's ruling of
+	-- 2026-12-01: the corridor's and the pool's walls with a random outline, the vault of uneven
+	-- height with ledges and hanging teeth; no rocks in the lava, the plateau's rim as it is;
+	-- raster.lua arena_geo). The pool's outline at the lava's surface: pool + pool_amp times a
+	-- cavern's lobes (two noises on a circle round P, as R.dome_column), within pool_lo ..
+	-- POOL_HI, at least pool_keep within keep_cos of the landing's direction (the column and
+	-- the landing stay well inside). Its roof: a dome over the plateau from pool_top ..
+	-- + pool_top_amp over P down to pool_mid .. + pool_mid_amp at `inner` (inner_keep toward
+	-- the landing), by the square of the distance's share; past it the walls lean in, the roof
+	-- falling straight to the wall's top pool_wall .. + pool_wall_amp rows over y at the
+	-- outline. The corridor's walls each half +- half_amp (within half_lo .. HALF_HI) from the
+	-- axis by two noises along it, their tops cor_wall .. + cor_wall_amp, its crown cor_top ..
+	-- + cor_top_amp, between them by the square. Over both a bump of up to `bump` rows by
+	-- position and ledges of `ledge` rows (a step noise), never over cap_pool (cap_corridor in
+	-- the corridor) rows over y. Teeth hang from it, one on a cell of `tooth_grid` nodes at a
+	-- place of its own in it, where a noise passes tooth_at: tooth_len .. tooth_len +
+	-- tooth_span rows at their tip, two less a node out, never lower than tooth_low rows over
+	-- y (above every sight line from the beach and along the path: eyes at y + 1.5 to y + 3.5)
+	-- and never within tooth_keep nodes (Chebyshev) of the hall's own cells or the column.
+	-- Every column of the footprint is air from its floor (or the lava) to its top: no ledge,
+	-- no tooth a player could stand on.
+	ROUGH = {pool = 23, pool_amp = 6, pool_lo = 20.5, pool_keep = 23, keep_cos = 0.9,
+		inner = 17.5, inner_keep = 21, pool_top = 16.5, pool_top_amp = 2.5, pool_mid = 12.5,
+		pool_mid_amp = 2, pool_wall = 2, pool_wall_amp = 4,
+		half = 11, half_amp = 6, half_lo = 9, cor_wall = 2, cor_wall_amp = 3, cor_top = 11,
+		cor_top_amp = 2, bump = 1.5, ledge = 2, cap_pool = 21, cap_corridor = 16,
+		tooth_grid = 4, tooth_at = 0.35, tooth_len = 3, tooth_span = 5, tooth_low = 6, tooth_keep = 2},
+	-- the footprint's bounds (the outlines' largest: the pool's radius, the corridor's half)
+	POOL_HI = 26, HALF_HI = 13,
+	-- the corridor's mouth into the beach (raster.lua writers.arena): the beach's roof over its
+	-- last n columns before the path rises toward the corridor's, `fall` rows lower a node back
+	MOUTH = {n = 4, fall = 2.5},
+	-- the growth's reach over the floor above (grow, altar_hall): from ABOVE_ROW rows over the
+	-- rim a piece's walking cells lie 25 rows or more over the plateau's (a piece's feet lie a
+	-- row over its lowest row at least, the store keeps rows 2 apart), so 23.1 nodes from the
+	-- plateau's edge across suffice for REACH: a circle of ABOVE_R (cells 37 from P)
+	ABOVE_ROW = 24, ABOVE_R = 35,
+	-- glowing rock in the plateau's floor (the user, 2026-12-01: the crown read light 0; a
+	-- glowing floor hurts as it does everywhere): a fixed symmetric set of cells (u, v), each
+	-- on level ground of its terrace (its floor node a full node), none on the altar's cell or
+	-- beside it, none where the path meets the rim (raster.lua arena_glow; `altar.glow`): the
+	-- crown's centre, four on its edge, four on the middle ring's diagonals, four on the rim
+	-- between the spokes; every plateau cell then reads light 3 or more, the crown's middle 7
+	-- (it read 0, the middle ring 2.6 on the mean, at GLOW_LIGHT 8; tools/r91_places)
+	FLOOR_GLOW = {{0, 0}, {4, 0}, {-4, 0}, {0, 4}, {0, -4}, {5, 5}, {5, -5}, {-5, 5}, {-5, -5},
+		{4, 10}, {-4, 10}, {4, -10}, {-4, -10}},
+}
+-- World x, z of hall coordinates (u, v) for a hall at P along (ax, az); and back.
+function N.hall_xz(h, u, v) return h.x + u * h.ax - v * h.az, h.z + u * h.az + v * h.ax end
+function N.hall_uv(h, x, z)
+	local dx, dz = x - h.x, z - h.z
+	return dx * h.ax + dz * h.az, dz * h.ax - dx * h.az
+end
+-- The hall's floor at (u, v): its level over y (2, 1 or 0 on the plateau, 0 on the path, -1
+-- a step and -2 a shelf in the lava's row on the ways out), and what it is; nil where the
+-- lava lies (or outside the hall's floor).
+function N.hall_level(u, v)
+	local H = N.HALL
+	local d2 = u * u + v * v
+	if d2 <= H.R * H.R then
+		if d2 <= H.CROWN * H.CROWN then return 2, "plateau" end
+		if d2 <= H.MIDDLE * H.MIDDLE then return 1, "plateau" end
+		return 0, "plateau"
+	end
+	-- (the path's last row meets the rim beside the plateau's one cell there, -13 0: three
+	-- wide onto it)
+	if v >= -1 and v <= 1 and u >= H.PATH_FROM and u <= H.PATH_TO + 1 then return 0, "path" end
+	if u >= H.PATH_FROM and u <= H.PATH_TO then
+		local av = v < 0 and -v or v
+		if av <= 3 then
+			for _, u0 in ipairs(H.SHELF_U) do
+				if u >= u0 - 1 and u <= u0 + 1 then return av == 2 and -1 or -2, "shelf" end
+			end
+		end
+		return nil
+	end
+	-- the spokes round the plateau: a band of 1.2 per level (an orthogonal step changes the
+	-- radius by one at most, so no level is skipped), a ray's cells within 1.5 of it (the
+	-- landing within 2.5: five wide)
+	local d = sqrt(d2)
+	if d > 16.7 then return nil end
+	local level = d <= 14.3 and 0 or (d <= 15.5 and -1 or -2)
+	-- (the landing from the rim's edge, five wide onto it)
+	if v >= -2 and v <= 2 and u >= H.LANDING_U - 1 and u <= H.LANDING_U + 2 then
+		return level, "landing"
+	end
+	for _, deg in ipairs(H.SPOKES) do
+		local a = deg * math.pi / 180
+		local cu, cv = math.cos(a), math.sin(a)
+		local along, across = u * cu + v * cv, v * cu - u * cv
+		if along > 0 and across >= -1.5 and across <= 1.5 then return level, "shelf" end
+	end
+	return nil
+end
+-- The arena's zone for the creatures' calm (as the arrival hall's, N.calm_zone): the path
+-- and its shelves' feet rows; every creature keeps its reach from it (the plateau lies 34
+-- from every other walking cell: proofs.lua arena "reach").
+function N.arena_zone(h)
+	local H = N.HALL
+	local x1, z1 = N.hall_xz(h, H.PATH_FROM, -3)
+	local x2, z2 = N.hall_xz(h, H.PATH_TO + 1, 3)
+	return {x1 = min(x1, x2), x2 = max(x1, x2), z1 = min(z1, z2), z2 = max(z1, z2), y1 = h.y - 2, y2 = h.y}
+end
+-- The encounter's data (Round 91 HALL; the read interface's `altar`, main.lua, for ALTAR
+-- and BOSS): every position a node position (feet cells: the floor node is one below),
+-- lists in a fixed order. `h` the hall (x, z the plateau's centre, y the rim's feet row,
+-- ax, az its axis), `s` its site (the beach).
+function N.arena_data(h, s)
+	local H = N.HALL
+	local function at(u, v, dy)
+		local x, z = N.hall_xz(h, u, v)
+		return {x = x, y = h.y + dy, z = z}
+	end
+	local d = {site = s.id, axis = {x = h.ax, z = h.az}, centre = {x = h.x, y = h.y, z = h.z},
+		radius = H.R, middle = H.MIDDLE, crown = H.CROWN, pool = H.POOL, reach = H.REACH,
+		-- (the pool's natural outline lies within pool_hi of P: the lake a player can wade,
+		-- the arena's bound; Round 91 fix round)
+		pool_hi = H.POOL_HI,
+		node = at(H.ALTAR_U, 0, 0), facing = {x = -h.ax, z = -h.az}, beach = at(H.RETURN_U, 0, 0),
+		plateau = {}, path = {}, shelves = {}, bailiffs = {}, landing = {}, column = {}, glow = {}}
+	-- (the plateau's cells whose floor node glows, Round 91 PLACES)
+	for _, q in ipairs(H.FLOOR_GLOW) do
+		local l = N.hall_level(q[1], q[2])
+		d.glow[#d.glow + 1] = at(q[1], q[2], l)
+	end
+	-- (the altar's own cell holds its node, Round 91 PLACES: 528 cells)
+	for u = -H.R, H.R do
+		for v = -H.R, H.R do
+			local l, kind = N.hall_level(u, v)
+			if kind == "plateau" and not (u == H.ALTAR_U and v == 0) then d.plateau[#d.plateau + 1] = at(u, v, l) end
+		end
+	end
+	for u = H.PATH_FROM, H.PATH_TO + 1 do
+		for v = -1, 1 do
+			local _, kind = N.hall_level(u, v)
+			if kind == "path" then d.path[#d.path + 1] = at(u, v, 0) end
+		end
+	end
+	-- the ways out of the lava: beside the path (from the beach on, the -v side first), then
+	-- round the plateau by angle; each with its cells (levels 0, -1, -2) and `out`, the
+	-- shelf's middle cell in the lava's row, where one climbs out
+	for _, u0 in ipairs(H.SHELF_U) do
+		for _, sg in ipairs({-1, 1}) do
+			local sh = {kind = "path", cells = {}, out = at(u0, 3 * sg, -2)}
+			for u = u0 - 1, u0 + 1 do
+				for k = 2, 3 do sh.cells[#sh.cells + 1] = at(u, k * sg, k == 2 and -1 or -2) end
+			end
+			d.shelves[#d.shelves + 1] = sh
+		end
+	end
+	for _, deg in ipairs(H.SPOKES) do
+		local a = deg * math.pi / 180
+		local cu, cv = math.cos(a), math.sin(a)
+		local sh = {kind = "plateau", deg = deg, cells = {}}
+		for u = -17, 17 do
+			for v = -17, 17 do
+				local l, kind = N.hall_level(u, v)
+				local along, across = u * cu + v * cv, v * cu - u * cv
+				if kind == "shelf" and u * u + v * v > H.R * H.R and along > 0 and abs(across) <= 1.5 then
+					sh.cells[#sh.cells + 1] = at(u, v, l)
+				end
+			end
+		end
+		sh.out = at(floor(16 * cu + 0.5), floor(16 * cv + 0.5), -2)
+		d.shelves[#d.shelves + 1] = sh
+		for _, b in ipairs(H.BAILIFFS) do
+			if b == deg then d.bailiffs[#d.bailiffs + 1] = #d.shelves end
+		end
+	end
+	for u = H.LANDING_U - 1, H.LANDING_U + 2 do
+		for v = -2, 2 do
+			local l, kind = N.hall_level(u, v)
+			if kind == "landing" then d.landing[#d.landing + 1] = at(u, v, l) end
+		end
+	end
+	for dy = -2, H.COLUMN_ROWS - 3 do
+		for u = H.COLUMN_U, H.COLUMN_U + 2 do
+			for v = -1, 1 do d.column[#d.column + 1] = at(u, v, dy) end
+		end
+	end
+	-- LAVA's session box (grug_nether.demonic_lava open, read_heights): every cell above,
+	-- from the lava's row (read_heights finds no floor over the lake there) to the column's top
+	local b = {x1 = math.huge, x2 = -math.huge, z1 = math.huge, z2 = -math.huge}
+	for _, list in ipairs({d.plateau, d.path, d.landing, d.column}) do
+		for _, q in ipairs(list) do
+			b.x1, b.x2, b.z1, b.z2 = min(b.x1, q.x), max(b.x2, q.x), min(b.z1, q.z), max(b.z2, q.z)
+		end
+	end
+	for _, sh in ipairs(d.shelves) do
+		for _, q in ipairs(sh.cells) do
+			b.x1, b.x2, b.z1, b.z2 = min(b.x1, q.x), max(b.x2, q.x), min(b.z1, q.z), max(b.z2, q.z)
+		end
+	end
+	d.box = {min = {x = b.x1, y = h.y - 3, z = b.z1}, max = {x = b.x2, y = h.y + H.COLUMN_ROWS - 3, z = b.z2}}
+	return d
+end
+-- A statue gallery's statues (STATUE_AT along the free diagonals, 2 x 2) lie this far from
+-- its centre at most: CAST's Latchstones perch beside them (nether_places.lua).
+N.STATUE_REACH = 13
+-- The creatures keep their reach from every calm zone (the hall's and the arena's): the
+-- distance from feet at (x, y, z) to the nearest.
+function N.calm_far(zones, x, y, z)
+	local best = math.huge
+	for _, zone in ipairs(zones) do best = min(best, N.calm_dist(zone, x, y, z)) end
+	return best
+end
 -- The drops (a shaft from a cavern into the poison lake below it) and the mini-boss
 -- sites, chosen before the relief: the mini-boss's cavern holds its 9 x 9 ground.
 N.BOSS_APART = 100
+-- The calm zones of a level: the arrival hall's and the altar's arena's (N.arena_zone).
+local function calm_zones(g)
+	local zones = {N.calm_zone(g.sites[g.hall])}
+	if g.arena then zones[2] = N.arena_zone(g.arena) end
+	return zones
+end
 local function choose_sites(p, r, g)
 	local S = g.sites
 	-- (a drop's upper cavern is the one on the floor above whose inner floor lies over the
@@ -495,13 +757,13 @@ local function choose_sites(p, r, g)
 	-- worm fields first (the brood mother's nest), then any, two on one floor at least
 	-- BOSS_APART nodes apart
 	local by_floor = {}
-	local calm = N.calm_zone(S[g.hall])
+	local calm = calm_zones(g)
 	for id = 1, #S do
 		local s = S[id]
 		if s.open and (s.type == "worm_field" or s.type == "sulphur_grotto" or
 				s.type == "plain" or s.type == "chasm") and not s.channel and not s.drop and
 				(not well[id] or s.reach - 2 >= N.PLATEAU + 2) and dist[id] and dist[id] >= 2 and s.rmin >= 8 and
-				N.calm_dist(calm, s.x, s.y, s.z) >= N.CALM.boss then
+				N.calm_far(calm, s.x, s.y, s.z) >= N.CALM.boss then
 			by_floor[s.k] = by_floor[s.k] or {}
 			table.insert(by_floor[s.k], {id = id, score = (s.type == "worm_field" and 1000 or 0) +
 				dist[id] * 10 + r.int(0, 4)})
@@ -592,6 +854,1565 @@ function N.waystone_spot(g, hall)
 	return nil
 end
 
+-- ---- the places of interest (Round 91 PLACES; round91-plan.md section 2.2 and 2.6, the POI
+-- design r91/poi/design.md) ------------------------------------------------------------
+-- `pois` places a floor (4: 32 a layout), eight kinds, each in a cavern of its type that is
+-- neither the hall, beside the hall, a mini-boss's nest, a cavern the lava runs through nor
+-- one with a drop's hole, never beside another of its kind; the kinds dealt to the floors
+-- by their bands (N.PLACE `floors`), the Ember Waystones one every two floors. A place is
+-- laid out in its cavern's own axes: u along `axis` (a cardinal direction, away from the
+-- ways where it can) toward its head (the strongbox, the lectern, the stone, the bloom), v
+-- across it (v = u turned a quarter toward +z from +x, as the altar's hall). Its ground is
+-- held by hard relief zones at fixed levels (a level floor, a dais, terraces, a pit), and
+-- everything it writes (N.place_cells: decor nodes, a geyser's vent stones, a pool, statues on
+-- their plinths) and every spot stands on one of them, so every level is known here; the ways'
+-- mouths take their levels from them (plan_relief). Its creatures replace the cavern's
+-- arrangement. The forms per kind (three, the waystone one) are dealt in turn over the
+-- layout, never one form twice on a floor; each is laid out for the cavern it gets (a
+-- plain's narrowest radius is 7 to 10 after PACK, so the design's footprints shrink).
+N.PLACE = {
+	geysers = {types = {"sulphur_grotto"}, floors = {1, 99}, forms = {"lanes", "ring", "terraces"}},
+	counting_house = {types = {"plain"}, floors = {1, 99}, forms = {"office", "ledger_hall", "strongroom"}},
+	cathedral = {types = {"statue_gallery"}, floors = {2, 99}, forms = {"nave", "crossing", "chapter_ring"},
+		boss = "lintel_wardens"},
+	voices = {types = {"plain"}, floors = {2, 99}, forms = {"colonnade", "rotunda", "choir"},
+		boss = "widow_of_echoes"},
+	bone_bridge = {types = {"gallery"}, floors = {1, 98}, forms = {"straight", "dogleg", "star", "spur"},
+		boss = "plumb_collector"},
+	camp = {types = {"plain", "worm_field", "chasm"}, floors = {1, 5}, forms = {"barricade", "ledge", "scattered"}},
+	nest = {types = {"worm_field"}, floors = {1, 99}, forms = {"pit", "wall", "field"}, boss = "cradleback"},
+	waystone = {types = {"plain", "worm_field"}, floors = {2, 99}, forms = {"stone_ring"}},
+}
+-- the kinds in the order their caverns are sought on a floor (the scarcest first)
+N.PLACE_ORDER = {"bone_bridge", "cathedral", "nest", "geysers", "waystone", "voices", "counting_house", "camp"}
+-- The mini-bosses' rooms (MODEL's handover: a square of n nodes, `rows` free over it) where
+-- one holds a place of its family (the user's Q6: at most one each a layout, counted as one
+-- of its floor's mini-boss sites; MINIBOSS reads `boss` and `spots.boss`).
+N.BOSS_ROOM = {lintel_wardens = {8, 5}, widow_of_echoes = {7, 4}, plumb_collector = {9, 5}, cradleback = {9, 4}}
+-- A geyser's cloud (grug_nether gas.lua; the design: radius 2 to 3, a period of 6 to 10 s)
+N.VENT_R, N.VENT_PERIOD = 2, {6, 10}
+-- the fewest vents a geysers place and a nest has (the design: 4 to 9 and 5 to 9; a nest's
+-- since Round 91 NEST: N.NEST)
+N.GEYSER_VENTS, N.NEST_VENTS = 4, 7
+-- The Worm Nest's sacs and vents (Round 91 NEST, the user after WIRE: "raise the number of sacs
+-- and the number of worms allowed at most a little, so that players get real problems if they
+-- do not destroy the sacs"; the coordinator's default, about half more, until his word):
+-- `sacs` the sacs a nest plans, the larger caverns' (footprint F of `large` and more) and the
+-- smaller ones' (was three to five), on the place's rim (a ring of cells F - 1 to F from its
+-- centre), spread round it, never on a vent, in a way's mouth or the Cradleback's room; fewer
+-- than `sacs_min` refuse the form; no cell lies within `reach` (a melee player's reach, the
+-- area skills' radii 3 to 5) of every sac, so nobody bursts them all from one spot. `vents`
+-- the vents it plans (each risen worm needs a free one: grug_mobs nether_cast.lua C.SAC.cap 9
+-- worms a nest), at least N.NEST_VENTS, `apart2` the squared distance two keep (was 9).
+N.NEST = {sacs = {8, 7}, large = 7, sacs_min = 6, reach = 4, vents = 9, apart2 = 5}
+-- the rows a family's spot keeps clear (CAST: three, four over a Bankbreaker's raised wrist)
+N.FAMILY_ROWS = {latchstone = 3, stillvoice = 3, bankbreaker = 4}
+-- the nodes a place writes (raster.lua R.PLACE_KINDS names them)
+-- A strongbox's coins (the user's Q4: 3, with the audit) and the camp's pack are the game
+-- logic's (grug_nether places.lua); a sac pays nothing (grug_mobs nether_places.lua).
+
+-- (u, v) of a place at (cx, cz) along (ax, az) in world x, z
+local function place_xz(q, u, v) return q.x + u * q.ax - v * q.az, q.z + u * q.az + v * q.ax end
+-- a direction (du, dv) in world x, z
+local function place_dir(q, du, dv) return du * q.ax - dv * q.az, du * q.az + dv * q.ax end
+N.place_xz, N.place_dir = place_xz, place_dir
+-- param2 of a decor node facing (fx, fz) (its front, the -z face at facedir 0), and of a
+-- statue's mesh (forward +z at facedir 0)
+local FRONT_P2 = {["0,-1"] = 0, ["-1,0"] = 1, ["0,1"] = 2, ["1,0"] = 3}
+local MESH_P2 = {["0,1"] = 0, ["1,0"] = 1, ["0,-1"] = 2, ["-1,0"] = 3}
+N.MESH_KINDS = {statue = true, statue_broken = true}
+local function local_zone_dist(k, u, v)
+	if k.r then
+		local du, dv = u - k.u, v - k.v
+		return sqrt(du * du + dv * dv) - k.r
+	end
+	local vu, vv = k.u2 - k.u1, k.v2 - k.v1
+	local len2 = vu * vu + vv * vv
+	local t = len2 > 0 and ((u - k.u1) * vu + (v - k.v1) * vv) / len2 or 0
+	if t < 0 then t = 0 elseif t > 1 then t = 1 end
+	local eu, ev = u - (k.u1 + t * vu), v - (k.v1 + t * vv)
+	return sqrt(eu * eu + ev * ev) - k.w
+end
+
+-- A place's plan in its own axes: zones (discs {u, v, r, l}, bands {u1, v1, u2, v2, w, l}),
+-- cells {u, v, dy, kind, face = {du, dv}, opt} (dy over the feet row of its ground; -1 the
+-- floor node itself; `opt` a cell that may be left out where a way needs the room),
+-- `fill` rows (a counter wall to the cavern's outline: {u, v1, v2, kind, gap = {lo, hi}}),
+-- `pillars` (buttresses floor to roof, {u, v}), spots and creatures.
+local function plan_new()
+	return {zones = {}, cells = {}, fills = {}, pillars = {}, spots = {}, packs = {}, lurks = {},
+		families = {}, vents = {}, refuges = {}, statues = {}, sacs = {}, audit = {}, pool = {}}
+end
+local function disc(pl, u, v, r, l) pl.zones[#pl.zones + 1] = {u = u, v = v, r = r, l = l} end
+local function band(pl, u1, v1, u2, v2, w, l)
+	pl.zones[#pl.zones + 1] = {u1 = u1, v1 = v1, u2 = u2, v2 = v2, w = w, l = l}
+end
+-- an octagon of bands at radius rr round (u, v), level l
+local function ring(pl, u, v, rr, w, l)
+	for k = 0, 7 do
+		local a1, a2 = k * math.pi / 4, (k + 1) * math.pi / 4
+		band(pl, u + rr * math.cos(a1), v + rr * math.sin(a1), u + rr * math.cos(a2), v + rr * math.sin(a2), w, l)
+	end
+end
+local function cell(pl, u, v, dy, kind, face, opt)
+	pl.cells[#pl.cells + 1] = {u = u, v = v, dy = dy, kind = kind, face = face, opt = opt}
+end
+local function level_of(pl, u, v)
+	for _, k in ipairs(pl.zones) do
+		if local_zone_dist(k, u, v) <= 0 then return k.l end
+	end
+	return nil
+end
+-- a statue on its plinth at (u, v) facing (fu, fv): living ones are the place's
+-- Latchstones (their stone stands in the first air cell over the plinth, CAST)
+local function statue(pl, u, v, fu, fv)
+	cell(pl, u, v, 0, "plinth")
+	pl.statues[#pl.statues + 1] = {u = u, v = v, face = {fu, fv}}
+end
+-- the face toward (0, 0) from (u, v), snapped to an axis
+local function face_in(u, v)
+	if abs(u) >= abs(v) then return {u > 0 and -1 or 1, 0} end
+	return {0, v > 0 and -1 or 1}
+end
+-- n spread points of a list, by the seed
+local function pick_spread(list, n, r)
+	local out, step = {}, #list / n
+	local off = r.float() * step
+	for i = 0, n - 1 do
+		local j = floor(off + i * step) % #list + 1
+		out[#out + 1] = list[j]
+	end
+	return out
+end
+
+-- The forms: each returns its plan for a cavern of footprint F (the spots' largest distance
+-- from its centre: the narrowest radius less 2) or nil when F is too small. `hold` asks for
+-- the mini-boss's room.
+local FORMS = {}
+-- Sulphur Geysers: vent stones in the floor, each a cloud of VENT_R one row over it on a
+-- clock (phase, a share of the period); the bloom at the head (the Sulphur-cured boon);
+-- refuges outside every cloud; vents never linked (more than 2 VENT_R + LINK apart: a chain
+-- never runs between them; the clock is the place's, not a chain's)
+FORMS.lanes = function(F)
+	if F < 5 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F + 0.5, 0)
+	-- rows six apart across the grotto, firing as a wave toward the bloom
+	local rows = F >= 9 and {-6, 0, 6} or {-4, 2}
+	for i, u in ipairs(rows) do
+		for _, v in ipairs({-3, 3}) do pl.vents[#pl.vents + 1] = {u = u, v = v, phase = (i - 1) / #rows} end
+	end
+	cell(pl, F, 0, 0, "bloom", {-1, 0})
+	pl.spots.bloom = {u = F, v = 0, front = {u = F - 1, v = 0}}
+	pl.packs[1] = {u = rows[1] + 3, v = 0}
+	return pl
+end
+FORMS.ring = function(F)
+	if F < 5 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F + 0.5, 0)
+	-- vents round the bloom; opposite ones fire in turn, so the safe side turns round it
+	local at = {{3, 3}, {-3, 3}, {-3, -3}, {3, -3}}
+	if F >= 7 then
+		at = {}
+		for k = 0, 4 do
+			local a = (k + 0.5) * 2 * math.pi / 5
+			at[#at + 1] = {floor(5 * math.cos(a) + 0.5), floor(5 * math.sin(a) + 0.5)}
+		end
+	end
+	for k, q in ipairs(at) do pl.vents[#pl.vents + 1] = {u = q[1], v = q[2], phase = ((k - 1) % 2) / 2} end
+	cell(pl, 0, 0, 0, "bloom", {-1, 0})
+	pl.spots.bloom = {u = 0, v = 0, front = {u = -1, v = 0}}
+	pl.packs[1] = F >= 7 and {u = 1, v = 1} or {u = 0, v = 2}
+	return pl
+end
+FORMS.terraces = function(F)
+	if F < 5 then return nil end
+	local pl = plan_new()
+	-- terraces climbing toward the bloom, each a level a band (two zones a level apart keep
+	-- three nodes between them: raster.lua level_grid), their vents firing together from
+	-- the bottom up: two in the smaller grottos (the bloom's terrace has none), three where
+	-- the grotto has room
+	if F >= 8 then
+		band(pl, -7, -F, -7, F, 1, 0)
+		band(pl, -2, -F, -2, F, 1, 1)
+		disc(pl, F - 2, 0, 3, 2)
+		pl.vents = {{u = -7, v = -3, phase = 0}, {u = -7, v = 3, phase = 0}, {u = -2, v = 0, phase = 1 / 3},
+			{u = F - 2, v = -3, phase = 2 / 3}, {u = F - 2, v = 3, phase = 2 / 3}}
+		pl.packs[1] = {u = -2, v = -4}
+	else
+		band(pl, -2, -F, -2, F, 1, 0)
+		disc(pl, F - 1, 0, 2, 1)
+		pl.vents = {{u = -2, v = -3, phase = 0}, {u = -2, v = 3, phase = 0.5}}
+		pl.packs[1] = {u = F - 1, v = 1}
+	end
+	cell(pl, F, 0, 0, "bloom", {-1, 0})
+	pl.spots.bloom = {u = F, v = 0, front = {u = F - 1, v = 0}}
+	return pl
+end
+-- Counting House of the Undertithe: the strongbox (3 coins a character and reset, the
+-- audit's Wicklings at `audit`), desks with coin heaps, a counter
+local function desks(pl, u_from, u_to, F, r)
+	for u = u_from, u_to, -3 do
+		for _, v in ipairs({-3, -2, 2, 3}) do
+			if u * u + v * v <= F * F then
+				cell(pl, u, v, 0, "desk", {1, 0}, true)
+				if r.chance(0.4) then cell(pl, u, v, 1, "coin_heap", nil, true) end
+			end
+		end
+	end
+end
+FORMS.office = function(F, r)
+	if F < 5 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F + 0.5, 0)
+	for v = 2, F do
+		for _, sg in ipairs({-1, 1}) do
+			if (F - 2) * (F - 2) + v * v <= (F + 0.5) * (F + 0.5) then cell(pl, F - 2, sg * v, 0, "counter", {-1, 0}) end
+		end
+	end
+	cell(pl, F, 0, 0, "strongbox", {-1, 0})
+	pl.spots.box = {u = F, v = 0, front = {u = F - 1, v = 0}}
+	pl.audit = {{u = F - 1, v = -2}, {u = F - 1, v = 2}}
+	desks(pl, F - 5, -F + 2, F, r)
+	pl.packs[1] = {u = F - 5, v = 0}
+	return pl
+end
+FORMS.ledger_hall = function(F, r)
+	if F < 7 then return nil end
+	local pl = plan_new()
+	-- the counter's dais a level up at the head, the hall's floor below it (three nodes
+	-- between them)
+	disc(pl, F - 1, 0, 1.5, 1)
+	disc(pl, -1, 0, F - 4.5, 0)
+	cell(pl, F, 0, 0, "strongbox", {-1, 0})
+	pl.spots.box = {u = F, v = 0, front = {u = F - 1, v = 0}}
+	pl.audit = {{u = F - 1, v = -1}, {u = F - 2, v = 0}}
+	desks(pl, F - 6, -F + 2, F, r)
+	pl.families[1] = {family = "stillvoice", u = F - 1, v = 1, face = {-1, 0}}
+	return pl
+end
+FORMS.strongroom = function(F, r)
+	if F < 5 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F + 0.5, 0)
+	-- a counter wall across the whole cavern (to its outline: `fills`) with one gap two wide
+	pl.fills[1] = {u = 1, kind = "counter", face = {-1, 0}, gap = {0, 1}}
+	cell(pl, F, 0, 0, "strongbox", {-1, 0})
+	pl.spots.box = {u = F, v = 0, front = {u = F - 1, v = 0}}
+	pl.audit = {{u = 3, v = -2}, {u = 3, v = 3}}
+	desks(pl, -3, -F + 2, F, r)
+	pl.families[1] = {family = "bankbreaker", u = -1, v = 0, face = {-1, 0}}
+	return pl
+end
+-- Gargoyle Cathedral: statues on plinths (2 to 4 living: the Latchstones), the lectern
+-- (the Stone Ward boon)
+FORMS.nave = function(F, r, hold)
+	if F < 8 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F, 0)
+	local a = F >= 14 and 3 or 2
+	local top = hold and F - 10 or F - 4
+	for u = -F + 3, top, 3 do
+		for _, sg in ipairs({-1, 1}) do
+			local v = sg * (a + 1)
+			if u * u + v * v <= (F - 1) * (F - 1) then statue(pl, u, v, 0, -sg) end
+		end
+	end
+	cell(pl, F, 0, 0, "lectern", {-1, 0})
+	pl.spots.lectern = {u = F, v = 0, front = {u = F - 1, v = 0}}
+	if hold then pl.room = {u = F - 6, v = 0} end
+	return pl
+end
+FORMS.crossing = function(F, r, hold)
+	if F < 9 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F, 0)
+	local ds = {5}
+	if F >= 11 then ds[2] = 8 end
+	for _, d in ipairs(ds) do
+		for _, sg in ipairs({-1, 1}) do
+			for _, sv in ipairs({-1, 1}) do
+				statue(pl, sg * d, sv * 2, -sg, 0)
+				statue(pl, sv * 2, sg * d, 0, -sg)
+			end
+		end
+	end
+	cell(pl, F, 0, 0, "lectern", {-1, 0})
+	pl.spots.lectern = {u = F, v = 0, front = {u = F - 1, v = 0}}
+	if hold then return nil end
+	return pl
+end
+FORMS.chapter_ring = function(F, r, hold)
+	if F < 8 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F, 0)
+	local rr = F - 2
+	local n = min(14, max(8, floor(2 * math.pi * rr / 4)))
+	local seen = {}
+	for k = 0, n - 1 do
+		local a = (k + 0.5) * 2 * math.pi / n
+		local u, v = floor(rr * math.cos(a) + 0.5), floor(rr * math.sin(a) + 0.5)
+		if not seen[u .. "," .. v] then
+			seen[u .. "," .. v] = true
+			local f = face_in(u, v)
+			statue(pl, u, v, f[1], f[2])
+		end
+	end
+	cell(pl, 0, 0, 0, "lectern", {-1, 0})
+	pl.spots.lectern = {u = 0, v = 0, front = {u = -1, v = 0}}
+	if hold then return nil end
+	return pl
+end
+-- Hall of Voices: a sunken pool of poison one node deep (its water in the floor's row, so
+-- its bank is a way out everywhere), buttresses floor to roof, the Stillvoices behind
+-- them, the speaking stone at the head (the boon against the draw once they are dead)
+FORMS.colonnade = function(F, r, hold)
+	if F < 5 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F + 0.5, 0)
+	local top = hold and -F + 6 or F - 3
+	for u = -F + 3, top do
+		if u ~= -1 and u ~= 0 then
+			for _, v in ipairs({-1, 0}) do pl.pool[#pl.pool + 1] = {u = u, v = v} end
+		end
+	end
+	for _, u in ipairs(F >= 7 and {-4, 0, 4} or {-3, 0, 3}) do
+		for _, v in ipairs({-3, 2}) do
+			if u * u + v * v <= F * F then pl.pillars[#pl.pillars + 1] = {u = u, v = v} end
+		end
+	end
+	-- (each Stillvoice right behind a buttress, the buttress between her and the pool)
+	local us = F >= 7 and {-4, 4} or {-3, 3}
+	for _, q in ipairs({{us[1], -4}, {us[2], 3}, {us[2], -4}, {us[1], 3}}) do
+		pl.families[#pl.families + 1] = {family = "stillvoice", u = q[1], v = q[2], face = {0, q[2] > 0 and -1 or 1}}
+	end
+	cell(pl, F, 0, 0, "speaking_stone", {-1, 0})
+	pl.spots.stone = {u = F, v = 0, front = {u = F - 1, v = 0}}
+	if hold then pl.room = {u = F - 4, v = 0} end
+	return pl
+end
+FORMS.rotunda = function(F, r, hold)
+	if F < 7 or hold then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F + 0.5, 0)
+	for u = -4, 4 do
+		for v = -4, 4 do
+			local d = sqrt(u * u + v * v)
+			if d > 2.5 and d <= 3.5 and not (u < 0 and v >= -1 and v <= 1) then
+				pl.pool[#pl.pool + 1] = {u = u, v = v}
+			end
+		end
+	end
+	-- (the buttresses just outside the pool's ring, the Stillvoices behind them as far out as
+	-- the cavern allows: review L3, a buttress between each and the pool)
+	local rb, rv = 4.5, min(6, F - 0.5)
+	for k = 0, 5 do
+		local a = (k + 0.5) * math.pi / 3
+		pl.pillars[#pl.pillars + 1] = {u = floor(rb * math.cos(a) + 0.5), v = floor(rb * math.sin(a) + 0.5)}
+	end
+	-- (behind four of the six buttresses, on their rays)
+	for _, k in ipairs({0, 1, 3, 4}) do
+		local a = (k + 0.5) * math.pi / 3
+		local u, v = floor(rv * math.cos(a) + 0.5), floor(rv * math.sin(a) + 0.5)
+		local f = face_in(u, v)
+		pl.families[#pl.families + 1] = {family = "stillvoice", u = u, v = v, face = f}
+	end
+	cell(pl, 1, 0, 0, "speaking_stone", {-1, 0})
+	pl.spots.stone = {u = 1, v = 0, front = {u = 0, v = 0}}
+	return pl
+end
+FORMS.choir = function(F, r, hold)
+	if F < 5 or hold then return nil end
+	local pl = plan_new()
+	-- a row a level up at the back, stepping down to the pool at the head (three nodes
+	-- between the two zones)
+	band(pl, -F + 1.5, -F, -F + 1.5, F, 1, 1)
+	band(pl, 3.25, -F, 3.25, F, F - 2.25, 0)
+	for u = F - 1, F do
+		for v = -2, 2 do pl.pool[#pl.pool + 1] = {u = u, v = v} end
+	end
+	for _, q in ipairs({{-F + 1, -3}, {-F + 1, 3}, {-F + 2, 0}, {-F + 2, -5}}) do
+		if q[1] * q[1] + q[2] * q[2] <= F * F then
+			pl.families[#pl.families + 1] = {family = "stillvoice", u = q[1], v = q[2], face = {1, 0}}
+		end
+	end
+	for _, q in ipairs({{1, -4}, {1, 4}}) do pl.pillars[#pl.pillars + 1] = {u = q[1], v = q[2]} end
+	cell(pl, F - 2, 0, 0, "speaking_stone", {-1, 0})
+	pl.spots.stone = {u = F - 2, v = 0, front = {u = F - 3, v = 0}}
+	return pl
+end
+-- Fallen Camp: the supply pack (once per character and reset), crates, bedrolls, a cold fire
+-- ring, a banner of no faction, a torn shelter fly and a spilled cookpot: a camp lived in, then
+-- fled (Round 91 WIRE: the art's plans, tools/r91_art/HANDOVER.md "Placement sketches", in the
+-- form's own axes: the plans' x is u, their z is v, each piece with its facedir there, front -v
+-- at 0, -u at 1, +v at 2, +u at 3). Every piece but the pack and the hearth is optional (left
+-- out where a way's mouth needs the room); the pack's front cell stays free, and in the
+-- scattered form the banner's creature spot.
+local CAMP_FACE = {[0] = {0, -1}, {-1, 0}, {0, 1}, {1, 0}}
+local function piece(pl, u, v, kind, fd, opt)
+	for _, c in ipairs(pl.cells) do
+		if c.u == u and c.v == v then return end
+	end
+	cell(pl, u, v, 0, kind, CAMP_FACE[fd], opt)
+end
+-- A plan mirrored across its axis (v to -v; a piece's facing with it): a camp tries each turn
+-- and its mirror and keeps the one that keeps the most of its plan (plan_places try)
+local function mirror(pl)
+	local function m(q)
+		if q.v then q.v = -q.v end
+		if q.v1 then q.v1, q.v2 = -q.v1, -q.v2 end
+		if q.face then q.face = {q.face[1], -q.face[2]} end
+		if q.front then m(q.front) end
+	end
+	for _, list in ipairs({pl.zones, pl.cells, pl.packs, pl.families, pl.vents, pl.sacs, pl.statues, pl.audit,
+			pl.pool, pl.pillars}) do
+		for _, q in ipairs(list) do m(q) end
+	end
+	for _, sp in pairs(pl.spots) do m(sp) end
+	return pl
+end
+-- The barricade (the plan as drawn: a ring of crates with a three-cell break on each side
+-- along the axis, the bedrolls kicked back at the four corners inside, the fly against the back
+-- wall, the kettle beside the cold fire, the pack facing the fire)
+FORMS.barricade = function(F)
+	if F < 5 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F + 0.5, 0)
+	piece(pl, 0, 0, "fire_ring", 0)
+	piece(pl, 0, 2, "supply_pack", 0)
+	pl.spots.stash = {u = 0, v = 2, front = {u = 0, v = 1}}
+	for _, q in ipairs({{1, 0, "spilled_pot", 0}, {0, -2, "fallen_fly", 1}, {1, -3, "banner", 2},
+			{-2, -2, "bedroll", 2}, {2, -2, "bedroll", 2}, {-2, 2, "bedroll", 0}, {2, 2, "bedroll", 0},
+			{-1, -4, "crate", 3}, {0, -4, "crate", 0}, {1, -4, "crate", 1}, {-3, -3, "crate", 3},
+			{-2, -3, "crate", 0}, {2, -3, "crate", 0}, {3, -3, "crate", 1}, {-3, -2, "crate", 1},
+			{3, -2, "crate", 3}, {-3, 2, "crate", 1}, {3, 2, "crate", 3}, {-3, 3, "crate", 3},
+			{-2, 3, "crate", 0}, {2, 3, "crate", 0}, {3, 3, "crate", 1}, {-1, 4, "crate", 3},
+			{0, 4, "crate", 0}, {1, 4, "crate", 1}}) do
+		piece(pl, q[1], q[2], q[3], q[4], true)
+	end
+	pl.packs[1] = {u = -2, v = 0}
+	return pl
+end
+-- The ledge (the plan: the hearth's disc of radius 2 a level up at the head, the pack on its
+-- far lip facing back, the kettle off to one side; the snapped fly and a crate on the lower
+-- approach, either side of the line from the entrance, inside the lower ground's disc: a level
+-- needs 1.5 nodes, so nothing of the lower ground lies within 3 of the ledge)
+FORMS.ledge = function(F)
+	if F < 7 then return nil end
+	local pl = plan_new()
+	disc(pl, F - 2, 0, 2, 1)
+	disc(pl, -2, 0, F - 5, 0)
+	local h = F - 3 -- (the plan's x 0 at u F - 3: its hearth at F - 2)
+	piece(pl, h + 1, 0, "fire_ring", 1)
+	piece(pl, h + 3, 0, "supply_pack", 1)
+	pl.spots.stash = {u = F, v = 0, front = {u = F - 1, v = 0}}
+	for _, q in ipairs({{1, -2, "bedroll", 2}, {0, -1, "banner", 3}, {2, -1, "spilled_pot", 2},
+			{1, 2, "bedroll", 0}}) do
+		piece(pl, h + q[1], q[2], q[3], q[4], true)
+	end
+	piece(pl, F - 8, -1, "crate", 2, true)
+	piece(pl, F - 8, 1, "fallen_fly", 0, true)
+	pl.packs[1] = {u = -2, v = 0}
+	return pl
+end
+-- Scattered (the plan worked outwards from the stash and the banner: the pack on the rim facing
+-- in, a fly two cells before it past its free front cell, the cold fire, a bedroll and the
+-- kettle round the middle, a second fly near the rear by the banner; the crates the seed
+-- scatters as before, where they fit)
+FORMS.scattered = function(F, r)
+	if F < 5 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F + 0.5, 0)
+	local a0 = r.float() * 2 * math.pi
+	local su, sv = floor((F - 1) * math.cos(math.pi / 6) + 0.5), floor((F - 1) * math.sin(math.pi / 6) + 0.5)
+	local f = face_in(su, sv)
+	cell(pl, su, sv, 0, "supply_pack", f)
+	pl.spots.stash = {u = su, v = sv, front = {u = su + f[1], v = sv + f[2]}}
+	-- (the cells kept free: the pack's front, the banner's creature spot, the pack's)
+	local free = {[(su + f[1]) .. "," .. (sv + f[2])] = true, ["0," .. (-F + 3)] = true, ["-2,1"] = true}
+	local function put(u, v, kind, fd)
+		if not free[u .. "," .. v] then piece(pl, u, v, kind, fd, true) end
+	end
+	put(-1, -F + 2, "banner", 2)
+	put(0, 1, "fire_ring", 2)
+	put(-1, -1, "bedroll", 2)
+	put(2, -1, "spilled_pot", 0)
+	put(su + 2 * f[1], sv + 2 * f[2], "fallen_fly", 3)
+	put(1, -F + 4, "fallen_fly", 3)
+	for k = 0, 6 do
+		local a = a0 + k * 2 * math.pi / 7
+		local d = 2.5 + (F - 3.5) * r.float()
+		local u, v = floor(d * math.cos(a) + 0.5), floor(d * math.sin(a) + 0.5)
+		if abs(u - su) + abs(v - sv) > 2 and (u ~= 0 or v ~= 0) then put(u, v, "crate", k % 4) end
+	end
+	pl.families[1] = {family = "stillvoice", u = 0, v = -F + 3, face = {0, -1}}
+	pl.packs[1] = {u = -2, v = 1}
+	return pl
+end
+-- Worm Nest: vents (a worm lies buried at one, a new worm rises at one; plain floor, no vent
+-- stone since Round 91 VENT), the brood sacs' spots, worms at vents.
+-- The sacs' spots are candidates (Round 91 NEST): every cell of the place's rim, F - 1 to F from
+-- its centre, by angle round it; realize takes N.NEST.sacs of those that may hold one, spread.
+local function nest_rim(pl, F)
+	local rim = {}
+	for u = -F, F do
+		for v = -F, F do
+			local d2 = u * u + v * v
+			if d2 > (F - 1) * (F - 1) and d2 <= F * F then
+				rim[#rim + 1] = {u = u, v = v, a = math.atan2(v, u), d2 = d2}
+			end
+		end
+	end
+	table.sort(rim, function(a, b)
+		if a.a ~= b.a then return a.a < b.a end
+		return a.d2 < b.d2
+	end)
+	for _, q in ipairs(rim) do pl.sacs[#pl.sacs + 1] = {u = q.u, v = q.v} end
+end
+-- (vents n at most, scattered between `inner` and F - 1 from the centre, N.NEST.apart2 apart;
+-- `ok(u, v)` a further rule)
+local function nest_scatter(pl, F, r, inner, n, ok_at)
+	local tries = 0
+	while #pl.vents < n and tries < 200 do
+		tries = tries + 1
+		local a, d = r.float() * 2 * math.pi, inner + (F - 1 - inner) * r.float()
+		local u, v = floor(d * math.cos(a) + 0.5), floor(d * math.sin(a) + 0.5)
+		local ok = u * u + v * v <= (F - 1) * (F - 1) and (not ok_at or ok_at(u, v))
+		for _, q in ipairs(pl.vents) do
+			if ok and (q.u - u) * (q.u - u) + (q.v - v) * (q.v - v) < N.NEST.apart2 then ok = false end
+		end
+		if ok then pl.vents[#pl.vents + 1] = {u = u, v = v} end
+	end
+end
+FORMS.pit = function(F, r, hold)
+	if F < 5 or hold then return nil end
+	local pl = plan_new()
+	-- a pit a level down in the middle, the vents on a ring round it
+	local rr = max(4.5, F - 1)
+	disc(pl, 0, 0, 1, -1)
+	-- (the ring a node wide to either side: the sacs' rim on it, Round 91 NEST)
+	ring(pl, 0, 0, rr, 1, 0)
+	local n = min(N.NEST.vents, max(5, floor(2 * math.pi * rr / 3)))
+	for k = 0, n - 1 do
+		local a = (k + 0.25) * 2 * math.pi / n
+		pl.vents[#pl.vents + 1] = {u = floor(rr * math.cos(a) + 0.5), v = floor(rr * math.sin(a) + 0.5)}
+	end
+	nest_rim(pl, F)
+	return pl
+end
+FORMS.wall = function(F, r, hold)
+	if F < 5 or hold then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F + 0.5, 0)
+	-- the vents in two rows along one wall (its +v half), the sacs round the rim
+	for _, rr in ipairs({F - 1, F - 3}) do
+		local n = max(1, floor(math.pi * rr / 2.5))
+		for k = 0, n do
+			local a = k * math.pi / n
+			local u, v = floor(rr * math.cos(a) + 0.5), floor(rr * math.sin(a) + 0.5)
+			local ok = v >= 0
+			for _, q in ipairs(pl.vents) do
+				if ok and (q.u - u) * (q.u - u) + (q.v - v) * (q.v - v) < N.NEST.apart2 then ok = false end
+			end
+			if ok and #pl.vents < N.NEST.vents then pl.vents[#pl.vents + 1] = {u = u, v = v} end
+		end
+	end
+	nest_rim(pl, F)
+	return pl
+end
+FORMS.field = function(F, r, hold)
+	if F < 5 then return nil end
+	if hold and F < 7 then return nil end
+	local pl = plan_new()
+	disc(pl, 0, 0, F + 0.5, 0)
+	nest_scatter(pl, F, r, hold and 6 or (F < 6 and 1 or 2), N.NEST.vents, hold and function(u, v) return max(abs(u), abs(v)) > 4 end)
+	nest_rim(pl, F)
+	if hold then pl.room = {u = 0, v = 0} end
+	return pl
+end
+-- Ember Waystone: a ring of six standing stones round a low dais, the waystone's spot in
+-- its middle (the stone is the game logic's, as ENTRY's in the hall)
+FORMS.stone_ring = function(F, r)
+	if F < 5 then return nil end
+	local pl = plan_new()
+	-- the low dais (a level up, its four sides on it) where the cavern has room for three
+	-- nodes between it and the stones' ring, else level ground
+	local rr = F >= 6 and 5 or 4
+	if F >= 6 then
+		disc(pl, 0, 0, 1, 1)
+		ring(pl, 0, 0, rr, 1, 0)
+	else
+		disc(pl, 0, 0, F + 0.5, 0)
+	end
+	disc(pl, -F + 1, 0, 1, 0)
+	for k = 0, 5 do
+		local a = (k + 0.5) * math.pi / 3
+		local u, v = floor(rr * math.cos(a) + 0.5), floor(rr * math.sin(a) + 0.5)
+		cell(pl, u, v, 0, "standing_stone", face_in(u, v), true)
+		cell(pl, u, v, 1, "standing_stone", face_in(u, v), true)
+	end
+	pl.spots.stone = {u = 0, v = 0, front = {u = -1, v = 0}}
+	return pl
+end
+N.PLACE_FORMS = FORMS
+
+-- The room a place keeps clear for a way of site s: per way a capsule along it from rmin - 3
+-- (its mouth band's start) out past the wall, its core lanes and half a node beside them (a
+-- ramp: toward its entrance).
+local function mouth_keep(p, g, s)
+	local out = {}
+	for _, eid in ipairs(s.edges) do
+		local e = g.edges[eid]
+		local o = g.sites[e.a == s.id and e.b or e.a]
+		local dx, dz, ox, oz = 0, 0, 0, 0
+		if e.t == "ramp" then
+			local ex, ez = N.ramp_entrance(p, e, s, g.sites)
+			dx, dz = ex - s.x, ez - s.z
+		elseif e.axis == "x" then
+			dx, oz = o.x > s.x and 1 or -1, 0.5
+		else
+			dz, ox = o.z > s.z and 1 or -1, 0.5
+		end
+		local d = sqrt(dx * dx + dz * dz)
+		if d > 0 then
+			dx, dz = dx / d, dz / d
+			out[#out + 1] = {x1 = s.x + ox + dx * (s.rmin - 3), z1 = s.z + oz + dz * (s.rmin - 3),
+				x2 = s.x + ox + dx * (s.reach + 3), z2 = s.z + oz + dz * (s.reach + 3), w = 2.5, dx = dx, dz = dz}
+		end
+	end
+	return out
+end
+-- Whether the hard zones of s leave every column of its cavern a level (the relief's hard
+-- pass, raster.lua level_grid: within every zone's bound, one level per 1.5 nodes off it):
+-- then every zone keeps its own level after the one-level-a-node pass.
+local function hard_ok(s, extra)
+	local R0 = s.reach
+	for qz = floor(s.z - R0), math.ceil(s.z + R0) do
+		for qx = floor(s.x - R0), math.ceil(s.x + R0) do
+			local lo, hi = -math.huge, math.huge
+			for _, list in ipairs({s.hard, extra}) do
+				for _, k in ipairs(list) do
+					local d = zone_dist(k, qx, qz)
+					local cap = d > 0 and floor(d / 1.5) or 0
+					if k.v - cap > lo then lo = k.v - cap end
+					if not k.min and k.v + cap < hi then hi = k.v + cap end
+				end
+			end
+			if lo > hi then return false end
+		end
+	end
+	return true
+end
+-- A plan in site s along (ax, az): its zones joined to the cavern's hard zones, its cells,
+-- spots and creatures in world nodes, checked as far as the layout knows them (inside the
+-- cavern's narrowest radius, off its ways' mouths, every level known and every zone
+-- consistent, the creatures out of the calm zones' reach, the geysers' clouds apart and
+-- off the refuges, the mini-boss's room clear); the rasterized proofs do the rest
+-- (proofs.lua places). Returns the place (its record and what build_shapes writes), or nil.
+-- (why a plan did not fit, by the line that refused it, while N.place_why is a table: the
+-- seed check counts them)
+local function no(tag, kind, form)
+	if N.place_why then
+		local k = tag .. ":" .. tostring(kind) .. ":" .. tostring(form)
+		N.place_why[k] = (N.place_why[k] or 0) + 1
+	end
+	return nil
+end
+-- Whether a cell is one a player may have to cross (a walker has no way round it): its eight
+-- neighbours in turn round it (RING8), `w[i]` whether the i-th is a walking cell on its
+-- level; the cell is never needed when every walking neighbour of its four sides lies on one
+-- unbroken run of walking neighbours round it (a dead end of one side is never needed
+-- either). tools/r90_gen/glow_check.lua proves the same on the rasterizer's nodes.
+N.RING8 = {{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}}
+function N.way_round(w)
+	local start
+	for i = 1, 8 do if not w[i] then start = i end end
+	if not start then return true end
+	local arc, run = {}, 0
+	for k = 1, 8 do
+		local i = (start + k - 1) % 8 + 1
+		if w[i] then
+			if k == 1 or not w[(i + 6) % 8 + 1] then run = run + 1 end
+			arc[i] = run
+		end
+	end
+	local seen
+	for _, i in ipairs({1, 3, 5, 7}) do
+		if w[i] then
+			if seen and seen ~= arc[i] then return false end
+			seen = arc[i]
+		end
+	end
+	return true
+end
+-- (a place's glowing floor: the offsets from a key spot it tries, two or three nodes off,
+-- the nearest first)
+local PLACE_GLOW_AT = {}
+for du = -3, 3 do
+	for dv = -3, 3 do
+		if max(abs(du), abs(dv)) >= 2 then PLACE_GLOW_AT[#PLACE_GLOW_AT + 1] = {du, dv} end
+	end
+end
+table.sort(PLACE_GLOW_AT, function(a, b)
+	local da, db = a[1] * a[1] + a[2] * a[2], b[1] * b[1] + b[2] * b[2]
+	if da ~= db then return da < db end
+	if a[1] ~= b[1] then return a[1] > b[1] end
+	return a[2] > b[2]
+end)
+local function realize(p, r, g, s, kind, form, pl, ax, az, hold, calm, keep)
+	local q = {x = s.x, z = s.z, ax = ax, az = az}
+	local lim = s.rmin - 2
+	local zones = {}
+	for _, k in ipairs(pl.zones) do
+		if k.r then
+			local x, z = place_xz(q, k.u, k.v)
+			zones[#zones + 1] = {x = x, z = z, r = k.r, v = k.l, place = true}
+		else
+			local x1, z1 = place_xz(q, k.u1, k.v1)
+			local x2, z2 = place_xz(q, k.u2, k.v2)
+			zones[#zones + 1] = {x1 = x1, z1 = z1, x2 = x2, z2 = z2, w = k.w, v = k.l, place = true}
+		end
+	end
+	local room
+	if hold then
+		local n = N.BOSS_ROOM[N.PLACE[kind].boss][1]
+		local lo = -floor(n / 2)
+		room = {u1 = pl.room.u + lo, u2 = pl.room.u + lo + n - 1, v1 = pl.room.v + lo, v2 = pl.room.v + lo + n - 1}
+	end
+	local function in_room(u, v)
+		return room and u >= room.u1 and u <= room.u2 and v >= room.v1 and v <= room.v2
+	end
+	local function kept(x, z)
+		for _, k in ipairs(keep) do
+			if zone_dist(k, x, z) <= 0 then return true end
+		end
+		return false
+	end
+	-- a cell's world position and level; nil where it may not stand (`edge`: up to the
+	-- outline's narrowest radius less one, a fill's cells)
+	-- (`open`: a flat cell a way may cross, a vent stone or a sac's spot, kept or not)
+	local function at(u, v, edge, open)
+		local l = level_of(pl, u, v)
+		if not l then return nil end
+		local x, z = place_xz(q, u, v)
+		local dx, dz = x - s.x, z - s.z
+		local m = edge and s.rmin - 1 or lim
+		if dx * dx + dz * dz > m * m or (not open and kept(x, z)) then return nil end
+		return x, s.y + l, z
+	end
+	local function face_of(f)
+		if not f then return nil end
+		local fx, fz = place_dir(q, f[1], f[2])
+		return {x = fx, z = fz}
+	end
+	-- (the plan's cells in the mini-boss's room leave, but not essential ones)
+	local cells = {}
+	for _, c in ipairs(pl.cells) do
+		if in_room(c.u, c.v) and (c.opt or c.kind == "plinth") then
+			-- left out
+		else
+			local x, y, z = at(c.u, c.v)
+			if not x then
+				if not c.opt and c.kind ~= "plinth" then return no(1389, kind, form) end
+			else
+				local f = face_of(c.face)
+				local key = f and (f.x .. "," .. f.z)
+				local p2 = 0
+				if key then p2 = (N.MESH_KINDS[c.kind] and MESH_P2[key] or FRONT_P2[key]) or 0 end
+				cells[#cells + 1] = {x = x, y = y + c.dy, z = z, kind = c.kind, p2 = p2, u = c.u, v = c.v, dy = c.dy}
+			end
+		end
+	end
+	local function has_cell(u, v, kind)
+		for _, c in ipairs(cells) do
+			if c.u == u and c.v == v and (not kind or c.kind == kind) then return c end
+		end
+	end
+	-- the pool: water in the floor's row, each cell's four sides water or level floor of its
+	-- own zone (no water flows: proofs.lua places)
+	local pool = {}
+	for _, c in ipairs(pl.pool) do pool[c.u .. "," .. c.v] = true end
+	for _, c in ipairs(pl.pool) do
+		local x, y, z = at(c.u, c.v)
+		local l = level_of(pl, c.u, c.v)
+		local ok = x ~= nil and not in_room(c.u, c.v)
+		for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+			local nu, nv = c.u + d[1], c.v + d[2]
+			if ok and not pool[nu .. "," .. nv] and (level_of(pl, nu, nv) ~= l or not at(nu, nv, true)) then
+				ok = false
+			end
+		end
+		if ok then
+			cells[#cells + 1] = {x = x, y = y - 1, z = z, kind = "water", p2 = 0, u = c.u, v = c.v, dy = -1}
+		else
+			pool[c.u .. "," .. c.v] = nil
+		end
+	end
+	if #pl.pool > 0 and next(pool) == nil then return no(1424, kind, form) end
+	-- (`walking`: whether a walker passes the cell, by the pieces' walk classes, raster.lua
+	-- R.PLACE_KINDS "air": the glow's step-round test, as tools/r90_gen/glow_check.lua reads the
+	-- nodes; without it nothing but a bedroll, a banner or a coin heap may stand on a cell one
+	-- uses: a spot, a glowing floor node, Round 91 WIRE)
+	local WALK_THROUGH = {bedroll = true, banner = true, coin_heap = true, fire_ring = true, fallen_fly = true,
+		spilled_pot = true}
+	local function blocked(u, v, walking)
+		if pool[u .. "," .. v] then return true end
+		for _, c in ipairs(cells) do
+			if c.u == u and c.v == v and c.dy >= 0 and c.kind ~= "bedroll" and c.kind ~= "banner" and
+					c.kind ~= "coin_heap" and not (walking and WALK_THROUGH[c.kind]) then
+				return true
+			end
+		end
+		for _, pp in ipairs(pl.pillars) do
+			if pp.u == u and pp.v == v and not in_room(u, v) then return true end
+		end
+		return false
+	end
+	-- a walking cell of the plan: its level known, nothing on it
+	local function walk(u, v, open)
+		local x, y, z = at(u, v, false, open)
+		if not x or blocked(u, v) then return nil end
+		return {x = x, y = y, z = z}
+	end
+	local pillars = {}
+	for _, pp in ipairs(pl.pillars) do
+		local x, _, z = at(pp.u, pp.v)
+		if x and not in_room(pp.u, pp.v) then pillars[#pillars + 1] = {x = x, z = z} end
+	end
+	local rec = {kind = kind, form = form, id = "poi_" .. s.id, site = s.id, floor = s.k,
+		axis = {x = ax, z = az}, size = {along = lim, across = lim}, seed = s.seed,
+		spots = {}, creatures = {packs = {}, lurks = {}, families = {}}}
+	-- the interactables: the node and its front cell (a walking cell)
+	local names = {}
+	for name in pairs(pl.spots) do names[#names + 1] = name end
+	table.sort(names)
+	for _, name in ipairs(names) do
+		local sp = pl.spots[name]
+		local x, y, z = at(sp.u, sp.v)
+		local fr = walk(sp.front.u, sp.front.v)
+		if not x or not fr then return no(1458, kind, form) end
+		rec.spots[name] = {x = x, y = y, z = z, front = fr,
+			facing = face_of({sp.front.u - sp.u, sp.front.v - sp.v})}
+		rec.pos = rec.pos or {x = fr.x, y = fr.y, z = fr.z}
+	end
+	-- the creatures: each spot a walking cell out of every calm zone's reach
+	local fams = rec.creatures.families
+	local function calm_far(c, reach) return N.calm_far(calm, c.x, c.y, c.z) >= reach end
+	for _, f in ipairs(pl.families) do
+		if not in_room(f.u, f.v) then
+			local c = walk(f.u, f.v)
+			if not c or not calm_far(c, p.notice + 1) then return no(1469, kind, form) end
+			fams[#fams + 1] = {family = f.family, pos = c, facing = face_of(f.face)}
+		end
+	end
+	for _, pk in ipairs(pl.packs) do
+		local c = walk(pk.u, pk.v)
+		if not c or not calm_far(c, p.notice + 1) then return no(1475, kind, form) end
+		rec.creatures.packs[#rec.creatures.packs + 1] = {pos = c, notice = p.notice,
+			size = N.PACK_SIZES[r.int(1, #N.PACK_SIZES)]}
+	end
+	-- the statues: plinths that stand, then the living among them (2 to 4, spread)
+	local st = {}
+	for _, sv in ipairs(pl.statues) do
+		local c = has_cell(sv.u, sv.v, "plinth")
+		if c then st[#st + 1] = {sv = sv, c = c} end
+	end
+	if kind == "cathedral" then
+		if #st < 6 then return no(1486, kind, form) end
+		local live = {}
+		for _, k in ipairs(pick_spread(st, min(4, max(2, floor(#st / 4))), r)) do live[k] = true end
+		rec.spots.statues, rec.spots.living, rec.spots.order = {}, {}, {}
+		for i, e in ipairs(st) do
+			local x, y, z = e.c.x, e.c.y + 1, e.c.z
+			local f = face_of(e.sv.face)
+			rec.spots.statues[i] = {x = x, y = y, z = z, facing = f}
+			if live[e] then
+				local cc = {x = x, y = y, z = z}
+				if not calm_far(cc, p.notice + 1) then return no(1496, kind, form) end
+				rec.spots.living[#rec.spots.living + 1] = i
+				fams[#fams + 1] = {family = "latchstone", pos = cc, facing = f}
+			else
+				local broken = r.chance(0.25)
+				cells[#cells + 1] = {x = x, y = y, z = z, kind = broken and "statue_broken" or "statue",
+					p2 = MESH_P2[f.x .. "," .. f.z] or 0, u = e.sv.u, v = e.sv.v, dy = 1}
+			end
+		end
+		-- the order along the axis (for "passed"), the nearest the main mouth first
+		local order = {}
+		for i in ipairs(st) do order[i] = i end
+		table.sort(order, function(a, b)
+			if st[a].sv.u ~= st[b].sv.u then return st[a].sv.u < st[b].sv.u end
+			return a < b
+		end)
+		rec.spots.order = order
+	end
+	-- the vents: a geyser's a vent stone in the floor's row and a cloud one row over it. A nest's
+	-- vent is where a worm lies buried or a ripe sac's worm rises, on the cavern's ordinary floor:
+	-- no node of its own (the user's re-test of 2026-12-02, Round 91 VENT: "normal blocks that do
+	-- not stand out"; its spot is a walking cell as before, so the walk data and the proofs read
+	-- the same floor). A sac stands on that floor too, never on a vent (the user's word of
+	-- 2026-12-01, Round 91 WIRE: a vent on a sac's cell is left out). A nest's sacs (Round 91
+	-- NEST): of its rim's cells those that
+	-- may hold one (a walking cell of the place, not a vent's, out of every way's mouth and the
+	-- mini-boss's room), N.NEST.sacs of them spread round the rim
+	local sacs = {}
+	if kind == "nest" then
+		local vent_at, free = {}, {}
+		for _, vt in ipairs(pl.vents) do vent_at[vt.u .. "," .. vt.v] = true end
+		for _, sc in ipairs(pl.sacs) do
+			local c = not vent_at[sc.u .. "," .. sc.v] and not in_room(sc.u, sc.v) and walk(sc.u, sc.v)
+			if c then free[#free + 1] = {u = sc.u, v = sc.v, c = c} end
+		end
+		local n = N.NEST.sacs[lim >= N.NEST.large and 1 or 2]
+		if #free < N.NEST.sacs_min then return no(1580, kind, form) end
+		-- (spread: from a first one by the seed, each next the free cell farthest from those
+		-- taken, the first such by angle)
+		local taken = {}
+		local first = free[r.int(1, #free)]
+		sacs[1], taken[first] = first, true
+		while #sacs < n and #sacs < #free do
+			local best, best_d
+			for _, q in ipairs(free) do
+				if not taken[q] then
+					local d
+					for _, sc in ipairs(sacs) do
+						local du, dv = q.u - sc.u, q.v - sc.v
+						local e = du * du + dv * dv
+						if not d or e < d then d = e end
+					end
+					if not best_d or d > best_d then best, best_d = q, d end
+				end
+			end
+			sacs[#sacs + 1], taken[best] = best, true
+		end
+	end
+	local sac_at = {}
+	for _, sc in ipairs(sacs) do sac_at[sc.u .. "," .. sc.v] = true end
+	local vents = {}
+	for _, vt in ipairs(pl.vents) do
+		local c = not sac_at[vt.u .. "," .. vt.v] and walk(vt.u, vt.v, kind == "nest")
+		if c and not in_room(vt.u, vt.v) then
+			vents[#vents + 1] = {x = c.x, y = c.y, z = c.z, phase = vt.phase, u = vt.u, v = vt.v}
+			if kind == "geysers" then
+				cells[#cells + 1] = {x = c.x, y = c.y - 1, z = c.z, kind = "vent", p2 = 0, u = vt.u, v = vt.v, dy = -1}
+			end
+		end
+	end
+	if kind == "geysers" then
+		if #vents < N.GEYSER_VENTS then return no(1524, kind, form) end
+		local reach = N.VENT_R + N.GAS_REACH
+		for i, a in ipairs(vents) do
+			for j = i + 1, #vents do
+				local b = vents[j]
+				local dx, dy, dz = a.x - b.x, a.y - b.y, a.z - b.z
+				local link = 2 * N.VENT_R + 1
+				if dx * dx + dy * dy + dz * dz <= link * link then return no(1530, kind, form) end
+			end
+		end
+		local function clear_of(c)
+			for _, vt in ipairs(vents) do
+				local dx, dy, dz = c.x - vt.x, c.y - vt.y, c.z - vt.z
+				if dx * dx + dy * dy + dz * dz <= reach * reach then return false end
+			end
+			return true
+		end
+		for _, sp in pairs(rec.spots) do
+			if not clear_of(sp.front) then return no(1541, kind, form) end
+		end
+		for _, pk in ipairs(rec.creatures.packs) do
+			if not clear_of(pk.pos) then return no(1544, kind, form) end
+		end
+		-- the refuges: the place's walking cells clear of every cloud (spread, up to four)
+		local refuges = {}
+		for u = -lim, lim do
+			for v = -lim, lim do
+				local c = walk(u, v)
+				if c and clear_of(c) then refuges[#refuges + 1] = c end
+			end
+		end
+		if #refuges < 2 then return no(1554, kind, form) end
+		rec.spots.refuges = pick_spread(refuges, min(4, #refuges), r)
+		rec.period = r.int(N.VENT_PERIOD[1], N.VENT_PERIOD[2])
+		rec.spots.vents = {}
+		for _, vt in ipairs(vents) do
+			rec.spots.vents[#rec.spots.vents + 1] = {x = vt.x, y = vt.y, z = vt.z, phase = vt.phase,
+				radius = N.VENT_R}
+		end
+	elseif kind == "nest" then
+		if #vents < N.NEST_VENTS then return no(1563, kind, form) end
+		rec.spots.vents = {}
+		for _, vt in ipairs(vents) do
+			local c = {x = vt.x, y = vt.y, z = vt.z}
+			if not calm_far(c, N.CALM.lurk) then return no(1567, kind, form) end
+			rec.spots.vents[#rec.spots.vents + 1] = c
+		end
+		-- two or three worms rooted at vents at the start (the larger nests three), a pack in
+		-- the largest
+		local nw = lim >= 8 and 3 or 2
+		for _, vt in ipairs(pick_spread(rec.spots.vents, min(nw, #rec.spots.vents), r)) do
+			rec.creatures.lurks[#rec.creatures.lurks + 1] = {pos = {x = vt.x, y = vt.y, z = vt.z}}
+		end
+		rec.spots.sacs = {}
+		for _, sc in ipairs(sacs) do rec.spots.sacs[#rec.spots.sacs + 1] = sc.c end
+		-- (spread: no cell of the place within N.NEST.reach of every sac)
+		local R2 = N.NEST.reach * N.NEST.reach
+		for u = -lim, lim do
+			for v = -lim, lim do
+				local all = true
+				for _, sc in ipairs(sacs) do
+					local du, dv = sc.u - u, sc.v - v
+					if du * du + dv * dv > R2 then
+						all = false
+						break
+					end
+				end
+				if all then return no(1581, kind, form) end
+			end
+		end
+		if lim >= 9 and not hold then
+			local c = walk(-lim + 2, 0)
+			if c and calm_far(c, p.notice + 1) then
+				rec.creatures.packs[1] = {pos = c, notice = p.notice, size = N.PACK_SIZES[r.int(1, #N.PACK_SIZES)]}
+			end
+		end
+	end
+	-- the audit's spots (the counting house: walking cells behind the counter)
+	if #pl.audit > 0 then
+		rec.spots.audit = {}
+		for _, a in ipairs(pl.audit) do
+			local c = walk(a.u, a.v)
+			if c then rec.spots.audit[#rec.spots.audit + 1] = c end
+		end
+		if #rec.spots.audit < 2 then return no(1596, kind, form) end
+	end
+	-- the waystone's guard: a Bankbreaker or a Wickling pack at the entrance's side
+	if kind == "waystone" then
+		local c = walk(-lim + 1, 0)
+		if not c or not calm_far(c, p.notice + 1) then return no(1601, kind, form) end
+		if r.chance(0.5) then
+			fams[#fams + 1] = {family = "bankbreaker", pos = c, facing = face_of({1, 0})}
+		else
+			rec.creatures.packs[1] = {pos = c, notice = p.notice, size = N.PACK_SIZES[r.int(1, #N.PACK_SIZES)]}
+		end
+		-- the stone's four sides level walking cells (ENTRY's hall waystone's rule)
+		for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+			if not walk(pl.spots.stone.u + d[1], pl.spots.stone.v + d[2]) then return no(1609, kind, form) end
+		end
+		-- the Ember Waystone itself, written by the generator like the altar's node (its kind
+		-- `ember_stone`; a light source of the band's light; review part 2, item 6)
+		local st = rec.spots.stone
+		cells[#cells + 1] = {x = st.x, y = st.y, z = st.z, kind = "ember_stone", p2 = 0,
+			u = pl.spots.stone.u, v = pl.spots.stone.v, dy = 0}
+	end
+	-- (a place without an interactable, the nest: its centre or its first sac's spot)
+	if not rec.pos then
+		local c = walk(0, 0, true) or (rec.spots.sacs and rec.spots.sacs[1])
+		if not c then return no(0, kind, form) end
+		rec.pos = {x = c.x, y = c.y, z = c.z}
+	end
+	if #fams + #rec.creatures.packs + #rec.creatures.lurks == 0 then return no(1612, kind, form) end
+	-- the mini-boss's room: every cell of its square a walking cell of one level
+	if hold then
+		local l0
+		for u = room.u1, room.u2 do
+			for v = room.v1, room.v2 do
+				local l = level_of(pl, u, v)
+				if l0 == nil then l0 = l end
+				local x, z = place_xz(q, u, v)
+				local dx, dz = x - s.x, z - s.z
+				if not l or l ~= l0 or blocked(u, v) or dx * dx + dz * dz > (s.rmin - 1) * (s.rmin - 1) then
+					return no(1623, kind, form)
+				end
+			end
+		end
+		local x, y, z = at(pl.room.u, pl.room.v)
+		if not x then return no(1628, kind, form) end
+		local fam = N.PLACE[kind].boss
+		rec.boss = fam
+		local xa, za = place_xz(q, room.u1, room.v1)
+		local xb, zb = place_xz(q, room.u2, room.v2)
+		rec.spots.boss = {x = x, y = y, z = z, size = N.BOSS_ROOM[fam][1], rows = N.BOSS_ROOM[fam][2],
+			facing = face_of({-1, 0}), x1 = min(xa, xb), x2 = max(xa, xb), z1 = min(za, zb), z2 = max(za, zb)}
+	end
+	-- the scene's glowing floor (the user's word of 2026-12-01, fix round 1): up to
+	-- FLOOR_GLOW.place nodes, two beside each key spot (an interactable's front cell; the
+	-- place's centre too in a cathedral, a camp and a nest; where those give fewer than two,
+	-- the centre and four points round it, a held place's room among them), each the floor
+	-- node of a cell of the place two or three nodes from it with nothing on it, a player
+	-- always able to step round it (N.way_round over its neighbours on its level), never beside
+	-- another, never on a cell one must stand on: an interactable's node or front cell, the
+	-- counter's line (its gap), a refuge, an audit's, a creature's, a vent's or a sac's spot,
+	-- a statue, the mini-boss's room (its square), a way's mouth (a keep capsule). A Bone
+	-- Bridge has none (bridge: its deck). build_shapes drops those beside a stairwell.
+	rec.spots.glow = {}
+	do
+		local reserved = {}
+		local function res(c) if c then reserved[c.x .. "," .. c.z] = true end end
+		for _, name in ipairs(names) do res(rec.spots[name]); res(rec.spots[name].front) end
+		for _, list in ipairs({rec.spots.refuges or {}, rec.spots.audit or {}, rec.spots.vents or {},
+				rec.spots.sacs or {}, rec.spots.statues or {}}) do
+			for _, c in ipairs(list) do res(c) end
+		end
+		for _, f in ipairs(fams) do res(f.pos) end
+		for _, list in ipairs({rec.creatures.packs, rec.creatures.lurks}) do
+			for _, c in ipairs(list) do res(c.pos) end
+		end
+		local function on_line(u)
+			for _, f in ipairs(pl.fills) do
+				if abs(u - f.u) <= 1 then return true end
+			end
+			return false
+		end
+		local glows = rec.spots.glow
+		local function glow_at(u, v)
+			local x, y, z = at(u, v, true)
+			if not x or blocked(u, v) or reserved[x .. "," .. z] or in_room(u, v) or on_line(u) then return false end
+			local l = level_of(pl, u, v)
+			local w = {}
+			for i, e in ipairs(N.RING8) do
+				local nu, nv = u + e[1], v + e[2]
+				w[i] = level_of(pl, nu, nv) == l and at(nu, nv, true, true) ~= nil and not blocked(nu, nv, true)
+			end
+			if not N.way_round(w) then return false end
+			for _, gq in ipairs(glows) do
+				if abs(gq.x - x) <= 1 and abs(gq.z - z) <= 1 then return false end
+			end
+			glows[#glows + 1] = {x = x, y = y, z = z}
+			cells[#cells + 1] = {x = x, y = y - 1, z = z, kind = "glow", p2 = 0, u = u, v = v, dy = -1}
+			return true
+		end
+		local function beside(ku, kv)
+			local n = 0
+			for _, d in ipairs(PLACE_GLOW_AT) do
+				if #glows < N.FLOOR_GLOW.place and n < 2 and glow_at(ku + d[1], kv + d[2]) then n = n + 1 end
+			end
+		end
+		local keys = {}
+		for _, name in ipairs(names) do
+			local f = rec.spots[name].front
+			keys[#keys + 1] = {floor((f.x - s.x) * ax + (f.z - s.z) * az + 0.5),
+				floor((f.z - s.z) * ax - (f.x - s.x) * az + 0.5)}
+		end
+		if kind == "cathedral" or kind == "camp" or kind == "nest" or #keys == 0 then keys[#keys + 1] = {0, 0} end
+		for _, k in ipairs(keys) do beside(k[1], k[2]) end
+		if #glows < 2 then
+			local m = max(3, lim - 3)
+			for _, k in ipairs({{0, 0}, {m, 0}, {-m, 0}, {0, m}, {0, -m}}) do
+				if #glows < 2 then beside(k[1], k[2]) end
+			end
+		end
+	end
+	-- the zones last (the costliest check): every column of the cavern keeps a level
+	if not hard_ok(s, zones) then return no(1635, kind, form) end
+	local fills = {}
+	for _, f in ipairs(pl.fills) do
+		local list = {}
+		for v = -s.reach - 1, s.reach + 1 do
+			if v < f.gap[1] or v > f.gap[2] then
+				local x, z = place_xz(q, f.u, v)
+				-- (a counter wall across a way's mouth would open it, or close the way: the
+				-- form refuses this axis; review M1. Its cells run to the cavern's reach)
+				local dx, dz = x - s.x, z - s.z
+				if dx * dx + dz * dz <= s.reach * s.reach and kept(x, z) then return no(1700, kind, form) end
+				list[#list + 1] = {x = x, z = z}
+			end
+		end
+		-- and every way's mouth (its keep capsule from rmin - 3 out) wholly on the near side of
+		-- the wall: none opens into the vault or runs along the wall
+		for _, k in ipairs(keep) do
+			local du = (k.x1 - s.x) * ax + (k.z1 - s.z) * az
+			if du > f.u - k.w - 0.5 then return no(1701, kind, form) end
+		end
+		rec.spots.gap = {}
+		for v = f.gap[1], f.gap[2] do
+			local x, z = place_xz(q, f.u, v)
+			rec.spots.gap[#rec.spots.gap + 1] = {x = x, y = s.y + (level_of(pl, f.u, v) or 0), z = z}
+		end
+		local fx, fz = place_dir(q, f.face[1], f.face[2])
+		fills[#fills + 1] = {cells = list, kind = f.kind, p2 = FRONT_P2[fx .. "," .. fz] or 0}
+	end
+	-- (a wall to the outline: the place's box, its cells and its fills inside the reach as
+	-- build_shapes grows it, keeps clear of every other cavern's circle by validate's own rule,
+	-- or the form refuses this axis instead of the layout's attempt failing; SHAPE, since every
+	-- layout tries a strongroom first)
+	if fills[1] then
+		local b = {x1 = math.huge, x2 = -math.huge, z1 = math.huge, z2 = -math.huge,
+			y1 = s.y + N.REL_LO, y2 = s.y + N.REL_HI}
+		local function grow(x, z)
+			b.x1, b.x2, b.z1, b.z2 = min(b.x1, x), max(b.x2, x), min(b.z1, z), max(b.z2, z)
+		end
+		for _, c in ipairs(cells) do
+			grow(c.x, c.z)
+			b.y1, b.y2 = min(b.y1, c.y), max(b.y2, c.y)
+		end
+		for _, f in ipairs(fills) do
+			for _, c in ipairs(f.cells) do
+				local dx, dz = c.x - s.x, c.z - s.z
+				if dx * dx + dz * dz <= s.reach * s.reach then grow(c.x, c.z) end
+			end
+		end
+		-- (a cavern's rows as its dome's box has them: shape_box)
+		for _, o in ipairs(g.sites) do
+			if o ~= s and o.open and o.reach and o.top and o.chasm ~= s.id and s.chasm ~= o.id and
+					o.y - 3 + N.REL_LO <= b.y2 + 1 and o.top >= b.y1 - 1 then
+				local dx = max(b.x1 - o.x, 0, o.x - b.x2)
+				local dz = max(b.z1 - o.z, 0, o.z - b.z2)
+				if dx * dx + dz * dz < (o.reach + 2) * (o.reach + 2) then return no(1702, kind, form) end
+			end
+		end
+	end
+	return {rec = rec, zones = zones, cells = cells, pillars = pillars, fills = fills}
+end
+-- The Bone Bridge (the user's answer 1 of 2026-12-01: the simpler variant, on a chasm where
+-- the generator reserves it): a gallery's bridges become a deck of bone, railed where it
+-- borders the chasm (raster.lua writers.bone: no lethal fall from the place, proofs.lua
+-- places "bridge"), a Bankbreaker on its islet (the gallery's platform), a Latchstone at
+-- its edge toward one or two of its spans (the islet is level to radius ISLET + 2: a span
+-- sags only past it, raster.lua writers.span). Its form is its gallery's: two spans in a
+-- line (straight), at an angle (dogleg), three or four (star), one (spur). With the
+-- Plumb Collector its islet grows to radius ISLET_HOLD for his room.
+N.ISLET, N.ISLET_HOLD = 2, 6
+local function bridge(p, r, g, s, hold, calm)
+	local dirs = {}
+	for _, eid in ipairs(s.edges) do
+		local e = g.edges[eid]
+		local o = g.sites[e.a == s.id and e.b or e.a]
+		if e.axis == "x" then dirs[#dirs + 1] = {o.x > s.x and 1 or -1, 0}
+		else dirs[#dirs + 1] = {0, o.z > s.z and 1 or -1} end
+	end
+	if #dirs == 0 then return nil end
+	local form = "spur"
+	if #dirs >= 3 then form = "star"
+	elseif #dirs == 2 then form = (dirs[1][1] == -dirs[2][1] and dirs[1][2] == -dirs[2][2]) and "straight" or "dogleg" end
+	local ch = g.sites[s.chasm]
+	if hold and (not ch or ch.rmin < N.ISLET_HOLD + 3) then return nil end
+	local d0 = dirs[1]
+	local rec = {kind = "bone_bridge", form = form, id = "poi_" .. s.id, site = s.id, floor = s.k,
+		axis = {x = d0[1], z = d0[2]}, size = {along = s.reach + 2, across = 2}, seed = g.sites[s.chasm].seed,
+		pos = {x = s.x, y = s.y, z = s.z}, spots = {}, creatures = {packs = {}, lurks = {}, families = {}}}
+	local fams = rec.creatures.families
+	local c = {x = s.x, y = s.y, z = s.z}
+	if N.calm_far(calm, c.x, c.y, c.z) < p.notice + 1 then return nil end
+	rec.spots.islet = {x = s.x, y = s.y, z = s.z, r = hold and N.ISLET_HOLD or N.ISLET}
+	rec.spots.deck = {}
+	for _, d in ipairs(dirs) do
+		rec.spots.deck[#rec.spots.deck + 1] = {from = {x = s.x, y = s.y, z = s.z},
+			to = {x = s.x + d[1] * (s.reach + 2), y = s.y, z = s.z + d[2] * (s.reach + 2)}}
+	end
+	if not hold then
+		fams[#fams + 1] = {family = "bankbreaker", pos = c, facing = {x = d0[1], z = d0[2]}}
+		for i = 1, min(2, #dirs) do
+			local d = dirs[i]
+			local q = {x = s.x + d[1] * N.ISLET, y = s.y, z = s.z + d[2] * N.ISLET}
+			if N.calm_far(calm, q.x, q.y, q.z) < p.notice + 1 then return nil end
+			fams[#fams + 1] = {family = "latchstone", pos = q, facing = {x = d[1], z = d[2]}}
+		end
+	else
+		local fam = N.PLACE.bone_bridge.boss
+		rec.boss = fam
+		rec.spots.boss = {x = s.x, y = s.y, z = s.z, size = N.BOSS_ROOM[fam][1], rows = N.BOSS_ROOM[fam][2],
+			facing = {x = d0[1], z = d0[2]}}
+		-- (his room is the islet: the place's Latchstone keeps to its far span)
+		local d = dirs[#dirs]
+		local q = {x = s.x + d[1] * (N.ISLET_HOLD - 1), y = s.y, z = s.z + d[2] * (N.ISLET_HOLD - 1)}
+		if N.calm_far(calm, q.x, q.y, q.z) < p.notice + 1 then return nil end
+		fams[#fams + 1] = {family = "latchstone", pos = q, facing = {x = d[1], z = d[2]}}
+	end
+	return {rec = rec, zones = {}, cells = {}, pillars = {}, fills = {}, islet = rec.spots.islet.r, bone = true}
+end
+
+-- The places of a layout (plan_relief, after the hard zones and before the ways' mouths):
+-- the kinds dealt to the floors, then per floor its caverns, the scarcest kind first. Each
+-- place's zones join its cavern's hard zones and its tilt is taken away (a built room's
+-- floor is level where it stands). A mini-boss family's place (cathedral, voices, bridge,
+-- nest) is held once a layout where its floor has an ordinary mini-boss site, which it
+-- replaces. g.places: the places in order; g.place_fallbacks: the slots another kind took.
+local function plan_places(p, r, g)
+	local S = g.sites
+	local F = p.floors
+	g.places, g.place_fallbacks = {}, {}
+	if (p.pois or 0) <= 0 then return end
+	local calm = calm_zones(g)
+	-- graph distance from the altar's beach (an Ember Waystone keeps three caverns from it)
+	local adist = {}
+	if g.altar then
+		adist[g.altar] = 0
+		local queue, head = {g.altar}, 1
+		while queue[head] do
+			local id = queue[head]; head = head + 1
+			for _, n in ipairs(neighbours(g, id)) do
+				if not adist[n] then adist[n] = adist[id] + 1; queue[#queue + 1] = n end
+			end
+		end
+	end
+	-- 1. the kinds per floor: an Ember Waystone every two floors, the rest of `pois` a floor
+	-- shared evenly among the other seven (the user's split: 4 each at 32)
+	local function band_of(kind)
+		local b = N.PLACE[kind].floors
+		local hi = b[2] >= 98 and F - (99 - b[2]) or min(F, b[2])
+		return max(1, b[1]), hi
+	end
+	local slots, count = {}, {}
+	for k = 1, F do slots[k] = {} end
+	for k = 2, F, 2 do
+		if #slots[k] < p.pois then slots[k][#slots[k] + 1] = "waystone" end
+	end
+	local others = {}
+	for _, kind in ipairs(N.PLACE_ORDER) do if kind ~= "waystone" then others[#others + 1] = kind end end
+	local rest = p.pois * F
+	for k = 1, F do rest = rest - #slots[k] end
+	for i, kind in ipairs(others) do
+		count[kind] = floor(rest / #others) + (i <= rest % #others and 1 or 0)
+	end
+	local list = {}
+	for _, kind in ipairs(others) do
+		for _ = 1, count[kind] do list[#list + 1] = {kind = kind} end
+	end
+	r.shuffle(list)
+	for i, e in ipairs(list) do
+		local lo, hi = band_of(e.kind)
+		e.w, e.i = hi - lo, i
+		-- (the counting house: one on the first two floors)
+		if e.kind == "counting_house" and not list.house then list.house, e.w = true, -1 end
+	end
+	table.sort(list, function(a, b)
+		if a.w ~= b.w then return a.w < b.w end
+		return a.i < b.i
+	end)
+	for _, e in ipairs(list) do
+		local lo, hi = band_of(e.kind)
+		if e.w < 0 then lo, hi = 1, min(2, F) end
+		local best, bs
+		for k = lo, hi do
+			if #slots[k] < p.pois then
+				local has = false
+				for _, kk in ipairs(slots[k]) do if kk == e.kind then has = true end end
+				local score = (has and 0 or 100) + (p.pois - #slots[k]) * 10 + r.float()
+				if not bs or score > bs then best, bs = k, score end
+			end
+		end
+		if best then slots[best][#slots[best] + 1] = e.kind end
+	end
+	-- 2. the caverns, floor by floor
+	local on = {}
+	for k = 1, F do on[k] = {} end
+	for id = 1, #S do
+		local s = S[id]
+		if s.open and s.k and on[s.k] then on[s.k][#on[s.k] + 1] = s end
+	end
+	local rank = {}
+	for i, kind in ipairs(N.PLACE_ORDER) do rank[kind] = i end
+	local turn, placed, used_form = {}, {}, {}
+	local hold_drop
+	local strongroom = false
+	for _, kind in ipairs(N.PLACE_ORDER) do turn[kind], placed[kind] = 0, 0 end
+	local want_hold = {}
+	for kind, def in pairs(N.PLACE) do if def.boss then want_hold[kind] = true end end
+	local function boss_count(k)
+		local n = 0
+		for _, id in ipairs(g.boss_sites) do if S[id].k == k then n = n + 1 end end
+		return n
+	end
+	local function eligible(s, kind)
+		local def = N.PLACE[kind]
+		local typed = false
+		for _, t in ipairs(def.types) do if s.type == t then typed = true end end
+		if not typed or s.place or s.boss or s.channel or s.drop or s.drop_planned or s.altar or
+				s.kind == "hall" or (g.dist[s.id] or 0) < 2 then
+			return false
+		end
+		if kind ~= "bone_bridge" and not s.rel then return false end
+		if kind == "bone_bridge" and not s.chasm then return false end
+		if kind == "waystone" and s.k == F and (adist[s.id] or 99) < 3 then return false end
+		for _, n in ipairs(neighbours(g, s.id)) do
+			if S[n].place and S[n].place.rec.kind == kind then return false end
+		end
+		return true
+	end
+	-- the axes to try for s: the head away from the ways first
+	local function axes(s)
+		local dirs = {}
+		for _, eid in ipairs(s.edges) do
+			local e = g.edges[eid]
+			local o = S[e.a == s.id and e.b or e.a]
+			if e.t == "ramp" then
+				local ex, ez = N.ramp_entrance(p, e, s, S)
+				local d = sqrt((ex - s.x) * (ex - s.x) + (ez - s.z) * (ez - s.z))
+				if d > 0 then dirs[#dirs + 1] = {(ex - s.x) / d, (ez - s.z) / d} end
+			elseif e.axis == "x" then dirs[#dirs + 1] = {o.x > s.x and 1 or -1, 0}
+			else dirs[#dirs + 1] = {0, o.z > s.z and 1 or -1} end
+		end
+		local out = {}
+		for i, a in ipairs({{1, 0}, {0, 1}, {-1, 0}, {0, -1}}) do
+			local score = 0
+			for _, d in ipairs(dirs) do score = score - (a[1] * d[1] + a[2] * d[2]) end
+			out[#out + 1] = {a = a, score = score, i = i}
+		end
+		table.sort(out, function(x, y)
+			if x.score ~= y.score then return x.score > y.score end
+			return x.i < y.i
+		end)
+		return out
+	end
+	-- (`only`: that form alone, the turn left as it is)
+	local function try(s, kind, hold, only)
+		if kind == "bone_bridge" then return bridge(p, r, g, s, hold, calm) end
+		local def = N.PLACE[kind]
+		local forms = only and {only} or def.forms
+		local keep = mouth_keep(p, g, s)
+		-- (the ways' mouths by site while N.place_keep is a table: tools/r91_nest checks the
+		-- sacs against them)
+		if N.place_keep then N.place_keep[s.id] = keep end
+		for i = 0, #forms - 1 do
+			local form = forms[(turn[kind] + i) % #forms + 1]
+			if not used_form[s.k .. kind .. form] then
+				-- (a Fallen Camp, Round 91 WIRE: every turn and its mirror, the one that keeps the
+				-- most of its plan, the first of the axes' order on a tie: a way's mouth beside
+				-- it takes its optional pieces, and a camp that lost one side read as scattered
+				-- boxes; every other kind the first that fits)
+				local best, best_n
+				for _, ax in ipairs(axes(s)) do
+					for _, flip in ipairs(kind == "camp" and {false, true} or {false}) do
+						local pl = FORMS[form](s.rmin - 2, r, hold)
+						if pl and flip then mirror(pl) end
+						local got = pl and realize(p, r, g, s, kind, form, pl, ax.a[1], ax.a[2], hold, calm, keep)
+						if got then
+							local n = 0
+							for _, c in ipairs(got.cells) do
+								if c.kind ~= "glow" then n = n + 1 end
+							end
+							if not best_n or n > best_n then best, best_n = got, n end
+							if kind ~= "camp" then break end
+						end
+					end
+					if best and kind ~= "camp" then break end
+				end
+				if best then
+					if not only then turn[kind] = turn[kind] + i + 1 end
+					return best
+				end
+			end
+		end
+	end
+	-- the index in g.boss_sites of the ordinary site a place held in s replaces (its floor's
+	-- nearest), and whether every other one of the floor then keeps BOSS_APART from s (review
+	-- L1)
+	function hold_drop(s)
+		local best, bd
+		for i, id in ipairs(g.boss_sites) do
+			local b = S[id]
+			local dx, dz = b.x - s.x, b.z - s.z
+			if b.k == s.k and (not bd or dx * dx + dz * dz < bd) then best, bd = i, dx * dx + dz * dz end
+		end
+		return best
+	end
+	local function hold_ok(s)
+		local drop = hold_drop(s)
+		if not drop then return false end
+		for i, id in ipairs(g.boss_sites) do
+			local b = S[id]
+			local dx, dz = b.x - s.x, b.z - s.z
+			if i ~= drop and b.k == s.k and dx * dx + dz * dz < N.BOSS_APART * N.BOSS_APART then return false end
+		end
+		return true
+	end
+	local function take(s, kind, got)
+		s.place = got
+		placed[kind] = placed[kind] + 1
+		if got.rec.form == "strongroom" then strongroom = true end
+		used_form[s.k .. kind .. got.rec.form] = true
+		g.places[#g.places + 1] = got.rec
+		if got.rec.boss then
+			want_hold[kind] = nil
+			-- it replaces the ordinary mini-boss site of its floor nearest it (hold_ok)
+			local near_i = hold_drop(s)
+			for i = #g.boss_sites, 1, -1 do
+				local b = S[g.boss_sites[i]]
+				if i == near_i then
+					table.remove(g.boss_sites, i)
+					b.boss, b.rel.flat = nil, nil
+					for j = #b.hard, 1, -1 do
+						if b.hard[j].boss_zone then table.remove(b.hard, j) end
+					end
+					break
+				end
+			end
+		end
+		if got.zones[1] then
+			for _, z in ipairs(got.zones) do s.hard[#s.hard + 1] = z end
+			s.rel.k0, s.rel.gx, s.rel.gz = 0, 0, 0
+		end
+	end
+	local function place_one(k, kind)
+		local cands = {}
+		for _, s in ipairs(on[k]) do
+			if eligible(s, kind) then cands[#cands + 1] = s end
+		end
+		r.shuffle(cands)
+		-- (a Bone Bridge takes a gallery with the most ways: a dry way across, not a spur; the
+		-- kinds whose idea needs room, the largest caverns first: review L3)
+		local by_size = {voices = true, geysers = true, nest = true, waystone = true}
+		if kind == "bone_bridge" or by_size[kind] then
+			for i, c in ipairs(cands) do c.order_ = i end
+			table.sort(cands, function(a, b)
+				local ka = kind == "bone_bridge" and #a.edges or (a.rmin or 0)
+				local kb = kind == "bone_bridge" and #b.edges or (b.rmin or 0)
+				if ka ~= kb then return ka > kb end
+				return a.order_ < b.order_
+			end)
+		end
+		-- (one strongroom a layout where a counting house's cavern allows it, the user's finding
+		-- 4 of 2026-12-01, the coordinator's default: until one stands, a counting house tries
+		-- that form first in every cavern of its floor; its counter rule unchanged, the others
+		-- keep the forms' turn, so more stay rare)
+		if kind == "counting_house" and not strongroom then
+			for _, s in ipairs(cands) do
+				local got = try(s, kind, false, "strongroom")
+				if got then
+					take(s, kind, got)
+					return true
+				end
+			end
+		end
+		local holds = want_hold[kind] and boss_count(k) > 0
+		for _, hold in ipairs(holds and {true, false} or {false}) do
+			for _, s in ipairs(cands) do
+				local got = (not hold or hold_ok(s)) and try(s, kind, hold) or nil
+				if got then
+					take(s, kind, got)
+					return true
+				end
+			end
+		end
+		return false
+	end
+	for k = 1, F do
+		table.sort(slots[k], function(a, b) return rank[a] < rank[b] end)
+		for _, kind in ipairs(slots[k]) do
+			if not place_one(k, kind) then
+				-- another kind takes the slot: the ones furthest below their count first
+				local alt = {}
+				for _, kk in ipairs(N.PLACE_ORDER) do
+					local lo, hi = band_of(kk)
+					if kk ~= kind and kk ~= "waystone" and k >= lo and k <= hi then
+						alt[#alt + 1] = {kind = kk, d = (count[kk] or 0) - placed[kk], i = rank[kk]}
+					end
+				end
+				table.sort(alt, function(a, b)
+					if a.d ~= b.d then return a.d > b.d end
+					return a.i < b.i
+				end)
+				local took
+				for _, a in ipairs(alt) do
+					if place_one(k, a.kind) then took = a.kind; break end
+				end
+				g.place_fallbacks[#g.place_fallbacks + 1] = {floor = k, wanted = kind, took = took or false}
+			end
+		end
+	end
+end
+
 local function plan_relief(p, r, g)
 	choose_sites(p, r, g)
 	local S = g.sites
@@ -605,9 +2426,11 @@ local function plan_relief(p, r, g)
 			local rel = {x = s.x, z = s.z}
 			local gm = 0.3 + 0.12 * r.float()
 			local k0 = 0
-			if s.kind ~= "hall" and s.type ~= "lava_lake" and s.type ~= "poison_lake" then
+			if s.kind ~= "hall" and s.type ~= "lava_lake" and s.type ~= "poison_lake" and not s.altar then
 				k0 = r.chance(0.5) and 0.06 or -0.06
 			end
+			-- (the altar's beach, the regroup place: half the tilt)
+			if s.altar then gm = gm / 2 end
 			rel.a0, rel.k0, rel.gx, rel.gz = 0, k0, ux * gm, uz * gm
 			-- the mini-boss's 9 x 9 ground: a flat top round the centre, the field round it
 			if s.boss then rel.flat = N.PLATEAU end
@@ -623,7 +2446,14 @@ local function plan_relief(p, r, g)
 			s.hard, s.soft = h, {}
 			-- (the mini-boss's 9 x 9 ground, flat: a hard zone, so no way's mouth band beside
 			-- it can shrink it, Round 90 PACK; proofs.lua nest)
-			if s.boss then h[#h + 1] = {x = s.x, z = s.z, r = N.PLATEAU, v = 0} end
+			if s.boss then h[#h + 1] = {x = s.x, z = s.z, r = N.PLATEAU, v = 0, boss_zone = true} end
+			-- (the altar's beach at the path's level from its centre to the path, Round 91
+			-- HALL: the regroup place and the way onto the path)
+			if s.altar then
+				local x1, z1 = N.hall_xz(g.arena, N.HALL.BEACH_U, 0)
+				local x2, z2 = N.hall_xz(g.arena, N.HALL.PATH_FROM - 1, 0)
+				h[#h + 1] = {x1 = x1, z1 = z1, x2 = x2, z2 = z2, w = 3.5, v = 0}
+			end
 			if s.channel then
 				h[#h + 1] = {x = s.x, z = s.z, r = 5, v = 0}
 				h[#h + 1] = {x = s.x, z = s.z, r = 7, v = 0, min = true}
@@ -677,6 +2507,9 @@ local function plan_relief(p, r, g)
 			end
 		end
 	end
+	-- the places of interest (Round 91 PLACES): their zones join the hard ones, so the ways'
+	-- mouths below take their levels from them
+	plan_places(p, r, g)
 	-- each end of a dry floor way or descent meets its cavern at its soft value at the
 	-- way's mouth (where the way stops inside the cavern, rmin - 2 out); a channel's at
 	-- level 0 (it never climbs), a gallery's at its platform
@@ -713,7 +2546,7 @@ local function build_shapes(p, r, g)
 	local H = N.HEAD
 	local shapes = {}
 	local function add(sh) shapes[#shapes + 1] = sh; return sh end
-	local domes, ways, ramps, feats, slabs = {}, {}, {}, {}, {}
+	local domes, ways, ramps, feats, slabs, places = {}, {}, {}, {}, {}, {}
 	-- 1. The caverns' air.
 	for id = 1, #S do
 		local s = S[id]
@@ -723,6 +2556,11 @@ local function build_shapes(p, r, g)
 				wall_span = s.wall_span,
 				cap = s.cap,
 				seed = s.seed, reach = s.reach, top = s.top, tall = s.kind == "chasm" or nil}
+			-- (the altar's beach stops REACH + R from the plateau's centre, Round 91 HALL:
+			-- no cell of it lies within the longest reach of the plateau)
+			if s.altar then
+				domes[#domes].clip = {x = g.arena.x, z = g.arena.z, r = N.HALL.REACH + N.HALL.R}
+			end
 		end
 	end
 	-- 2. Tunnels: floor ways and the lava's descents.
@@ -869,7 +2707,42 @@ local function build_shapes(p, r, g)
 				feats[#feats + 1] = {t = "disc", owners = own, kind = "pool", x = s.x, z = s.z,
 					r = 4, y1 = s.y - 2, y2 = s.y - 1}
 			end
-			if s.type == "statue_gallery" then
+			-- the altar's hall beyond its beach (N.HALL; raster.lua writers.arena): its corridor,
+			-- path, pool, plateau, shelves and landing, one shape over its whole footprint
+			if s.altar then
+				local h = g.arena
+				local x1, z1 = N.hall_xz(h, N.HALL.PATH_FROM - 1 - N.HALL.MOUTH.n, -N.HALL.POOL_HI - 1)
+				local x2, z2 = N.hall_xz(h, N.HALL.POOL_HI + 1, N.HALL.POOL_HI + 1)
+				local H = N.HALL
+				-- its floor cells (N.hall_level) as u, v, level triples
+				local cells = {}
+				for u = H.PATH_FROM, H.POOL do
+					for v = -H.POOL, H.POOL do
+						local l = N.hall_level(u, v)
+						if l then
+							cells[#cells + 1] = u
+							cells[#cells + 1] = v
+							cells[#cells + 1] = l
+						end
+					end
+				end
+				-- (the altar's node in its cell, Round 91 PLACES, the review's L2: the generator
+				-- writes it, grug_nether:tithe_altar where that node is registered, air else;
+				-- its light a source of the band's light, raster.lua R.light)
+				local nx, nz = N.hall_xz(h, H.ALTAR_U, 0)
+				feats[#feats + 1] = {t = "arena", owners = own, x = h.x, y = s.y, z = h.z, ax = h.ax,
+					az = h.az, seed = s.seed + 13, from = H.PATH_FROM, to = H.CORRIDOR_TO, half = H.HALF,
+					pool = H.POOL, pool_top = H.POOL_TOP, pool_wall = H.POOL_WALL, crown = H.CROWN,
+					middle = H.MIDDLE, corridor_top = H.CORRIDOR_TOP, cells = cells, rough = H.ROUGH,
+					pool_hi = H.POOL_HI, half_hi = H.HALF_HI, column = {u = H.COLUMN_U, rows = H.COLUMN_ROWS},
+					mouth = H.MOUTH,
+					altar = {u = H.ALTAR_U, v = 0},
+					lights = {{x = nx, y = s.y, z = nz, kind = "altar"}},
+					x1 = min(x1, x2), x2 = max(x1, x2), z1 = min(z1, z2), z2 = max(z1, z2),
+					y1 = s.y - 7, y2 = s.y + H.ROUGH.cap_pool + 2}
+			end
+			-- (a Gargoyle Cathedral's statues are its own, Round 91 PLACES)
+			if s.type == "statue_gallery" and not s.place then
 				for _, d in ipairs(FREE_DIAG) do
 					for _, a in ipairs(STATUE_AT) do
 						local px, pz = s.x + d[1] * a, s.z + d[2] * a
@@ -995,7 +2868,9 @@ local function build_shapes(p, r, g)
 		local s = S[id]
 		if s.open and s.kind == "gallery" then
 			local own = {id, s.chasm}
-			slabs[#slabs + 1] = {t = "blob", owners = own, x = s.x, z = s.z, r = 2, y = s.y,
+			-- (a Bone Bridge's islet holding the Plumb Collector is larger, Round 91 PLACES)
+			local pr = s.place and s.place.islet or N.ISLET
+			slabs[#slabs + 1] = {t = "blob", owners = own, x = s.x, z = s.z, r = pr, y = s.y,
 				seed = r.int(1, 999999)}
 			for _, eid in ipairs(s.edges) do
 				local e = g.edges[eid]
@@ -1007,11 +2882,98 @@ local function build_shapes(p, r, g)
 				slabs[#slabs + 1] = {t = "span", owners = own, axis = e.axis,
 					a1 = min(c0, c0 + sign * reach), a2 = max(c0, c0 + sign * reach),
 					line = e.axis == "x" and s.z or s.x, y = s.y, ragged = 2, seed = r.int(1, 999999),
-					c0 = c0, pr = 2, rmin = s.rmin}
+					c0 = c0, pr = pr, rmin = s.rmin}
 			end
 		end
 	end
-	for _, list in ipairs({domes, ways, ramps, feats, slabs, exits}) do
+	-- 7. The places of interest (Round 91 PLACES): each place's nodes (`poi`: its decor,
+	-- vent stones, pool, statues and plinths, a counter wall to the outline), its buttresses
+	-- (brimstone floor to roof), and a Bone Bridge's deck and rails (`bone`, raster.lua
+	-- writers.bone, from its gallery's spans and islet as written); written after every other
+	-- shape but the glow
+	for id = 1, #S do
+		local s = S[id]
+		local pc = s.open and s.place
+		if pc and pc.bone then
+			local reach = s.reach + 3
+			-- (every node of it lies over its chasm's outline: the checks take it as the chasm's
+			-- circle, validate)
+			places[#places + 1] = {t = "bone", owners = {id, s.chasm}, gallery = id, chasm = s.chasm,
+				x = s.x, z = s.z, y = s.y, r = S[s.chasm].reach, x1 = s.x - reach, x2 = s.x + reach,
+				z1 = s.z - reach, z2 = s.z + reach, y1 = s.y - N.HEAD, y2 = s.y + 1}
+		elseif pc then
+			local flat, b = {}, {x1 = math.huge, x2 = -math.huge, y1 = math.huge, y2 = -math.huge,
+				z1 = math.huge, z2 = -math.huge}
+			local function grow_box(x, y1, y2, z)
+				b.x1, b.x2, b.z1, b.z2 = min(b.x1, x), max(b.x2, x), min(b.z1, z), max(b.z2, z)
+				b.y1, b.y2 = min(b.y1, y1), max(b.y2, y2)
+			end
+			-- (its glowing floor keeps off a stairwell's box, its connector's line and a bridge's
+			-- box, a node round them: tools/r90_gen/glow_check.lua's rule)
+			local function near_way(c)
+				for _, list in ipairs({ramps, slabs}) do
+					for _, sh in ipairs(list) do
+						local bx = N.shape_box(sh)
+						if c.x >= bx.x1 - 1 and c.x <= bx.x2 + 1 and c.z >= bx.z1 - 1 and c.z <= bx.z2 + 1 and
+								c.y >= bx.y1 - 2 and c.y <= bx.y2 then
+							if sh.t ~= "capsule" then return true end
+							local vx, vz = sh.x2 - sh.x1, sh.z2 - sh.z1
+							local len2 = vx * vx + vz * vz
+							local u = len2 > 0 and max(0, min(1, ((c.x - sh.x1) * vx + (c.z - sh.z1) * vz) / len2)) or 0
+							local ex, ez = c.x - (sh.x1 + u * vx), c.z - (sh.z1 + u * vz)
+							if ex * ex + ez * ez <= (sh.hw + 1) * (sh.hw + 1) then return true end
+						end
+					end
+				end
+				return false
+			end
+			for i = #pc.cells, 1, -1 do
+				local c = pc.cells[i]
+				if c.kind == "glow" and near_way(c) then
+					table.remove(pc.cells, i)
+					local gl = pc.rec.spots.glow
+					for j = #gl, 1, -1 do
+						if gl[j].x == c.x and gl[j].z == c.z then table.remove(gl, j) end
+					end
+				end
+			end
+			local lights = {}
+			for _, c in ipairs(pc.cells) do
+				flat[#flat + 1] = c.x; flat[#flat + 1] = c.y; flat[#flat + 1] = c.z
+				flat[#flat + 1] = c.kind; flat[#flat + 1] = c.p2
+				grow_box(c.x, c.y, c.y, c.z)
+				-- (a node of the place that gives light: the Ember Waystone; its glowing floor)
+				if c.kind == "ember_stone" or c.kind == "glow" then
+					lights[#lights + 1] = {x = c.x, y = c.y, z = c.z, kind = c.kind}
+				end
+			end
+			local fills = {}
+			for _, f in ipairs(pc.fills) do
+				local list = {}
+				for _, q in ipairs(f.cells) do
+					-- (inside the cavern's reach, the outline's farthest column: the wall runs
+					-- to the outline everywhere, nobody walks round its end; written on the
+					-- dome's own columns alone, so the shape stays the cavern's own)
+					local dx, dz = q.x - s.x, q.z - s.z
+					if dx * dx + dz * dz <= s.reach * s.reach then
+						list[#list + 1] = q.x; list[#list + 1] = q.z
+						grow_box(q.x, s.y + N.REL_LO, s.y + N.REL_HI, q.z)
+					end
+				end
+				fills[#fills + 1] = {cells = list, kind = f.kind, p2 = f.p2}
+			end
+			if b.x1 <= b.x2 then
+				places[#places + 1] = {t = "poi", owners = {id}, site = id, cells = flat, fills = fills,
+					lights = lights[1] and lights or nil,
+					x1 = b.x1, x2 = b.x2, y1 = b.y1, y2 = b.y2, z1 = b.z1, z2 = b.z2}
+			end
+			for _, q in ipairs(pc.pillars) do
+				places[#places + 1] = {t = "box", owners = {id}, kind = "brimstone", x1 = q.x, x2 = q.x,
+					z1 = q.z, z2 = q.z, y1 = s.y - 3 + N.REL_LO, y2 = s.top}
+			end
+		end
+	end
+	for _, list in ipairs({domes, ways, ramps, feats, slabs, exits, places}) do
 		for _, sh in ipairs(list) do add(sh) end
 	end
 	return shapes
@@ -1050,13 +3012,12 @@ N.ARRANGEMENTS = {
 	statue_gallery = {"pack+worms"},
 	poison_lake = {"shore", "shores"}, -- packs (the user's ruling 8: no worm on a lake)
 	lava_lake = {"island", "island+shore"},
-	altar = {"shore", "shores"},
 }
 N.WORMS_ONLY = {worm_field = {"worms"}, plain = {"worms"}, chasm = {"worm"},
 	statue_gallery = {"worms"}}
 local function build_placements(p, r, g)
 	local S = g.sites
-	local calm = N.calm_zone(S[g.hall])
+	local calm = calm_zones(g)
 	local pl = {packs = {}, bosses = {}, pois = {}, gas = {}, lurks = {}}
 	-- a creature's box: its cavern's whole space, the floor's lowest level (REL_LO) and
 	-- its support included, up to the roof that follows the floor (proofs.lua leash)
@@ -1220,18 +3181,21 @@ local function build_placements(p, r, g)
 		-- every spot: ground its cavern's zones hold at one level, and the hall calm
 		for _, sp in ipairs(out) do
 			local lo, hi = bounds_over(s, {x = sp.x, z = sp.z, r = 0})
-			if lo > hi or N.calm_dist(calm, sp.x, s.y, sp.z) < (sp.kind == "pack" and p.notice + 1 or N.CALM.lurk) then
+			if lo > hi or N.calm_far(calm, sp.x, s.y, sp.z) < (sp.kind == "pack" and p.notice + 1 or N.CALM.lurk) then
 				return nil
 			end
 		end
 		return out
 	end
 	-- the arrangement of every cavern, in a shuffled order, each unlike its neighbours'
-	-- where one of its type's fits (a pack's size counts)
+	-- where one of its type's fits (a pack's size counts); the altar's hall holds none (Round
+	-- 91 HALL: it is Yokehorn's, the boss design section 2.4 item 6)
 	local order = {}
 	for id = 1, #S do
 		local s = S[id]
-		if s.open and s.kind ~= "gallery" and s.kind ~= "hall" and not s.boss then
+		-- (nor does a place of interest's cavern: its own creatures replace it, Round 91 PLACES)
+		if s.open and s.kind ~= "gallery" and s.kind ~= "hall" and not s.altar and not s.boss and
+				not s.place then
 			order[#order + 1] = id
 		end
 	end
@@ -1240,7 +3204,7 @@ local function build_placements(p, r, g)
 	for _, id in ipairs(order) do
 		local s = S[id]
 		local opts = {}
-		for _, name in ipairs(N.ARRANGEMENTS[s.altar and "altar" or s.type]) do
+		for _, name in ipairs(N.ARRANGEMENTS[s.type]) do
 			opts[#opts + 1] = name
 		end
 		r.shuffle(opts)
@@ -1269,6 +3233,11 @@ local function build_placements(p, r, g)
 			-- ground the cavern's zones hold at one level (no zone binds it against another:
 			-- its level on the nodes is the level its pos is given), out of the hall's reach
 			local d = hole[id] or S[g.hall]
+			-- (near the altar's path: away from its middle, Round 91 HALL)
+			if not hole[id] and calm[2] and N.calm_dist(calm[2], s.x, s.y, s.z) <
+					N.calm_dist(calm[1], s.x, s.y, s.z) then
+				d = {x = (calm[2].x1 + calm[2].x2) / 2, z = (calm[2].z1 + calm[2].z2) / 2}
+			end
 			local dx, dz = s.x - d.x, s.z - d.z
 			local n = sqrt(dx * dx + dz * dz)
 			if n < 1 then dx, dz, n = 1, 0, 1 end
@@ -1318,7 +3287,7 @@ local function build_placements(p, r, g)
 					end
 					if ok then
 						local lo, hi = bounds_over(s, {x = x, z = z, r = 1})
-						ok = lo <= hi and N.calm_dist(calm, x, s.y, z) >= N.CALM.lurk
+						ok = lo <= hi and N.calm_far(calm, x, s.y, z) >= N.CALM.lurk
 					end
 					if ok then
 						pick, pick_spots = "worm", {{kind = "lurk", x = x, z = z, spot = hole[id] and "hole" or "far"}}
@@ -1344,56 +3313,38 @@ local function build_placements(p, r, g)
 			end
 		end
 	end
-	-- places of interest: `pois` per floor, each in a free cavern of its kind's type (not
-	-- the hall, not a mini-boss's) whose centre is ground (no lava's pool in the middle, no
-	-- drop's hole within 5 of it), the kinds taken in turn from a shuffled list so that
-	-- every kind recurs over the floors, never beside another of its kind
-	local used = {[g.hall] = true}
-	for _, b in ipairs(pl.bosses) do used[b.site] = true end
-	local kinds = {}
-	for i = 1, #POI_OF do kinds[i] = POI_OF[i] end
-	r.shuffle(kinds)
-	local turn = 0
-	local site_order = {}
-	for id = 1, #S do site_order[#site_order + 1] = id end
-	r.shuffle(site_order)
-	local poi_at = {}
-	for k = 1, p.floors do
-		local placed, tries = 0, 0
-		while placed < p.pois and tries < #kinds do
-			local po = kinds[turn % #kinds + 1]
-			turn = turn + 1
-			tries = tries + 1
-			for _, id in ipairs(site_order) do
-				local s = S[id]
-				local near = false
-				for _, n in ipairs(neighbours(g, id)) do
-					if poi_at[n] == po[1] then near = true end
-				end
-				-- (and whose centre the cavern's zones hold at one level: where a soft and a
-				-- hard zone bind it apart, the relief takes the hard one's level and the place
-				-- would stand in a stair, Round 90 GEN2)
-				local level_ok = true
-				if s.rel then
-					local lo, hi = bounds_over(s, {x = s.x, z = s.z, r = 0})
-					level_ok = lo <= hi
-				end
-				if s.open and s.k == k and s.type == po[2] and not used[id] and not near and
-						not s.channel and clear_of_hole(s, s.x, s.z, 5) and level_ok then
-					used[id], poi_at[id] = true, po[1]
-					pl.pois[#pl.pois + 1] = {kind = po[1], site = id,
-						pos = {x = s.x, y = s.y + (s.rel and soft_value(s, s.x, s.z,
-							{x = s.x, z = s.z, r = 1.5}) or 0), z = s.z}}
-					placed, tries = placed + 1, 0
-					break
-				end
+	-- the places of interest (Round 91 PLACES, plan_places): their records, each creature
+	-- with its cavern's leash box and place (as the arrangements' above)
+	for _, rec in ipairs(g.places or {}) do
+		local s = S[rec.site]
+		local box = s.kind == "gallery" and leash(S[s.chasm]) or leash(s)
+		if s.kind == "gallery" then
+			box.max.y = s.top + 2
+		end
+		local cr = rec.creatures
+		for _, list in ipairs({cr.packs, cr.families}) do
+			for _, c in ipairs(list) do
+				c.leash, c.place = box, s.kind == "gallery" and {x = s.x, z = s.z, r = s.reach} or whole(s)
 			end
 		end
+		for _, c in ipairs(cr.lurks) do
+			c.place, c.leash = worm_place(s, c.pos.x, c.pos.z)
+		end
+		pl.pois[#pl.pois + 1] = rec
 	end
 	-- gas over the sulphur grottos, the worms at their spots (above)
 	for id = 1, #S do
 		local s = S[id]
-		if s.open and s.type == "sulphur_grotto" then
+		if s.open and s.place and s.place.rec.kind == "geysers" then
+			-- (a Sulphur Geysers' clouds are its vents', each on the place's clock: `poi`,
+			-- `phase`, `period`; grug_nether places.lua)
+			local rec = s.place.rec
+			for _, vt in ipairs(rec.spots.vents) do
+				pl.gas[#pl.gas + 1] = {id = "gas_" .. (#pl.gas + 1), site = id,
+					pos = {x = vt.x, y = vt.y + 1, z = vt.z}, radius = vt.radius, poi = rec.id,
+					phase = vt.phase, period = rec.period}
+			end
+		elseif s.open and s.type == "sulphur_grotto" then
 			for _, d in ipairs(FREE_DIAG) do
 				local a = floor(s.rmin / 2)
 				local gx, gz = s.x + d[1] * a, s.z + d[2] * a
@@ -1475,6 +3426,20 @@ local function collision_boxes(sh)
 				y1 = sh.y1, y2 = sh.y2 + (sh.roof or 0)}
 		end
 		return parts
+	end
+	if sh.t == "arena" then
+		-- (the altar's hall: its corridor's box and its pool's square, Round 91 HALL; their
+		-- outlines' largest since SHAPE)
+		local H = N.HALL
+		local out = {}
+		for _, q in ipairs({{H.PATH_FROM - 1, H.CORRIDOR_TO + 1, H.HALF_HI + 1},
+				{-H.POOL_HI - 1, H.POOL_HI + 1, H.POOL_HI + 1}}) do
+			local x1, z1 = N.hall_xz(sh, q[1], -q[3])
+			local x2, z2 = N.hall_xz(sh, q[2], q[3])
+			out[#out + 1] = {x1 = min(x1, x2), x2 = max(x1, x2), z1 = min(z1, z2), z2 = max(z1, z2), y1 = b.y1,
+				y2 = b.y2}
+		end
+		return out
 	end
 	if sh.t ~= "seg" then return {b} end
 	local m = sh.n > 0 and sh.n or -sh.n
@@ -1773,16 +3738,26 @@ local function grow(p, r)
 		if pt[3] == "x" then c.x, c.z = P.x + pt[1] * d, P.z + cross
 		else c.x, c.z = P.x + cross, P.z + pt[2] * d end
 	end
-	-- the hall stays calm (N.calm_zone): a cavern near it must have room for a worm out of
-	-- every creature's reach of it, rmin - 3 out on its far side (build_placements' "far")
-	local calm
+	-- the hall stays calm (N.calm_zone), and so does the altar's path (N.arena_zone, Round 91
+	-- HALL): a cavern near either must have room for a worm out of every creature's reach
+	-- of it, rmin - 3 out on its far side (build_placements' "far"); a statue gallery keeps
+	-- its statues, beside which the Latchstones perch (nether_places.lua), out of a worm's
+	-- reach of the path
+	local calm = {}
 	local function calm_ok(c)
-		if not calm then return true end
-		local dx, dz = c.x - p.origin_x, c.z - p.origin_z
-		local d = sqrt(dx * dx + dz * dz)
-		if d < 1 then return false end
-		local f = max(0, c.rmin - 3) / d
-		return N.calm_dist(calm, c.x + dx * f, c.y, c.z + dz * f) >= N.CALM.lurk + 1
+		for _, q in ipairs(calm) do
+			local zone = q.zone
+			local dx, dz = c.x - q.x, c.z - q.z
+			local d = sqrt(dx * dx + dz * dz)
+			if d < 1 then return false end
+			local f = max(0, c.rmin - 3) / d
+			if N.calm_dist(zone, c.x + dx * f, c.y, c.z + dz * f) < N.CALM.lurk + 1 then return false end
+			if q.statues and c.type == "statue_gallery" and
+					N.calm_dist(zone, c.x, c.y, c.z) < N.CALM.lurk + N.STATUE_REACH then
+				return false
+			end
+		end
+		return true
 	end
 	-- places c at P's port and stores it and its way, unless something placed meets them
 	local function try_place(P, pt, c, gap, cross, lava, kind)
@@ -1853,17 +3828,67 @@ local function grow(p, r)
 		end
 		return false
 	end
-	-- a lava lake (the altar's on the last floor) at the end of a channel from one of `from`
-	local function lake(k, from, altar)
+	-- a lava lake at the end of a channel from one of `from`
+	local function lake(k, from)
 		for i = #from, 1, -1 do
 			local X = from[i]
 			if X.kind ~= "hall" then
 				for _, pt in ipairs(shuffled(PORTS)) do
 					if not X.ports[pt[4]] then
 						local c = new(k, "lava_lake")
-						c.channel, c.altar = true, altar or nil
+						c.channel = true
 						form(p, r, c, "lava_lake")
 						if try_place(X, pt, c, gap_from(X), 0, true) then return c end
+					end
+				end
+			end
+		end
+	end
+	-- The altar's long hall (N.HALL, Round 91 HALL) at the end of a channel from one of
+	-- `from` (the last floor's lava course): its beach at a free port of one of them, at the
+	-- least distance a channel allows, the hall running on along that port. Stored as the
+	-- beach's circle and the hall's reach: over the floor's rows a circle of REACH + R round
+	-- the plateau's centre (less the store's margin: a cavern's cells and a way's lanes stay
+	-- REACH + R from it), over the floor above's rows (its walking cells lie 25 rows or more
+	-- over the plateau's) one of ABOVE_R, so nothing else comes within REACH of a plateau cell
+	-- (proofs.lua arena "reach"); it holds the corridor and the pool. The beach's port toward
+	-- the corridor is closed: its two side ports stay open for one or two more ways, so every
+	-- way into the hall arrives at the beach.
+	local function altar_hall(k, from)
+		local H = N.HALL
+		for i = #from, 1, -1 do
+			local X = from[i]
+			if X.kind ~= "hall" then
+				for _, pt in ipairs(shuffled(PORTS)) do
+					if not X.ports[pt[4]] then
+						local c = new(k, "altar")
+						c.channel, c.altar = true, true
+						form(p, r, c, "altar")
+						-- (stretched across the axis: raster.lua dome_column, cos and sin of twice
+						-- the stretch's angle)
+						c.ec, c.es = pt[3] == "x" and -1 or 1, 0
+						spot(X, pt, c, max(gap_from(X), N.CHANNEL_GAP), 0)
+						local h = {ax = pt[1], az = pt[2], y = c.y}
+						h.x, h.z = c.x - H.BEACH_U * h.ax, c.z - H.BEACH_U * h.az
+						local own = own_of(c)
+						local function disc(rr, y1, y2)
+							return {c = {x = h.x, z = h.z, r = rr}, x1 = h.x - rr, x2 = h.x + rr, z1 = h.z - rr,
+								z2 = h.z + rr, y1 = y1, y2 = y2, own = own}
+						end
+						local list = {way_room(X, c, pt[3], true), cyl(c, own),
+							disc(H.REACH + H.R - 2, c.y - 40, c.y + H.ABOVE_ROW - 1),
+							disc(H.ABOVE_R, c.y + H.ABOVE_ROW, c.y + p.floor_gap + H.ABOVE_ROW)}
+						-- (the corridor's end at the beach lies past that circle: its box too)
+						local ar = {t = "arena", x = h.x, z = h.z, ax = h.ax, az = h.az, x1 = 0, x2 = 0, z1 = 0,
+							z2 = 0, y1 = c.y - 8, y2 = c.y + H.ROUGH.cap_pool + 2}
+						list[#list + 1] = cube(collision_boxes(ar)[1], own)
+						if not st.hit(list) then
+							st.add(list)
+							commit(c)
+							link("floor", X, c, pt, true)
+							c.ports[pt[4]] = true
+							return c, h
+						end
 					end
 				end
 			end
@@ -1892,7 +3917,7 @@ local function grow(p, r)
 			st.add({cyl(hall, own_of(hall))})
 			commit(hall)
 			g.hall = hall.id
-			calm = N.calm_zone(hall)
+			calm[1] = {zone = N.calm_zone(hall), x = p.origin_x, z = p.origin_z}
 			chain[1] = hall
 		else
 			chain[1] = inflow[k]
@@ -1946,10 +3971,14 @@ local function grow(p, r)
 			end
 			if not inflow[k + 1] then return nil, "the lava finds no way down from floor " .. k end
 		else
-			local c = lake(k, chain, true)
-			if not c then return nil, "no room for the altar's lake" end
-			g.altar = c.id
+			local c, h = altar_hall(k, chain)
+			if not c then return nil, "no room for the altar's hall" end
+			g.altar, g.arena = c.id, h
 			table.insert(g.lakes, 1, c.id)
+			-- (the path stays calm: build_placements, calm_ok)
+			local zone = N.arena_zone(h)
+			calm[#calm + 1] = {zone = zone, x = (zone.x1 + zone.x2) / 2, z = (zone.z1 + zone.z2) / 2,
+				statues = true}
 		end
 		if side[k] then
 			local c = lake(k, chain)
@@ -1966,6 +3995,20 @@ local function grow(p, r)
 					local c = new(1, "cavern")
 					form(p, r, c, theme({hall}))
 					try_place(hall, pt, c, gap_from(hall), 0)
+				end
+			end
+		end
+		-- (Round 91 HALL: on the last floor the altar's beach's two side ports first, so one or
+		-- two more ways than the lava's arrive at the hall, all at its beach; the growth alone
+		-- seldom comes back to the lava course's end)
+		if k == F and g.altar then
+			local beach = g.sites[g.altar]
+			for _, pt in ipairs(PORTS) do
+				for _ = 1, 4 do
+					if beach.ports[pt[4]] then break end
+					local c = new(F, "cavern")
+					form(p, r, c, theme({beach}))
+					try_place(beach, pt, c, gap_from(beach), 0)
 				end
 			end
 		end
@@ -2224,6 +4267,7 @@ local function validate(p, g, shapes)
 	-- its line's distance)
 	for _, sh in ipairs(shapes) do
 		if sh.t == "dome" then sh.circ = {x = sh.x, z = sh.z, r = sh.reach}
+		elseif sh.t == "bone" then sh.circ = {x = sh.x, z = sh.z, r = sh.r}
 		elseif sh.t == "capsule" then sh.stroke = sh end
 	end
 	local function to_box(c, b)
@@ -2331,7 +4375,7 @@ end
 --          the liquid are shelves in its top row, writers.exit, not the relief's).
 -- Every cavern gets noise of amplitude NOISE_AMP (a pack's and the mini-boss's ground is
 -- held by its soft zone). Stalagmites never stand in a pack's or the mini-boss's cavern,
--- in the hall or in a statue gallery.
+-- in the hall, in a statue gallery or on the altar's beach.
 N.NOISE_AMP, N.NOISE_SCALE = 2.2, 7
 -- The hall's arrival point (x, z): on the diagonal between two of its exits, 6 nodes
 -- out each way; ENTRY's gate stands PORTAL_FRONT nodes behind it, its back to the wall.
@@ -2355,6 +4399,8 @@ local function add_relief(p, r, g, shapes, pl)
 	end
 	for _, pk in ipairs(pl.packs) do guarded[pk.site] = true end
 	for _, b in ipairs(pl.bosses) do guarded[b.site] = true end
+	-- (no stalagmite in a place of interest's cavern either, Round 91 PLACES)
+	for _, po in ipairs(pl.pois) do guarded[po.site] = true end
 	for _, sh in ipairs(shapes) do
 		if sh.t == "dome" then
 			local id = sh.owners[1]
@@ -2364,7 +4410,7 @@ local function add_relief(p, r, g, shapes, pl)
 				amp = N.NOISE_AMP, scale = N.NOISE_SCALE,
 				seed = r.int(1, 999999)}
 			sh.relief = rel
-			sh.mites = not guarded[id] and s.kind ~= "hall" and s.type ~= "statue_gallery"
+			sh.mites = not guarded[id] and s.kind ~= "hall" and s.type ~= "statue_gallery" and not s.altar
 		end
 	end
 end
@@ -2382,6 +4428,14 @@ N.GLOW = {thin = 0.5, middle = 1, dense = 2}
 -- 12 and the lava 13; 4 before)
 N.GLOW_LIGHT = 8
 N.GLOW_MOUTH_SIDE = 4.5 -- nodes off a way's line (its calm lanes -1 .. 2, a connector's 2.5)
+-- The glowing floor (the user's word of 2026-12-01, Round 91 PLACES' fix round 1: "a sensible
+-- lighting of the scenes"; constants for him to tune). A dry cavern without a place tries
+-- `tries` per node of its glow share (k * r) and keeps up to max(1, r / per_r) of them, each on
+-- a level floor node whose eight neighbours are level walking ground of the cavern (a player
+-- always steps round it; raster.lua dome_glow), `keep` nodes off its relief's zones (a way's
+-- mouth band, a ramp's connector, a creature's spot, a lake's shore), never beside another; a
+-- place takes up to `place` of its own beside its key spots (realize).
+N.FLOOR_GLOW = {tries = 3, per_r = 5, keep = 2, place = 4}
 local function add_glow(p, g, shapes)
 	local k = N.GLOW[p.glow]
 	if not k then return end
@@ -2411,11 +4465,18 @@ local function add_glow(p, g, shapes)
 				if d > 0 then mouths[#mouths + 1] = {dx / d, dz / d} end
 			end
 			spec = {wall = floor(m / 2 + 0.5), ceil = floor(m / 3 + 0.5),
-				floor = dry and floor(m / 6 + 0.5) or 0, mouths = mouths, side = N.GLOW_MOUTH_SIDE,
+				floor = (dry and not s.place and not s.altar) and floor(m * N.FLOOR_GLOW.tries + 0.5) or 0,
+				floor_max = max(1, floor(s.r / N.FLOOR_GLOW.per_r)), floor_keep = N.FLOOR_GLOW.keep,
+				mouths = mouths, side = N.GLOW_MOUTH_SIDE,
 				per = k >= 2 and 2 or 1, sides = k < 1 and {1} or {1, -1}}
 		elseif sh.t == "seg" then
 			local ramp = g.edges[sh.edge].t == "ramp"
 			spec = {every = max(2, floor((ramp and 8 or 16) / k + 0.5))}
+		elseif sh.t == "arena" then
+			-- (the altar's long hall: its walls and vault, never its floor, path, plateau or
+			-- shelves; Round 91 PLACES, HALL's review M2: raster.lua arena_glow), and the
+			-- plateau's own few floor nodes (N.HALL.FLOOR_GLOW, the user's word of 2026-12-01)
+			spec = {wall = floor(15 * k + 0.5), ceil = floor(10 * k + 0.5), floor = N.HALL.FLOOR_GLOW}
 		end
 		if spec then
 			-- its box: the host's and a node round it (the glow lies in the rock beside)
@@ -2452,7 +4513,8 @@ local function attempt(p, seed_text)
 				wall = s.wall, cap = s.cap,
 				lake = s.lake, channel = s.channel or false, altar = s.altar or false,
 				chasm = s.chasm, gallery = s.gallery, plateau = s.plateau, edges = s.edges,
-				arrangement = s.arrangement}
+				arrangement = s.arrangement or (s.place and "place") or nil,
+				place = s.place and s.place.rec.id or nil}
 		end
 	end
 	for _, e in ipairs(g.edges) do
@@ -2466,6 +4528,12 @@ local function attempt(p, seed_text)
 		schema = N.SCHEMA, seed = seed_text, level = p.level, params = p,
 		floors = g.floors, sites = sites, ways = ways, shapes = shapes, drops = g.drops,
 		lakes = g.lakes, altar = g.altar,
+		-- (Round 91 PLACES: the slots of `pois` another kind took, or none did: {floor, wanted,
+		-- took or false})
+		place_fallbacks = g.place_fallbacks,
+		-- the altar's hall (Round 91 HALL): the encounter's data (N.arena_data), and its place
+		-- (the plateau's centre and the axis) for the rasterizer and the proofs
+		arena = N.arena_data(g.arena, g.sites[g.altar]),
 		hall = {site = g.hall, centre = {x = hall.x, y = hall.y, z = hall.z},
 			arrival = {x = ax, y = hall.y, z = az},
 			-- ENTRY's gate (grug_nether_portal rules.lua): its foot cell (the veil's
@@ -2482,7 +4550,9 @@ local function attempt(p, seed_text)
 				max = {x = hall.x + hall.reach, y = hall.top, z = hall.z + hall.reach}}},
 		placements = pl,
 		-- the hall's calm (proofs.lua calm): its zone and each kind's reach
-		calm = {zone = N.calm_zone(hall), pack = p.notice + 1, lurk = N.CALM.lurk, boss = N.CALM.boss},
+		-- (and the altar's path's, Round 91 HALL: N.arena_zone)
+		calm = {zone = N.calm_zone(hall), arena = N.arena_zone(g.arena), pack = p.notice + 1,
+			lurk = N.CALM.lurk, boss = N.CALM.boss},
 	}
 end
 

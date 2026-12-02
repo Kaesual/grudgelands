@@ -14,9 +14,15 @@
 --
 local M = {}
 
--- The gate: the Isquarre quest finished (turned in) and level 60 (the
--- concept's rulings). Each faction has its own quest that kills him; either
--- counts.
+-- The gate: level 60 and Isquarre the Tithe-Eater defeated once (the user's
+-- ruling of 2026-12-02, replacing Round 90's "his quest turned in"). The
+-- defeat is the character's own count of his kills, DEFEATS: the counter
+-- grug_achievements keeps in player meta for "The Last Claim Denied", one
+-- for every kill the boss ledger credits (grug_mobs/bosses.lua: each
+-- participant in range or within the death grace), from the moment he falls.
+-- A character who turned in either faction's quest against him (QUESTS)
+-- passes as before, so nobody who passed Round 90's gate is shut out.
+M.DEFEATS = "boss:rift"
 M.QUESTS = {"accord_main_collector", "throng_main_finale"}
 M.LEVEL = 60
 
@@ -124,27 +130,27 @@ function M.front(base, axis, side, d, l)
 end
 
 -- Whether a player may go down: ok, and what is missing ({level = true,
--- quest = true}). `held(id)` answers "active", "completed" or nil.
-function M.gate(level, held)
+-- boss = true}). `defeats` is the character's DEFEATS count (nil as 0);
+-- `held(id)` answers "active", "completed" or nil.
+function M.gate(level, defeats, held)
 	local missing = {}
 	if (level or 0) < M.LEVEL then missing.level = true end
-	local done = false
+	local done = (defeats or 0) > 0
 	for _, id in ipairs(M.QUESTS) do
-		if held(id) == "completed" then done = true end
+		if not done and held(id) == "completed" then done = true end
 	end
-	if not done then missing.quest = true end
-	return not (missing.level or missing.quest), missing
+	if not done then missing.boss = true end
+	return not (missing.level or missing.boss), missing
 end
 
 -- The hint that names what is missing; `boss` is Isquarre's name.
 function M.hint(missing, boss)
-	local quest = "defeat " .. boss .. " and finish that quest"
-	if missing.level and missing.quest then
-		return ("The portal does not open for you: reach level %d, then %s."):format(M.LEVEL, quest)
+	if missing.level and missing.boss then
+		return ("The portal does not open for you: reach level %d and defeat %s."):format(M.LEVEL, boss)
 	elseif missing.level then
 		return ("The portal does not open for you: reach level %d."):format(M.LEVEL)
 	end
-	return "The portal does not open for you: " .. quest .. " first."
+	return "The portal does not open for you: defeat " .. boss .. " first."
 end
 
 -- The rift's candidate gates round the anchor, in a fixed order: the rings

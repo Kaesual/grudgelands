@@ -690,7 +690,16 @@ Sections: [Quests](#quests), [Parties](#parties), [Mail](#mail), [Housing](#hous
   discovered by nobody until `grug_home.place_waystone` gives it its place, `refuse(player)` adds the owner's
   refusal, `travel(player, origin, still)` makes the trip in the owner's way
   (the Nether's hall: `grug_nether_portal`). A stone of every faction opens its
-  list without the Expeditions tab.
+  list without the Expeditions tab. Since Round 91 (PLACES, the Nether's Ember
+  Waystones, `grug_nether/place_embers.lua`) a row may belong to a `circle`:
+  `waypoints_core.lua` `reachable` lists and allows it only from a stone of its
+  circle or from one that opens it (`grug_home.open_circle(id, circle)`, the arrival
+  hall's stone), and a stone of a circle lists and reaches only its circle and the
+  rows in its `returns`, never a Claim Stone (`travel_waypoints` leaves circle rows
+  out); a target with no `pos`, no `travel` and no claim is refused ("That waystone
+  cannot be reached right now."); `grug_home.keep_unlisted(fn)` keeps stored ids no
+  row has now in a character's list (an Ember Waystone of the current Nether record
+  while the layout could not be read).
   Fixture `tools/r29_w/portable_test.lua`, engine probe `tools/r29_w/probe.sh`.
   Rules: [world.md](../../design/world.md) §6,
   [home_travel.md](../../design/home_travel.md).

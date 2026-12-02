@@ -494,6 +494,8 @@ grug_abilities.register_ability({
 			return false, "No room to blink."
 		end
 		grug_core.invalidate_combat_identity(user)
+		-- (a ride ends first: an attached player ignores set_pos; Round 91 CAST)
+		if grug_core.cancel_dash then grug_core.cancel_dash(user) end
 		user:set_pos(dest)
 		fx("blink", {caster = from, target = dest})
 		return true

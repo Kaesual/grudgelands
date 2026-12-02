@@ -17,8 +17,10 @@
 --     It keeps no record: its nodes say whether it stands, and a Nether
 --     reset deletes them with the band.
 --   * The gate (a right-click on the gate, as on a waystone): down for a level
---     60 character who finished the Isquarre quest, a hint naming what is
---     missing otherwise; up for anyone. Never in combat (the hall must not
+--     60 character who has defeated Isquarre at least once (grug_achievements'
+--     count of the kills the boss ledger credited it with) or turned in a
+--     faction's quest against him, a hint naming what is missing otherwise;
+--     up for anyone. Never in combat (the hall must not
 --     become an escape from a fight, nor the portal up one from below). A
 --     mounted player is dismounted first. Each trip goes through grug_home's
 --     one travel path: the destination is emerged first, the arrival judged
@@ -29,7 +31,8 @@
 --     behind a Nether reset (grug_classes/selection.lua moves those home).
 --
 -- Saved state: `rift_portal` in this mod's storage (map-bound). No player
--- meta and nothing bound to the Nether.
+-- meta of its own (the gate reads grug_achievements' and grug_quests') and
+-- nothing bound to the Nether.
 --
 grug_nether_portal = {}
 local P = grug_nether_portal
@@ -580,7 +583,10 @@ end
 -- Whether `player` may take the trip down now; nil, or the refusal's text.
 local no_layout_reported = false -- one report per start
 local function refused_down(player)
-	local ok, missing = R.gate(grug_xp.get_level(player), function(id)
+	-- Isquarre's defeats: grug_achievements' counter (rules.lua DEFEATS), read
+	-- through its own rules, never copied
+	local defeats = grug_achievements.rules.count(player:get_meta(), R.DEFEATS)
+	local ok, missing = R.gate(grug_xp.get_level(player), defeats, function(id)
 		return grug_quests.quest_held(player, id)
 	end)
 	if not ok then return R.hint(missing, boss_name()) end

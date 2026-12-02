@@ -284,9 +284,10 @@ Not planned yet.
 ### The Nether
 
 The first version's rules: [world.md §10](docs/design/world.md#10-the-nether); its open
-design questions: [TODO-design-nether.md](TODO-design-nether.md). Rounds 91 and 92
-complete it ([ROADMAP](ROADMAP.md#phase-2--expansion)). Leftovers of Round 90, each with
-its context in [Round 90](docs/planning/round90-plan.md#carry-overs):
+design questions: [TODO-design-nether.md](TODO-design-nether.md). Round 92 completes it
+([ROADMAP](ROADMAP.md#phase-2--expansion)). Leftovers of Rounds 90 and 91, each with its
+context in [Round 90](docs/planning/round90-plan.md#carry-overs) and
+[Round 91](docs/planning/round91-plan.md#carry-overs):
 
 - **Start cost:** every start builds the cast's walk grids in the main thread (0.1 s a floor since PACK, the places read in 1.0 s); build them in `core.after` steps or at a floor's first entry if it grows again.
 - **A record's first start** runs the proofs (6.4 s in the engine on seed 12345; offline median 7.4 s, worst 22 s); eight rejected attempts would hold it for minutes (never seen).
@@ -296,8 +297,15 @@ its context in [Round 90](docs/planning/round90-plan.md#carry-overs):
 - **The Wickling's sight** (14) against the pack proof's `notice` (16) is not re-measured since PACK.
 - **Kept-node notes** grow for a Nether's life (a storage write and an `ipc_set` of the whole table per new torch block, a copy per chunk); count them after a week of play.
 - **The layout is serialised once more at every start** only for the log line's size (`nether/main.lua`); unmeasured since PACK.
-- **Round 91's scripted lava** must answer the prototype's 60 lava cells a client 21 nodes away never received ([§7](docs/planning/round90-plan.md#7-orchestration-and-open-points)).
 - **The rift's portal on the production seed:** run `tools/r90_entry/sites.sh` with that seed before the Nether's release.
+- **The Plumb Collector's stand:** a stand over the Bone Bridge's islet needs a generator lane, if the user wants his weight to fall from it.
+- **Yokehorn on the web client** and in the balance model: not checked on the web client; his swings on the tank, the healing they cost and his walk over the terraces are not in the model.
+- **The demonic lava after a crash:** a joiner standing in lying lava may take one or two ticks before his block's sweep; a block loaded but never activated keeps saved lava.
+- **Debt by step:** a heal in the same step can hide a landed swing's debt and another hit can make a dodged one count; an exact `register_on_player_hpchange` would fix both.
+- **Statues in ordinary galleries** are brimstone pillars, so a Latchstone beside them can be told apart; only a cathedral's statues hide one.
+- **The Lintel Wardens' half kill** pays nothing, and one Warden unloaded mid-fight leaves the other's kill unpaid.
+- **The terrain-damage guard's third exception** (the demonic lava's writer) is recorded only in its technical document, not in AGENTS.md.
+- **Code comments** still name the Round 91 designs' old place in the coordinator's folder ([round91-places-design.md](docs/planning/round91-places-design.md), [round91-yokehorn-design.md](docs/planning/round91-yokehorn-design.md)).
 
 ## Mobs and NPCs
 
@@ -714,7 +722,7 @@ since 2026-11-16), CMB-10 and MGS-08 (Round 81 rulings 2 and 3,
 
 The residual notes of each round live in its plan, in a section "Carry-overs" after
 "Completion": `docs/planning/round<NN>-plan.md#carry-overs` for Rounds 29–37, 40–49, 51–62,
-65–74, 76 and 78–90 (0.45.1 and 0.72.1/0.72.2 as subsections of Rounds 45 and 72), and in
+65–74, 76 and 78–91 (0.45.1 and 0.72.1/0.72.2 as subsections of Rounds 45 and 72), and in
 the plans with longer names for
 [24](docs/planning/round24-mining-underground-mobs-plan.md#carry-overs),
 [25](docs/planning/round25-housing-plan.md#carry-overs),

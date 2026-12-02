@@ -223,7 +223,10 @@ end
 
 -- `credit_as` (Round 71, an Expedition boss): credit only, under this stable id
 -- instead of `id`, one ledger per run: no lockout and no reward, the chest pays.
-local function settle_boss(id, self, race, credit_as)
+-- `roster` (Round 91 ALTAR, a sealed fight: the Tithe Altar's, nether_altar.lua):
+-- a list of names that replaces the range and the death grace: every roster
+-- player the ledger names and who is online is credited, dead or alive.
+local function settle_boss(id, self, race, credit_as, roster)
 	local row = ledgers[id]
 	local pos = self.object and self.object:get_pos()
 	if not row or not pos then
@@ -232,7 +235,12 @@ local function settle_boss(id, self, race, credit_as)
 		return
 	end
 	local now = os.time()
-	for name in pairs(row.players) do
+	local names = row.players
+	if roster then
+		names = {}
+		for _, name in ipairs(roster) do names[name] = row.players[name] end
+	end
+	for name in pairs(names) do
 		local player = core.get_player_by_name(name)
 		local death_ok = row.deaths[name] and now - row.deaths[name] <= DEATH_GRACE
 		local near = false
@@ -241,7 +249,7 @@ local function settle_boss(id, self, race, credit_as)
 			local dx, dy, dz = p.x - pos.x, p.y - pos.y, p.z - pos.z
 			near = dx * dx + dy * dy + dz * dz <= LEDGER_RANGE * LEDGER_RANGE
 		end
-		if player and (near or death_ok) then
+		if player and (roster or near or death_ok) then
 			for index = 1, #boss_kill_callbacks do
 				boss_kill_callbacks[index](player, credit_as or id)
 			end

@@ -16,7 +16,9 @@
 -- once. On top of that a chain schedules at most MAX_CHAIN bursts in all, its
 -- first one included, so a field of linked clouds still gets a bounded burst:
 -- a chain lasts at most (MAX_CHAIN - 1) * HOP seconds (9.3 s), under REGROW
--- (30 s; the fixture checks it).
+-- (30 s; the fixture checks it). Since Round 91 (PLACES) a cloud may grow back
+-- sooner (its own `regrow`, a Sulphur Geysers' vent), so the chain also keeps
+-- its own record (`seen`): it never schedules a cloud twice.
 --
 -- Lookups go through a hash of CELL-node cells, so adding a cloud, finding the
 -- clouds at a point and the ones near a player cost a few cells, not the
@@ -99,11 +101,16 @@ function M.remove(state, id)
 	return true
 end
 
--- Adds (or replaces) cloud `id`; false for an invalid cloud.
+-- Adds (or replaces) cloud `id`; false for an invalid cloud. `c.regrow` (Round 91 PLACES:
+-- a Sulphur Geysers' vent, on its place's clock, grug_nether places.lua) is the cloud's own
+-- time to grow back, at least MIN_REGROW, else REGROW.
+M.MIN_REGROW = 2
 function M.add(state, id, c)
 	if id == nil or not M.valid(c) then return false end
 	M.remove(state, id)
+	local regrow = tonumber(c.regrow)
 	local cloud = {id = id, x = c.x, y = c.y, z = c.z, r = c.r,
+		regrow = regrow and regrow >= M.MIN_REGROW and regrow or nil,
 		spent_until = -math.huge, queued = false, links = {}}
 	cloud.cell = cell_key(cell_of(c.x), cell_of(c.y), cell_of(c.z))
 	each_cell(state, c.x, c.y, c.z, c.r + M.MAX_RADIUS + M.LINK, function(list)
@@ -179,7 +186,9 @@ end
 function M.ignite(state, id, now)
 	local cloud = state.clouds[id]
 	if not cloud or not M.ready(cloud, now) then return nil end
-	local chain = {bursts = 0, scheduled = 1, started = now}
+	-- (`seen`: every cloud the chain scheduled; it bursts once per chain by this record,
+	-- whatever a cloud's own regrow, Round 91 PLACES)
+	local chain = {bursts = 0, scheduled = 1, started = now, seen = {[id] = true}}
 	cloud.queued = true
 	state.pending[#state.pending + 1] = {t = now, cloud = cloud, chain = chain}
 	return chain
@@ -203,15 +212,16 @@ function M.step(state, now)
 		table.remove(state.pending, best_index)
 		local cloud, chain = best.cloud, best.chain
 		cloud.queued = false
-		cloud.spent_until = best.t + M.REGROW
+		cloud.spent_until = best.t + (cloud.regrow or M.REGROW)
 		chain.bursts = chain.bursts + 1
 		bursts[#bursts + 1] = {cloud = cloud, chain = chain, t = best.t}
 		local neighbours = {}
 		for other in pairs(cloud.links) do neighbours[#neighbours + 1] = state.clouds[other] end
 		table.sort(neighbours, by_id)
 		for _, other in ipairs(neighbours) do
-			if chain.scheduled < M.MAX_CHAIN and M.ready(other, best.t) then
+			if chain.scheduled < M.MAX_CHAIN and M.ready(other, best.t) and not chain.seen[other.id] then
 				other.queued = true
+				chain.seen[other.id] = true
 				chain.scheduled = chain.scheduled + 1
 				state.pending[#state.pending + 1] = {t = best.t + M.HOP, cloud = other, chain = chain}
 			end

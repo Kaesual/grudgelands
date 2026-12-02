@@ -105,6 +105,16 @@ function grug_home.register_waystone(row)
  networks = {}
 end
 
+-- Round 91 (PLACES): the stone `id` opens the circle `circle` (rules.reachable:
+-- the Nether's arrival hall opens its Ember Waystones, grug_nether places.lua).
+function grug_home.open_circle(id, circle)
+ local row = by_id[id]
+ if not row then return false end
+ row.circles = row.circles or {}
+ row.circles[circle] = true
+ return true
+end
+
 -- A player's discovered set, decoded once per session and kept by discover,
 -- the only writer of KEY (Round 81, audit P4-03: the discovery pass asks
 -- every second). Weak keys: a rejoin is a new object and decodes afresh.
@@ -136,10 +146,22 @@ local function race_of(player)
  return grug_core.get_player_race(player:get_player_name())
 end
 
+-- Round 91 (PLACES): kept(id) -> true for a stored id no row has now that must
+-- stay in the list (grug_nether place_embers.lua: this record's Ember Waystones
+-- while the Nether's layout could not be read).
+local keepers = {}
+function grug_home.keep_unlisted(fn) keepers[#keepers + 1] = fn end
+local function kept(id)
+ for _, fn in ipairs(keepers) do
+  if fn(id) then return true end
+ end
+ return false
+end
+
 local function discover(player, row)
  local set = known_set(player)
  set[row.id] = true
- player:get_meta():set_string(KEY, rules.encode(set, rows))
+ player:get_meta():set_string(KEY, rules.encode(set, rows, kept))
  local text = "Waypoint discovered: " .. row.label
  grug_core.flash(player, text, grug_core.FLASH_COLOR.notice)
  core.chat_send_player(player:get_player_name(), text)
@@ -152,7 +174,8 @@ end
 function grug_home.travel_waypoints(player)
  local set, race, result = known_set(player), race_of(player), {}
  for _, row in ipairs(network_of(grug_factions.get_faction(player))) do
-  if rules.known(set, row, race) then
+  -- (a stone of a circle is reached from its circle's stones alone, Round 91)
+  if rules.known(set, row, race) and not row.circle then
    result[#result + 1] = {id=row.id, label=row.label, pos=row.pos and vector.new(row.pos) or nil}
   end
  end
@@ -278,8 +301,11 @@ local STATUS_X, STATUS_W = 7.35, 2.25
 local function waystones_form(player, dialog)
  local origin = dialog.origin
  local entries = rules.entries(rows, grug_factions.get_faction(player),
-  known_set(player), race_of(player), origin.id)
- entries[#entries + 1] = rules.claim_entry(grug_home.claim_waypoint(player))
+  known_set(player), race_of(player), origin.id, origin)
+ -- (a stone of a circle lists no Claim Stone, Round 91)
+ if not origin.circle then
+  entries[#entries + 1] = rules.claim_entry(grug_home.claim_waypoint(player))
+ end
  local fs = head(player, dialog, 0.7 * #entries, "Discovered destinations")
  for index, entry in ipairs(entries) do
   local y = 1.15 + 0.7 * index

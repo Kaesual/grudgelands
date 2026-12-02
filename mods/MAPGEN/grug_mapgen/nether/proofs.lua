@@ -41,10 +41,17 @@
 --   links    every ramp and descent has a walker's way (the links);
 --   gas      no gas cloud's reach (a burst has no line of sight: the cube of half-size
 --            ceil(r + GAS_REACH) its torch drop covers) holds air of a way or cavern
---            that is not its grotto's own.
+--            that is not its grotto's own;
+--   arena    the altar's long hall (Round 91 HALL; P.arena below: its cells, reach, ways,
+--            creatures and exits), and no creature stands in it (occupied);
+--   places   the places of interest (Round 91 PLACES; P.places below: their interactables,
+--            the body's reach to them, statues, geysers, nests, pools, the Bone Bridge's
+--            deck, a mini-boss's room); their creatures are proved with every other's
+--            (occupied, calm, leash, the altar's hall), not by the pack rule.
 return function(R, Wk)
 	local P = {}
 	local AIR, LAVA, STAIR, WATER = Wk.IDS.air, Wk.IDS.lava, Wk.IDS.stair, Wk.IDS.water
+	local DECOR = Wk.DECOR
 	local ROCK, BRIM, SLAB, OUTER = Wk.IDS.rock, Wk.IDS.brimstone, Wk.IDS.slab, Wk.IDS.outer
 	P.BANK = 5
 	P.POISON_REACH = 12
@@ -451,11 +458,683 @@ return function(R, Wk)
 		return far, assessed, nexits, worst, dist
 	end
 
+	-- ---- the altar's long hall (Round 91 HALL; layout.lua N.HALL, layout.arena) ----------
+	-- arena     its cells as the encounter needs them: every plateau cell a walking cell at
+	--           its terrace's level (the rim 0, the middle ring +1, the crown +2) with 12
+	--           rows of air over the crown; the path 3 wide and 34 long at 0 with the lava
+	--           two below on both sides (but at its shelves); the altar's cell and its eight
+	--           neighbours level full floor with three rows of air; the landing's and the
+	--           shelves' cells walking cells, each shelf's way out in the lava's row; the
+	--           column's cells air; the beach's return point a walking cell; every rise in
+	--           the hall a stair; the body walks from the return point to the altar;
+	-- reach     every other walking cell lies at least `reach` (34) nodes from every
+	--           plateau cell, feet to feet in three dimensions (the longest reach of a
+	--           player's skill is 31: the boss design section 2.1);
+	-- ways      no walking cell in the hall's lava footprint but its own: every way into the
+	--           hall arrives at the beach;
+	-- creatures none stands in the hall; none whose reach covers a plateau or path cell (a
+	--           pack its notice and one, a worm 25, a mini-boss 21: layout.calm), no statue
+	--           (a Latchstone's perch) within a worm's reach of them;
+	-- exits     every surface cell of the hall's lava lies within EXIT_LAKE (12) of a way out,
+	--           and from every way out the strict walker reaches the plateau.
+	local function arena_shape(layout)
+		for _, sh in ipairs(layout.shapes) do
+			if sh.t == "arena" then return sh end
+		end
+	end
+	function P.arena(layout, c, by, fail, counts, width, height, creatures)
+		local A = layout.arena
+		local sh = arena_shape(layout)
+		if not sh then fail("arena: the altar's site has no hall"); return end
+		local cx, cy, cz = A.centre.x, A.centre.y, A.centre.z
+		local ax, az = A.axis.x, A.axis.z
+		local function uv(x, z)
+			local dx, dz = x - cx, z - cz
+			return dx * ax + dz * az, dz * ax - dx * az
+		end
+		local function xz(u, v) return cx + u * ax - v * az, cz + u * az + v * ax end
+		local function key(x, y, z) return (z * 8192 + y) * 8192 + x end
+		-- the hall's own floor cells (feet), by position
+		local own, own_list = {}, {}
+		local function mark(q, what)
+			own[key(q.x, q.y, q.z)] = what
+			own_list[#own_list + 1] = q
+		end
+		for _, q in ipairs(A.plateau) do mark(q, "plateau") end
+		for _, q in ipairs(A.path) do mark(q, "path") end
+		for _, q in ipairs(A.landing) do mark(q, "landing") end
+		for _, s in ipairs(A.shelves) do
+			for _, q in ipairs(s.cells) do mark(q, "shelf") end
+		end
+		-- (its footprint as its writer draws it: the walls' natural outline since SHAPE)
+		local function inside(u, v) return R.arena_inside(sh, u, v) end
+		-- the hall's region (its shape's box and the beach's return point), and the reach's
+		-- (every node within reach of a plateau cell)
+		local hb = {x1 = min(sh.x1, A.beach.x - 4), x2 = max(sh.x2, A.beach.x + 4),
+			z1 = min(sh.z1, A.beach.z - 4), z2 = max(sh.z2, A.beach.z + 4), y1 = cy - 8, y2 = sh.y2}
+		local g = Wk.region(c, {x = hb.x1, y = hb.y1, z = hb.z1}, {x = hb.x2, y = hb.y2, z = hb.z2})
+		local bad = 0
+		local function no(msg)
+			bad = bad + 1
+			fail("arena: " .. msg)
+		end
+		local function full(x, y, z)
+			local id = g.node(x, y, z)
+			return id == ROCK or id == BRIM
+		end
+		local function air(x, y0, y1, z)
+			for y = y0, y1 do
+				if g.node(x, y, z) ~= AIR then return false end
+			end
+			return true
+		end
+		-- the plateau's terraces and the crown's air
+		local r2, m2, c2 = A.radius * A.radius, A.middle * A.middle, A.crown * A.crown
+		local plateau_n = 0
+		for _, q in ipairs(A.plateau) do
+			local u, v = uv(q.x, q.z)
+			local d2 = u * u + v * v
+			local want = d2 <= c2 and 2 or (d2 <= m2 and 1 or 0)
+			if d2 > r2 or q.y ~= cy + want or not Wk.walk_cell(g, q.x, q.y, q.z) then
+				no(("the plateau's cell %d,%d,%d is no walking cell at its terrace's level"):format(q.x, q.y, q.z))
+			elseif want == 2 and not air(q.x, q.y, q.y + 11, q.z) then
+				no(("the crown's cell %d,%d,%d has fewer than 12 rows of air over it"):format(q.x, q.y, q.z))
+			else
+				plateau_n = plateau_n + 1
+			end
+		end
+		counts.arena_plateau = plateau_n
+		-- the path: 3 wide, 34 long, at the rim's level; the lava two below beside it
+		local path_n, lava_n = 0, 0
+		local u_lo, u_hi = math.huge, -math.huge
+		for _, q in ipairs(A.path) do
+			local u, v = uv(q.x, q.z)
+			u_lo, u_hi = min(u_lo, u), max(u_hi, u)
+			if q.y ~= cy or v < -1 or v > 1 or not Wk.walk_cell(g, q.x, q.y, q.z) then
+				no(("the path's cell %d,%d,%d is no walking cell at the rim's level"):format(q.x, q.y, q.z))
+			else
+				path_n = path_n + 1
+			end
+			for _, sg in ipairs({-2, 2}) do
+				if v == sg / 2 then
+					local x, z = xz(u, sg)
+					if not own[key(x, cy - 1, z)] and not own[key(x, cy - 2, z)] then
+						if g.node(x, cy - 3, z) == LAVA and air(x, cy - 2, cy - 1, z) then
+							lava_n = lava_n + 1
+						else
+							no(("beside the path at %d,%d no lava two below it"):format(x, z))
+						end
+					end
+				end
+			end
+		end
+		-- (34 rows three wide from the beach; its last row beside the plateau's edge cell)
+		local rows = {}
+		for _, q in ipairs(A.path) do
+			local u = uv(q.x, q.z)
+			rows[u] = (rows[u] or 0) + 1
+		end
+		local full_rows = 0
+		for u = u_lo, u_hi do
+			if rows[u] == 3 then full_rows = full_rows + 1 end
+		end
+		if path_n ~= #A.path or full_rows < 34 then
+			no(("the path has %d rows three wide (%d cells), not 34"):format(full_rows, path_n))
+		end
+		counts.arena_path, counts.arena_path_lava = path_n, lava_n
+		-- the altar's cell and its eight neighbours: level full floor, three rows of air (the
+		-- altar's own cell its node and two rows of air over it, Round 91 PLACES: the generator
+		-- writes it)
+		local n = A.node
+		for dz = -1, 1 do
+			for dx = -1, 1 do
+				local x, z = n.x + dx, n.z + dz
+				local cell_ok = (dx == 0 and dz == 0) and (g.node(x, n.y, z) == DECOR and air(x, n.y + 1, n.y + 2, z)) or
+					(dx ~= 0 or dz ~= 0) and air(x, n.y, n.y + 2, z)
+				if not full(x, n.y - 1, z) or not cell_ok then
+					no(("the altar's cell or its neighbour at %d,%d,%d is no level full floor"):format(x, n.y, z))
+				end
+			end
+		end
+		-- the landing, the shelves (each with a way out in the lava's row), the column
+		for _, q in ipairs(A.landing) do
+			if not Wk.walk_cell(g, q.x, q.y, q.z) then
+				no(("the landing's cell %d,%d,%d is no walking cell"):format(q.x, q.y, q.z))
+			end
+		end
+		for i, s in ipairs(A.shelves) do
+			for _, q in ipairs(s.cells) do
+				if not Wk.walk_cell(g, q.x, q.y, q.z) then
+					no(("shelf %d's cell %d,%d,%d is no walking cell"):format(i, q.x, q.y, q.z))
+				end
+			end
+			local o = s.out
+			if o.y ~= cy - 2 or not Wk.walk_cell(g, o.x, o.y, o.z) or not own[key(o.x, o.y, o.z)] then
+				no(("shelf %d's way out %d,%d,%d is no walking cell in the lava's row"):format(i, o.x, o.y, o.z))
+			end
+		end
+		counts.arena_shelves = #A.shelves
+		-- the plateau's glowing floor (Round 91 PLACES, the user's word of 2026-12-01): each of
+		-- `glow` a plateau cell whose floor node glows, none on the path, a shelf, the landing,
+		-- the column's footprint, the beach's return point or the altar's cell and beside it
+		do
+			local gids = {}
+			for k, v in pairs(Wk.IDS) do gids[k] = v end
+			gids.glow = 99
+			local not_here = {}
+			for _, list in ipairs({A.path, A.landing, A.column, {A.beach}}) do
+				for _, q in ipairs(list) do not_here[q.x .. "," .. q.z] = true end
+			end
+			for _, s in ipairs(A.shelves) do
+				for _, q in ipairs(s.cells) do not_here[q.x .. "," .. q.z] = true end
+			end
+			for dz = -1, 1 do
+				for dx = -1, 1 do not_here[(n.x + dx) .. "," .. (n.z + dz)] = true end
+			end
+			local glowing, buf = 0, {}
+			for _, q in ipairs(A.glow or {}) do
+				local f = {x = q.x, y = q.y - 1, z = q.z}
+				R.write(c, gids, f, f, buf, nil, f, f)
+				if own[key(q.x, q.y, q.z)] ~= "plateau" or buf[1] ~= 99 or not_here[q.x .. "," .. q.z] then
+					no(("the plateau's glowing cell %d,%d,%d is no plateau cell over glowing rock clear of the " ..
+						"path, shelves, landing, column, beach and altar"):format(q.x, q.y, q.z))
+				else
+					glowing = glowing + 1
+				end
+			end
+			counts.arena_glow = glowing
+		end
+		for _, q in ipairs(A.column) do
+			if g.node(q.x, q.y, q.z) ~= AIR then
+				no(("the column's cell %d,%d,%d is not air"):format(q.x, q.y, q.z))
+			end
+		end
+		local b = A.beach
+		if not Wk.walk_cell(g, b.x, b.y, b.z) or g.node(b.x, b.y + 2, b.z) ~= AIR or own[key(b.x, b.y, b.z)] then
+			no(("the beach's return point %d,%d,%d is no walking cell of the beach"):format(b.x, b.y, b.z))
+		end
+		-- every way into the beach reaches its return point (HALL's review L1): the strict
+		-- walker from the return point reaches each way's anchor six nodes into the beach
+		do
+			local bs = by[A.site]
+			local sb = Wk.site_box(by, bs)
+			local bg = Wk.region(c, {x = min(sb.x1, b.x - 4), y = cy - 8, z = min(sb.z1, b.z - 4)},
+				{x = max(sb.x2, b.x + 4), y = sb.y2, z = max(sb.z2, b.z + 4)})
+			local set = P.walk_set(bg, {b})
+			local mouths = 0
+			for _, w in ipairs(layout.ways) do
+				if w.a == A.site or w.b == A.site then
+					local q = Wk.anchor(layout, by, w, A.site, 6)
+					local cell = Wk.near_cell(bg, q.x, q.y, q.z)
+					if not cell or not set[bg.idx(cell.x, cell.y, cell.z)] then
+						no(("way %d's mouth at the beach does not reach its return point"):format(w.id))
+					else
+						mouths = mouths + 1
+					end
+				end
+			end
+			counts.arena_mouths = mouths
+		end
+		-- every rise in the hall a stair (its walking cells, the beach's among them)
+		local rises = 0
+		for z = g.min.z + 1, g.max.z - 1 do
+			for y = g.min.y + 1, g.max.y - 3 do
+				for x = g.min.x + 1, g.max.x - 1 do
+					if Wk.walk_cell(g, x, y, z) then
+						for _, mv in ipairs(Wk.player_moves(g, x, y, z)) do
+							if mv[4] == 1 then
+								rises = rises + 1
+								if not Wk.step_ok(g, mv[1], y, mv[3], mv[5], mv[6]) then
+									no(("a rise without a stair at %d,%d,%d"):format(mv[1], y, mv[3]))
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		counts.arena_rises = rises
+		-- the body from the beach to the altar's side (over the path, up the terraces)
+		local au = uv(n.x, n.z)
+		local tx, tz = xz(au - 2, 0)
+		local from = body_near(g, b.x, b.y, b.z, width, height, 2)
+		local to = body_near(g, tx, cy, tz, width, height, 2)
+		if not from or not to or not P.body_path(g, from, to, width, height) then
+			no("the body cannot walk from the beach over the path to the altar")
+		end
+		-- exits: every surface cell of the hall's lava within EXIT_LAKE of a way out; from
+		-- every way out the strict walker reaches the plateau
+		local lava_own = {}
+		for _, q in ipairs(c.prims) do
+			if q.shape == sh then
+				q.write(function(x, y, z, kind)
+					local i = kind == "lava" and g.idx(x, y, z)
+					if i then lava_own[i] = true end
+				end, g.min, g.max)
+			end
+		end
+		local starts = {b}
+		for _, q in ipairs(A.path) do starts[#starts + 1] = q end
+		local main = P.walk_set(g, starts)
+		local far, nsurf, nex, worst = P.exits(g, LAVA, main, function(x, y, z)
+			return lava_own[g.idx(x, y, z)] and P.EXIT_LAKE or nil
+		end, P.EXIT_LAKE)
+		counts.arena_lava, counts.arena_exits = nsurf, nex
+		if far > 0 then
+			fail(("exits: the altar's hall: %d of %d lava surface cells have no way out within %d, first at %d,%d,%d"):format(
+				far, nsurf, P.EXIT_LAKE, worst[1], worst[2], worst[3]))
+		end
+		local crown = g.idx(cx, cy + 2, cz)
+		local outs = {}
+		for _, s in ipairs(A.shelves) do outs[#outs + 1] = s.out end
+		for _, q in ipairs(A.landing) do
+			if q.y == cy - 2 then outs[#outs + 1] = q end
+		end
+		for _, o in ipairs(outs) do
+			if not P.walk_set(g, {o})[crown] then
+				fail(("exits: from the altar's hall's way out at %d,%d,%d no walker reaches the plateau"):format(
+					o.x, o.y, o.z))
+			end
+		end
+		-- reach and ways: every walking cell within reach of a plateau cell (three dimensions)
+		-- is the hall's own, and every walking cell of the hall's footprint is
+		local R0 = A.radius + A.reach
+		local rg = Wk.region(c, {x = cx - R0 - 1, y = cy - A.reach, z = cz - R0 - 1},
+			{x = cx + R0 + 1, y = cy + 2 + A.reach, z = cz + R0 + 1})
+		local closest, near_n = math.huge, 0
+		for z = rg.min.z, rg.max.z do
+			for x = rg.min.x, rg.max.x do
+				local dx, dz = x - cx, z - cz
+				local d = sqrt(dx * dx + dz * dz)
+				local u, v = uv(x, z)
+				local foot = inside(u, v)
+				if d < R0 + 0.5 or foot then
+					for y = rg.min.y + 1, rg.max.y - 1 do
+						if Wk.walk_cell(rg, x, y, z) and not own[key(x, y, z)] then
+							if foot and y >= cy - 8 and y <= sh.y2 then
+								fail(("ways: a walking cell at %d,%d,%d in the altar's hall is none of its own"):format(x, y, z))
+							end
+							local dh = max(0, d - A.radius)
+							local dv = max(0, cy - y, y - cy - 2)
+							local lb = sqrt(dh * dh + dv * dv)
+							if lb >= A.reach and lb < closest then closest = lb end
+							if lb < A.reach then
+								-- exactly, against every plateau cell
+								local best = math.huge
+								for _, q in ipairs(A.plateau) do
+									local ex, ey, ez = q.x - x, q.y - y, q.z - z
+									local e = ex * ex + ey * ey + ez * ez
+									if e < best then best = e end
+								end
+								best = sqrt(best)
+								near_n = near_n + 1
+								closest = min(closest, best)
+								if best < A.reach then
+									fail(("reach: a walking cell at %d,%d,%d lies %.1f from the plateau (at least %d)"):format(
+										x, y, z, best, A.reach))
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		-- (the nearest other walking cell's distance: exact under `reach`, else a lower bound)
+		counts.arena_reach_min, counts.arena_reach_checked = closest, near_n
+		-- creatures: none in the hall, none within its reach of a plateau or path cell, no
+		-- statue within a worm's reach of them
+		local cl = layout.calm
+		local targets = {}
+		for _, q in ipairs(A.plateau) do targets[#targets + 1] = q end
+		for _, q in ipairs(A.path) do targets[#targets + 1] = q end
+		for _, s in ipairs(A.shelves) do
+			for _, q in ipairs(s.cells) do targets[#targets + 1] = q end
+		end
+		local function nearest(x, y, z)
+			local best = math.huge
+			for _, q in ipairs(targets) do
+				local ex, ey, ez = q.x - x, q.y - y, q.z - z
+				local e = ex * ex + ey * ey + ez * ez
+				if e < best then best = e end
+			end
+			return sqrt(best)
+		end
+		local cmin = math.huge
+		local far2 = (R0 + 3 * cl.lurk) * (R0 + 3 * cl.lurk)
+		local function reach_of(cr)
+			if cr.notice then return cl.pack end
+			if tostring(cr.id):sub(1, 5) == "boss_" then return cl.boss end
+			return cl.lurk
+		end
+		for _, cr in ipairs(creatures) do
+			local q = cr.pos
+			local u, v = uv(q.x, q.z)
+			if cr.site == A.site or (inside(u, v) and q.y >= cy - 8 and q.y <= sh.y2) then
+				fail(("creatures: %s stands in the altar's hall"):format(tostring(cr.id)))
+			end
+			local dx, dz = q.x - cx, q.z - cz
+			if dx * dx + dz * dz < far2 then
+				local d = nearest(q.x, q.y, q.z)
+				cmin = min(cmin, d - reach_of(cr))
+				if d < reach_of(cr) then
+					fail(("creatures: %s at %d,%d,%d stands %.1f from the altar's plateau or path (at least %d)"):format(
+						tostring(cr.id), q.x, q.y, q.z, d, reach_of(cr)))
+				end
+			end
+		end
+		for _, s2 in ipairs(layout.shapes) do
+			local site = s2.owners and by[s2.owners[1]]
+			if s2.t == "box" and s2.kind == "brimstone" and site and site.type == "statue_gallery" then
+				local dx, dz = s2.x1 - cx, s2.z1 - cz
+				if dx * dx + dz * dz < far2 then
+					local best = math.huge
+					for x = s2.x1, s2.x2 do
+						for z = s2.z1, s2.z2 do best = min(best, nearest(x, site.y, z)) end
+					end
+					cmin = min(cmin, best - cl.lurk)
+					if best < cl.lurk then
+						fail(("creatures: a statue of gallery %d (a Latchstone's perch) stands %.1f from the altar's plateau or path (at least %d)"):format(
+							site.id, best, cl.lurk))
+					end
+				end
+			end
+		end
+		counts.arena_creature_margin = cmin
+		counts.arena_bad = bad
+	end
+
+	-- ---- the places of interest (Round 91 PLACES; layout.lua plan_places) ----------------
+	-- interact  each interactable (the strongbox, the lectern, the bloom, the speaking stone,
+	--           the supply pack) stands at its spot and its front cell is a walking cell; an
+	--           Ember Waystone's spot is level full floor with three rows of air and walking
+	--           cells on its four sides, the stone itself the generator's (a decor node);
+	-- reach     the 2 x 3 body walks from every way of the place's cavern to every front cell;
+	-- statues   a living statue's cell (its Latchstone's stone) a walking cell over its plinth
+	--           with three rows clear, a dead one's its statue node;
+	-- geysers   every vent a walking cell, no two vents' clouds linked (a chain never runs
+	--           between them: the place's clock is its own), every refuge and front cell and the
+	--           place's pack clear of every cloud and GAS_REACH;
+	-- nest      every vent and sac a walking cell (a vent's worm out of the calm zones' reach:
+	--           calm above);
+	-- pool      no water of a place's pool flows, every surface cell within EXIT_LAKE of a way
+	--           out;
+	-- bridge    no walking cell of a Bone Bridge's deck has a neighbour open over its chasm
+	--           without ground within FALL rows below: nobody falls from the place;
+	-- room      a mini-boss's room: a square of its size round its spot, level dry ground with
+	--           its rows free;
+	-- families  (CAST's contract, the generator's review L2 of Round 91 PLACES) each family's
+	--           spot a walking cell with FAMILY_ROWS rows of air (three, four over a
+	--           Bankbreaker's raised wrist), a Stillvoice's four sides dry (no water or lava
+	--           a row below, level or above);
+	-- vault     (review M1) a counting house's counter: from every way of its cavern the walker
+	--           (P.walk_set) reaches the strongbox's front cell only through the counter's gap
+	--           (with the gap's cells closed it reaches it from none).
+	-- (the held mini-bosses' rooms against the calm zones and the altar's hall: calm and arena)
+	P.FALL, P.LINK = 3, 1
+	-- (layout.lua N.FAMILY_ROWS, the same: the fixture compares them)
+	P.FAMILY_ROWS = {latchstone = 3, stillvoice = 3, bankbreaker = 4}
+	function P.places(layout, c, by, fail, counts, width, height, gas_reach)
+		local n_places, n_reach = 0, 0
+		for _, po in ipairs(layout.placements.pois or {}) do
+			n_places = n_places + 1
+			local s = by[po.site]
+			local b = Wk.site_box(by, s)
+			if s.kind == "gallery" then
+				b = {x1 = floor(s.x - s.reach) - 4, x2 = floor(s.x + s.reach) + 4, z1 = floor(s.z - s.reach) - 4,
+					z2 = floor(s.z + s.reach) + 4, y1 = s.y - 8, y2 = s.y + 8}
+			end
+			local g = Wk.region(c, {x = b.x1, y = b.y1, z = b.z1}, {x = b.x2, y = b.y2, z = b.z2})
+			local function no(msg) fail(("places: %s %s: %s"):format(tostring(po.kind), tostring(po.id), msg)) end
+			local names = {}
+			for name, sp in pairs(po.spots or {}) do
+				if type(sp) == "table" and sp.front then names[#names + 1] = name end
+			end
+			table.sort(names)
+			local fronts = {}
+			for _, name in ipairs(names) do
+				local sp = po.spots[name]
+				local f = sp.front
+				if not Wk.walk_cell(g, f.x, f.y, f.z) then
+					no(("the %s's front cell %d,%d,%d is no walking cell"):format(name, f.x, f.y, f.z))
+				end
+				if po.kind == "waystone" and name == "stone" then
+					-- (the stone itself the generator's since Round 91 PLACES' fix round)
+					local ok = (g.node(sp.x, sp.y - 1, sp.z) == ROCK or g.node(sp.x, sp.y - 1, sp.z) == BRIM) and
+						g.node(sp.x, sp.y, sp.z) == DECOR and clear(g, sp.x, sp.z, sp.y + 1, 2)
+					for _, d in ipairs(DIRS) do
+						if not Wk.walk_cell(g, sp.x + d[1], sp.y, sp.z + d[2]) then ok = false end
+					end
+					if not ok then no("the waystone's spot is no level free floor with walking cells round it") end
+				elseif g.node(sp.x, sp.y, sp.z) ~= DECOR then
+					no(("the %s does not stand at %d,%d,%d"):format(name, sp.x, sp.y, sp.z))
+				end
+				fronts[#fronts + 1] = f
+			end
+			-- reach: the body from every way of the cavern to every front cell
+			if s.kind ~= "gallery" then
+				for _, way in ipairs(layout.ways) do
+					if way.a == s.id or way.b == s.id then
+						local q = Wk.anchor(layout, by, way, s.id)
+						local from = body_near(g, q.x, q.y, q.z, width, height, 3)
+						for _, f in ipairs(fronts) do
+							local to = body_near(g, f.x, f.y, f.z, width, height, 2)
+							if not from or not to or not P.body_path(g, from, to, width, height) then
+								no(("the body cannot walk from way %d to the front cell %d,%d,%d"):format(way.id, f.x, f.y, f.z))
+							else
+								n_reach = n_reach + 1
+							end
+						end
+					end
+				end
+			end
+			-- statues
+			local living = {}
+			for _, i in ipairs(po.spots.living or {}) do living[i] = true end
+			for i, st in ipairs(po.spots.statues or {}) do
+				if living[i] then
+					if not Wk.walk_cell(g, st.x, st.y, st.z) or g.node(st.x, st.y + 2, st.z) ~= AIR or
+							g.node(st.x, st.y - 1, st.z) ~= Wk.PLINTH then
+						no(("the living statue's cell %d,%d,%d is no walking cell over its plinth"):format(st.x, st.y, st.z))
+					end
+				elseif g.node(st.x, st.y, st.z) ~= DECOR then
+					no(("no statue stands at %d,%d,%d"):format(st.x, st.y, st.z))
+				end
+			end
+			-- vents (geysers and nests), sacs, refuges
+			local clouds = {}
+			for _, v in ipairs(po.spots.vents or {}) do
+				if not Wk.walk_cell(g, v.x, v.y, v.z) then
+					no(("the vent at %d,%d,%d is no walking cell"):format(v.x, v.y, v.z))
+				end
+				if v.radius then clouds[#clouds + 1] = {x = v.x, y = v.y + 1, z = v.z, r = v.radius} end
+			end
+			for i, a in ipairs(clouds) do
+				for j = i + 1, #clouds do
+					local q = clouds[j]
+					local dx, dy, dz = a.x - q.x, a.y - q.y, a.z - q.z
+					local rr = a.r + q.r + P.LINK
+					if dx * dx + dy * dy + dz * dz <= rr * rr then no("two of its vents' clouds are linked") end
+				end
+			end
+			local function clear_of(q, what)
+				for _, cl in ipairs(clouds) do
+					local dx, dy, dz = q.x - cl.x, q.y + 1 - cl.y, q.z - cl.z
+					local rr = cl.r + (gas_reach or 1)
+					if dx * dx + dy * dy + dz * dz <= rr * rr then
+						no(("%s at %d,%d,%d lies in a vent's cloud"):format(what, q.x, q.y, q.z))
+						return
+					end
+				end
+			end
+			if #clouds > 0 then
+				for _, q in ipairs(po.spots.refuges or {}) do
+					if not Wk.walk_cell(g, q.x, q.y, q.z) then no("a refuge is no walking cell") end
+					clear_of(q, "a refuge")
+				end
+				for _, f in ipairs(fronts) do clear_of(f, "a front cell") end
+				for _, pk in ipairs(po.creatures.packs or {}) do clear_of(pk.pos, "its pack") end
+			end
+			for _, q in ipairs(po.spots.sacs or {}) do
+				if not Wk.walk_cell(g, q.x, q.y, q.z) then no(("the sac's spot %d,%d,%d is no walking cell"):format(q.x, q.y, q.z)) end
+			end
+			for _, q in ipairs(po.spots.audit or {}) do
+				if not Wk.walk_cell(g, q.x, q.y, q.z) then no(("the audit's spot %d,%d,%d is no walking cell"):format(q.x, q.y, q.z)) end
+			end
+			-- a pool: no water flows, every surface cell within EXIT_LAKE of a way out
+			local own, any = {}, false
+			for _, q in ipairs(c.prims) do
+				if q.shape.t == "poi" and q.shape.site == s.id then
+					q.write(function(x, y, z, kind)
+						local i = kind == "water" and g.idx(x, y, z)
+						if i then own[i] = true; any = true end
+					end, g.min, g.max)
+				end
+			end
+			if any then
+				for z = g.min.z, g.max.z do
+					for y = g.min.y, g.max.y do
+						for x = g.min.x, g.max.x do
+							local i = g.idx(x, y, z)
+							if own[i] then
+								for _, d in ipairs({{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}}) do
+									local id = g.node(x + d[1], y + d[2], z + d[3])
+									if id ~= WATER and not supports(id) then
+										no(("its pool's water at %d,%d,%d can flow"):format(x, y, z))
+									end
+								end
+							end
+						end
+					end
+				end
+				local starts = {}
+				for _, w in ipairs(layout.ways) do
+					if w.a == s.id or w.b == s.id then
+						local q = Wk.anchor(layout, by, w, s.id)
+						local cell = Wk.near_cell(g, q.x, q.y, q.z)
+						if cell then starts[#starts + 1] = cell end
+					end
+				end
+				local far, n = P.exits(g, WATER, P.walk_set(g, starts), function(x, y, z)
+					return own[g.idx(x, y, z)] and P.EXIT_LAKE or nil
+				end, P.EXIT_LAKE)
+				counts.places_pool = (counts.places_pool or 0) + n
+				if far > 0 then no(("%d of %d pool surface cells have no way out within %d"):format(far, n, P.EXIT_LAKE)) end
+			end
+			-- the Bone Bridge: no lethal fall from its deck
+			if po.kind == "bone_bridge" then
+				local chasm
+				for _, sh in ipairs(layout.shapes) do
+					if sh.t == "dome" and sh.owners[1] == s.chasm then chasm = sh end
+				end
+				local deck, edges = 0, 0
+				for z = g.min.z + 1, g.max.z - 1 do
+					for x = g.min.x + 1, g.max.x - 1 do
+						for y = s.y - 4, s.y + 1 do
+							if Wk.walk_cell(g, x, y, z) and chasm and R.dome_open(chasm, x, y - 1, z) then
+								deck = deck + 1
+								for _, d in ipairs(DIRS) do
+									local nx, nz = x + d[1], z + d[2]
+									if g.node(nx, y, nz) == AIR and g.node(nx, y + 1, nz) == AIR and
+											not Wk.walk_cell(g, nx, y + 1, nz) and not Wk.walk_cell(g, nx, y, nz) then
+										local ground = false
+										for k = 1, P.FALL + 1 do
+											if supports(g.node(nx, y - k, nz)) or g.node(nx, y - k, nz) == WATER then
+												ground = true
+												break
+											end
+										end
+										if not ground then
+											edges = edges + 1
+											if edges <= 3 then
+												no(("from the deck at %d,%d,%d a fall into the chasm opens at %d,%d"):format(x, y, z, nx, nz))
+											end
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+				counts.places_deck = (counts.places_deck or 0) + deck
+				if deck == 0 then no("its deck has no walking cell") end
+			end
+			-- the families (CAST's contract)
+			for _, f in ipairs(po.creatures and po.creatures.families or {}) do
+				local q = f.pos
+				local rows = P.FAMILY_ROWS[f.family] or 3
+				local fg = Wk.region(c, {x = q.x - 1, y = q.y - 2, z = q.z - 1}, {x = q.x + 1, y = q.y + rows, z = q.z + 1})
+				if not Wk.walk_cell(fg, q.x, q.y, q.z) or not clear(fg, q.x, q.z, q.y, rows) then
+					no(("the %s's spot %d,%d,%d is no walking cell with %d rows clear"):format(tostring(f.family), q.x, q.y,
+						q.z, rows))
+				end
+				if f.family == "stillvoice" then
+					for _, d in ipairs(DIRS) do
+						for dy = -2, 0 do
+							local id = fg.node(q.x + d[1], q.y + dy, q.z + d[2])
+							if id == WATER or id == LAVA then
+								no(("the Stillvoice at %d,%d,%d stands beside water or lava"):format(q.x, q.y, q.z))
+							end
+						end
+					end
+				end
+			end
+			-- the vault: the strongbox reached only through the counter's gap
+			if po.spots.gap and po.spots.box and s.kind ~= "gallery" then
+				local f = po.spots.box.front
+				local shut = {}
+				for _, q in ipairs(po.spots.gap) do shut[q.x .. "," .. q.z] = q.y end
+				local node0 = g.node
+				local starts = {}
+				for _, w in ipairs(layout.ways) do
+					if w.a == s.id or w.b == s.id then
+						local q = Wk.anchor(layout, by, w, s.id)
+						local cell = Wk.near_cell(g, q.x, q.y, q.z)
+						if cell then starts[#starts + 1] = cell end
+					end
+				end
+				local open = P.walk_set(g, starts)
+				g.node = function(x, y, z)
+					local gy = shut[x .. "," .. z]
+					if gy and y >= gy - 1 and y <= gy + 2 then return BRIM end
+					return node0(x, y, z)
+				end
+				local shut_set = P.walk_set(g, starts)
+				g.node = node0
+				local fi = g.idx(f.x, f.y, f.z)
+				if #starts == 0 or not open[fi] then
+					no("the walker reaches the strongbox's front cell from no way of its cavern")
+				elseif shut_set[fi] then
+					no("the walker reaches the strongbox's front cell past the counter, not through its gap")
+				end
+				counts.places_vault = (counts.places_vault or 0) + 1
+			end
+			-- a mini-boss's room
+			local rb = po.spots.boss
+			if rb then
+				local lo = -floor(rb.size / 2)
+				local bad = 0
+				local rg = Wk.region(c, {x = rb.x + lo, y = rb.y - 1, z = rb.z + lo},
+					{x = rb.x + lo + rb.size - 1, y = rb.y + rb.rows, z = rb.z + lo + rb.size - 1})
+				for dz = lo, lo + rb.size - 1 do
+					for dx = lo, lo + rb.size - 1 do
+						local x, z = rb.x + dx, rb.z + dz
+						if not supports(rg.node(x, rb.y - 1, z)) or not clear(rg, x, z, rb.y, rb.rows) then bad = bad + 1 end
+					end
+				end
+				if bad > 0 then
+					no(("the %s's room has %d of %d cells not level, dry and %d rows free"):format(tostring(po.boss), bad,
+						rb.size * rb.size, rb.rows))
+				end
+			end
+		end
+		counts.places, counts.places_reach = n_places, n_reach
+	end
+
 	-- ---- the proofs ---------------------------------------------------------------------
 	-- opts: width, height (the body), gas_reach, skip_floors, limit (the failures kept, 50),
 	-- and `only` (a set of section
-	-- names: ways, lava, packs, leash, occupied, poison, gas, calm, hall, floors, links) to run a
-	-- part.
+	-- names: ways, lava, packs, leash, occupied, poison, gas, calm, arena, places, hall, floors,
+	-- links) to run a part.
 	function P.run(layout, c, by, opts)
 		opts = opts or {}
 		local function on(name) return not opts.only or opts.only[name] end
@@ -472,6 +1151,37 @@ return function(R, Wk)
 		for i, lk in ipairs(layout.placements.lurks or {}) do
 			creatures[#creatures + 1] = {id = "lurk_" .. i, site = lk.site, leash = lk.leash, pos = lk.pos,
 				place = lk.place}
+		end
+		-- (a place of interest's own, Round 91 PLACES: its packs and families notice as a pack
+		-- does, its worms reach as worms do)
+		local poi_far, poi_worms, held = {}, {}, {}
+		for _, po in ipairs(layout.placements.pois or {}) do
+			local cr = po.creatures or {}
+			for i, pk in ipairs(cr.packs or {}) do
+				local q = {id = po.id .. ":pack:" .. i, site = po.site, pos = pk.pos, leash = pk.leash,
+					place = pk.place, notice = pk.notice or layout.params.notice}
+				creatures[#creatures + 1], poi_far[#poi_far + 1] = q, q
+			end
+			for i, f in ipairs(cr.families or {}) do
+				local q = {id = po.id .. ":" .. tostring(f.family) .. ":" .. i, site = po.site, pos = f.pos,
+					leash = f.leash, place = f.place, notice = layout.params.notice}
+				creatures[#creatures + 1], poi_far[#poi_far + 1] = q, q
+			end
+			for i, lk in ipairs(cr.lurks or {}) do
+				local q = {id = po.id .. ":lurk:" .. i, site = po.site, pos = lk.pos, leash = lk.leash, place = lk.place}
+				creatures[#creatures + 1], poi_worms[#poi_worms + 1] = q, q
+			end
+			-- (a mini-boss a place holds: his room's spot, as the mini-bosses' sites; calm, arena)
+			if po.spots and po.spots.boss then
+				local b = po.spots.boss
+				held[#held + 1] = {id = "boss_" .. po.id, site = po.site, pos = {x = b.x, y = b.y, z = b.z}}
+			end
+			-- (a nest's vents: a new worm rises at each)
+			if po.kind == "nest" then
+				for i, v in ipairs(po.spots.vents or {}) do
+					poi_worms[#poi_worms + 1] = {id = po.id .. ":vent:" .. i, site = po.site, pos = v}
+				end
+			end
 		end
 		-- occupied (first, and alone when it fails: it is cheap, the rest is not): a creature
 		-- in every cavern but the hall, none in the hall. A creature holds its cavern only
@@ -492,6 +1202,9 @@ return function(R, Wk)
 						tostring(cr.id), cr.site, cr.pos.x, cr.pos.y, cr.pos.z))
 				end
 				if cr.site == layout.hall.site then fail("occupied: a creature stands in the arrival hall") end
+				if layout.arena and cr.site == layout.arena.site then
+					fail("occupied: a creature stands in the altar's hall")
+				end
 			end
 			for _, po in ipairs(layout.placements.pois or {}) do
 				if not stands(po) then
@@ -500,7 +1213,7 @@ return function(R, Wk)
 				end
 			end
 			for _, s in ipairs(layout.sites) do
-				if s.kind ~= "gallery" and s.kind ~= "hall" then
+				if s.kind ~= "gallery" and s.kind ~= "hall" and s.kind ~= "altar" then
 					counts.caverns = (counts.caverns or 0) + 1
 					if not held[s.id] then fail(("occupied: cavern %d (%s) holds no creature"):format(s.id,
 						tostring(s.type)))
@@ -983,6 +1696,20 @@ return function(R, Wk)
 			far(layout.placements.packs, layout.calm.pack, "pack")
 			far(layout.placements.lurks or {}, layout.calm.lurk, "worm")
 			far(layout.placements.bosses, layout.calm.boss, "mini-boss")
+			far(poi_far, layout.calm.pack, "place's creature")
+			far(poi_worms, layout.calm.lurk, "place's worm")
+			far(held, layout.calm.boss, "held mini-boss")
+		end
+		-- the altar's long hall (Round 91 HALL)
+		if on("arena") and layout.arena then
+			local all = {}
+			for _, q in ipairs(creatures) do all[#all + 1] = q end
+			for _, q in ipairs(held) do all[#all + 1] = q end
+			P.arena(layout, c, by, fail, counts, width, height, all)
+		end
+		-- the places of interest (Round 91 PLACES)
+		if on("places") then
+			P.places(layout, c, by, fail, counts, width, height, opts.gas_reach)
 		end
 		-- the hall's exits
 		local hall = by[layout.hall.site]

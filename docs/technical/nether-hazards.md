@@ -43,8 +43,15 @@ The chain (`gas_chain.lua`, pure): clouds whose spheres come within
 `LINK` (1) nodes are linked; a burst lights each ready linked cloud `HOP`
 (0.3 s) later. Each cloud bursts at most once per chain, a chain schedules at
 most `MAX_CHAIN` (32) bursts, a burst cloud is spent for `REGROW` (30 s),
-longer than any chain ((32 − 1) × 0.3 = 9.3 s). A burst costs every player
-inside the sphere 25 % of its maximum health (`set_hp` with
+longer than any chain ((32 − 1) × 0.3 = 9.3 s). Since Round 91 (PLACES) a cloud may
+carry its own `regrow` (at least `MIN_REGROW`, 2 s: a Sulphur Geysers' vent grows back
+within its place's period, its owner's `regrow = period − 1`, grug_mapgen main.lua),
+and a chain keeps its own record (`seen`) so it schedules no cloud twice whatever the
+regrow; the Sulphur Geysers' clock (grug_nether places.lua) bursts each vent's cloud
+through `ignite_at` once a period at its phase while a player is within 48 nodes, six
+rising motes over the vent 1.5 s before. A burst costs every player
+inside the sphere 25 % of its maximum health (half, rounded up, under the Sulphur-cured
+boon of a Sulphur Geysers' bloom: `gas.cured`, Round 91 PLACES) (`set_hp` with
 `custom_type = "grug_nether:gas"`, naming nobody) and no creature anything (the
 user's ruling 13, Round 90 FIGHT: gas is for players to dodge, not a weapon against
 the creatures), and changes no terrain.

@@ -1,0 +1,10 @@
+{"facts": [
+  "Seed check, 40 layouts (world seeds 1000 + 7919 k, records 0 to 4), every proof the accept rule, since fix round 1: 40 built, 38 at the first attempt (39 before fix round 1 and before PLACES), every one 32 places and 4 on every floor.",
+  "Kinds over the 40: geysers 161, counting house 159, cathedral 164, Hall of Voices 159, Bone Bridge 158, camp 160, nest 159, Ember Waystone 160 (one on every second floor); 9 of 1,280 slots taken by another kind (3 before fix round 1: the vent minimums and the rotunda's room narrow the caverns a kind fits).",
+  "Forms: lanes 77, ring 84 (terraces: under the 4 vents' minimum); office 122, ledger hall 13, strongroom 24 (a counter wall a way's mouth meets is refused); nave 77, crossing 43, chapter ring 44; colonnade 122, rotunda 18, choir 19; straight 15, dogleg 29, star 56, spur 58 (a spur only where its floor has no crossing gallery left); barricade 95, ledge 19, scattered 46; field 154, wall 3, pit 2 (5 vents' minimum); stone ring 160.",
+  "Held by a mini-boss (once a layout each, replacing its floor's ordinary site nearest it, every other one 100 or more away): Lintel Wardens 40, Plumb Collector 40, Widow of Echoes 39, Cradleback 38.",
+  "Proofs median 8.2 -> 7.8 s (worst 16.0 -> 24.3, a layout at its third attempt), payload median 1.100 -> 1.121 MB.",
+  "The glowing floor (the user's word of 2026-12-01): about 62 standable glowing floor nodes a floor (16 before), none where one must stand (tools/r90_gen/glow_check.lua, every layout); each place 2 to 4 beside its key spots (a Bone Bridge none): the key spots read light 4 to 5 in the engine (0 to 2 before). Dark walking cells on 12345/0: 54.5 % -> 51.7 %.",
+  "The altar's plateau: 13 glowing floor nodes; every plateau cell reads light 3 or more (crown 0 before), the crown's middle 7."
+ ]
+}

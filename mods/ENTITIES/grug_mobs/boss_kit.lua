@@ -45,6 +45,10 @@
 --                     the fight has players and stops for nothing else.
 --       at            or a health threshold: once per attempt, when his
 --                     health falls to this share of the maximum (0.5 = half).
+--       armed         or true: an armed skill (Round 91 BOSS, Yokehorn's
+--                     window after a payment): due only after
+--                     grug_mobs.kit_arm(self, id), once per arming; it goes
+--                     after the thresholds and before the timed skills.
 --       windup        seconds of wind-up, default 0.
 --       clip          the body's clip during the wind-up, optional:
 --                     {x = first frame, y = last frame, speed = frames per
@@ -69,9 +73,14 @@
 --     attack interval after it, the next shot one shot interval. One use runs at a time; a skill that falls
 --     due waits until the running one and the gap are over. Health
 --     thresholds go first (in list order, so two that fall due together run
---     one after another), then the timed skill that has waited longest
---     (ties: list order), then the elite wind-up. All state is in
---     self.temp, counted in his own step.
+--     one after another), then an armed skill (list order), then the timed
+--     skill that has waited longest (ties: list order), then the elite
+--     wind-up. All state is in self.temp, counted in his own step.
+--
+--   grug_mobs.kit_arm(self, id) -> bool
+--     Makes his armed skill `id` due (Round 91 BOSS): it runs when the use
+--     running now and the gap are over, once. False when he has no fight
+--     running (no attempt state) or `id` is no armed skill of his.
 --
 --   grug_mobs.kit_players(self) -> {player, ...}
 --     The players of his fight now (the kit's `players`), alive.
@@ -109,6 +118,14 @@
 --       hit      function(self, player, s): a player the body passed, once
 --                per use (the boss's damage; the kit deals none)
 --       throw    m/s of the push aside [grug_mobs.knockback_speed(self)]
+--       push     function(self, player, from): moves a passed player aside
+--                instead of the push (Round 91 BOSS: a push carries a player
+--                only v^2/40 nodes on a real client, so a boss that must move
+--                him far enough uses a carrier); `from` the point on the line
+--                beside him. Optional: grug_core.push_player with `throw`.
+--       trail    function(self, s, d0, d1): each step of the travel, after the
+--                passed players, the stretch d0..d1 nodes along s.line the
+--                body covered (Round 91 BOSS: Yokehorn's furrow). Optional.
 --       clips    {curl = clip, roll = clip, dazed = clip}, each optional
 --       start    function(self, s) -> false: after the line is found
 --                (s.line), e.g. the warning line
@@ -257,34 +274,38 @@ end
 
 --
 -- The skill clock. self.temp.grug_kit: {fight, rest, due = {id -> fight
--- time}, used = {id -> true} (thresholds), armed = {id -> true}, run = the
--- use running {skill, s, phase, left}, elite = true while the elite wind-up
--- runs, active = the attempt has had a fighting step}.
+-- time}, used = {id -> true} (thresholds), armed = {id -> true}, called =
+-- {id -> true} (armed skills made due by kit_arm), run = the use running
+-- {skill, s, phase, left}, elite = true while the elite wind-up runs, active
+-- = the attempt has had a fighting step}.
 --
 local function new_state(kit)
-	local K = {fight = 0, rest = 0, due = {}, used = {}, armed = {}}
+	local K = {fight = 0, rest = 0, due = {}, used = {}, armed = {}, called = {}}
 	for _, skill in ipairs(kit.skills) do
-		if not skill.at then K.due[skill.id] = skill.first or skill.every end
+		if skill.every then K.due[skill.id] = skill.first or skill.every end
 	end
 	return K
 end
 
 -- The skill due now: a threshold first (once its health share is reached it
--- stays due, armed, until used), then the timed skill due longest.
+-- stays due, armed, until used), then an armed skill kit_arm called, then the
+-- timed skill due longest.
 local function due_skill(self, kit, K)
 	local share = (self.health or 0) / max(1, self.hp_max or 1)
-	local best, best_at
+	local best, best_at, called
 	for _, skill in ipairs(kit.skills) do
 		if skill.at then
 			if not K.used[skill.id] and (K.armed[skill.id] or share <= skill.at) then
 				K.armed[skill.id] = true
 				return skill
 			end
+		elseif skill.armed then
+			if K.called[skill.id] and not called then called = skill end
 		elseif K.fight >= K.due[skill.id] and (not best_at or K.due[skill.id] < best_at) then
 			best, best_at = skill, K.due[skill.id]
 		end
 	end
-	return best
+	return called or best
 end
 
 local function after_use(self, kit, K)
@@ -338,6 +359,8 @@ end
 local function begin_use(self, kit, K, skill, players)
 	if skill.at then
 		K.used[skill.id] = true
+	elseif skill.armed then
+		K.called[skill.id] = nil
 	else
 		K.due[skill.id] = K.fight + skill.every
 	end
@@ -405,6 +428,19 @@ local function kit_step(self, kit, dtime)
 	return begin_use(self, kit, K, skill, players)
 end
 
+function grug_mobs.kit_arm(self, id)
+	local kit = self and kits[self.name]
+	local K = self and self.temp and self.temp.grug_kit
+	if not (kit and K) then return false end
+	for _, skill in ipairs(kit.skills) do
+		if skill.id == id and skill.armed then
+			K.called[id] = true
+			return true
+		end
+	end
+	return false
+end
+
 function grug_mobs.kit_running(self)
 	local t = self and self.temp
 	local K = t and t.grug_kit
@@ -453,8 +489,10 @@ function grug_mobs.boss_kit(name, def, kit)
 	local ids = {}
 	for _, skill in ipairs(kit.skills) do
 		assert(type(skill.id) == "string" and not ids[skill.id], name .. ": a skill needs a new id")
-		assert((skill.every ~= nil) ~= (skill.at ~= nil), name .. " " .. skill.id
-			.. ": a skill is timed (every) or a health threshold (at)")
+		local kinds = (skill.every ~= nil and 1 or 0) + (skill.at ~= nil and 1 or 0) +
+			(skill.armed and 1 or 0)
+		assert(kinds == 1, name .. " " .. skill.id
+			.. ": a skill is timed (every), a health threshold (at) or armed")
 		ids[skill.id] = true
 	end
 	kits[name] = kit
@@ -680,8 +718,12 @@ local function pass(self, spec, s, d0, d1)
 				if ox * ox + oz * oz < 0.0001 then
 					from.x, from.z = c.x + uz * 0.1, c.z - ux * 0.1
 				end
-				grug_core.push_player(player, from,
-					spec.throw or grug_mobs.knockback_speed(self), spec.lift)
+				if spec.push then
+					spec.push(self, player, from)
+				else
+					grug_core.push_player(player, from,
+						spec.throw or grug_mobs.knockback_speed(self), spec.lift)
+				end
 				if self.temp.grug_kit == nil then return end -- the hit ended the attempt
 			end
 		end
@@ -737,6 +779,7 @@ function grug_mobs.kit_charge(spec)
 		local d1 = min(s.line.length, d0 + (spec.speed or 10) * dtime)
 		pass(self, spec, s, d0, d1)
 		if self.temp.grug_kit == nil or not self.object:get_pos() then return true end
+		if spec.trail and d1 > d0 then spec.trail(self, s, d0, d1) end
 		s.travelled = d1
 		local feet = point_at(s.line, d1)
 		halt(self)

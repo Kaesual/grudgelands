@@ -4,8 +4,11 @@
 -- payload) and the placements (every cavern occupied, by arrangement and spot, the pack
 -- sizes, the mini-boss sites and places of interest per floor, same arrangements side by
 -- side), and the glowing rock a player can stand on where one must stand (GEN2,
--- tools/r90_gen/glow_check.lua: none). One JSON object per layout to out.json (appended), a
--- line per layout to stdout.
+-- tools/r90_gen/glow_check.lua: none); the altar's long hall (Round 91 HALL): its footprint,
+-- its ways in, the nearest other walking cell to its plateau and the creatures' margin; its
+-- natural walls and vault and what must hold with them (Round 91 SHAPE,
+-- tools/r91_shape/hall_check.lua), the strongrooms (SHAPE: one a layout where a cavern allows
+-- it). One JSON object per layout to out.json (appended), a line per layout to stdout.
 --   luajit tools/r90_size/check.lua <repo> <first> <last> [out.json] [size]
 --   luajit tools/r90_size/check.lua <repo> specs <seed/record,...> [out.json] [size]
 -- Layout i (from 1): world seed 1000 + 7919 * ceil(i / 5), record (i - 1) % 5: five records
@@ -26,6 +29,8 @@ local Wk = dofile(dir .. "/walk.lua")(R)
 local P = dofile(dir .. "/proofs.lua")(R, Wk)
 -- (Round 90 GEN2) the glowing rock a player can stand on, never where one must stand
 local GC = dofile(repo .. "/tools/r90_gen/glow_check.lua")(N, R, Wk)
+-- (Round 91 SHAPE) the altar's hall's natural walls and vault, and what must hold with them
+local HC = dofile(repo .. "/tools/r91_shape/hall_check.lua")(N, R, Wk)
 local o = {level = 1, level_top = Z.BORDER_BOTTOM_Y - 1, level_bottom = Z.level_bottom(1)}
 if size_name then
 	for k, v in pairs(assert(dofile(repo .. "/tools/r90_size/sizes.lua")[size_name])) do o[k] = v end
@@ -131,13 +136,28 @@ for i = first, last do
 			bump(per[s.k], "lurks"); held[lk.site] = true
 		end
 		for _, b in ipairs(PL.bosses) do bump(per[by[b.site].k], "bosses"); held[b.site] = true end
-		local poi_kinds = {}
-		for _, po in ipairs(PL.pois) do bump(per[by[po.site].k], "pois"); bump(poi_kinds, po.kind) end
+		-- (Round 91 PLACES: a place's own creatures hold its cavern; its kinds, forms, the
+		-- mini-boss families holding one, the slots another kind took)
+		local poi_kinds, poi_forms, poi_held = {}, {}, {}
+		for _, po in ipairs(PL.pois) do
+			bump(per[by[po.site].k], "pois"); bump(poi_kinds, po.kind); bump(poi_forms, po.kind .. ":" .. po.form)
+			if po.boss then bump(poi_held, po.boss) end
+			local cr = po.creatures or {}
+			if #(cr.packs or {}) + #(cr.lurks or {}) + #(cr.families or {}) > 0 then held[po.site] = true end
+		end
+		res.poi_forms, res.poi_held = poi_forms, poi_held
+		res.poi_fallbacks = {}
+		for _, f in ipairs(L.place_fallbacks or {}) do
+			res.poi_fallbacks[#res.poi_fallbacks + 1] = ("%d:%s>%s"):format(f.floor, f.wanted, tostring(f.took))
+		end
 		-- the exceptions to "a pack at the centre", by kind
 		local exc = {}
 		for _, s in ipairs(L.sites) do
-			if s.kind ~= "gallery" and s.kind ~= "hall" then
-				if s.arrangement == "boss" then bump(exc, "mini-boss site")
+			if s.kind == "altar" then
+				bump(exc, "the altar's hall: none (Yokehorn's)")
+			elseif s.kind ~= "gallery" and s.kind ~= "hall" then
+				if s.arrangement == "place" then bump(exc, "a place of interest: its own creatures")
+				elseif s.arrangement == "boss" then bump(exc, "mini-boss site")
 				elseif s.type == "poison_lake" or s.type == "lava_lake" then
 					bump(exc, s.altar and "altar lake: worms on the shore" or
 						(s.type == "lava_lake" and "lava lake: a worm on the island" or "poison lake: worms on the shore"))
@@ -163,16 +183,64 @@ for i = first, last do
 		end
 		local empty = 0
 		for _, s in ipairs(L.sites) do
-			if s.kind ~= "gallery" and s.kind ~= "hall" and not held[s.id] then empty = empty + 1 end
+			if s.kind ~= "gallery" and s.kind ~= "hall" and s.kind ~= "altar" and not held[s.id] then
+				empty = empty + 1
+			end
 		end
 		res.arrangements, res.spots, res.pack_sizes, res.per_floor = arr, spots, sizes, per
 		res.exceptions, res.poi_kinds, res.empty = exc, poi_kinds, empty
 		res.same_side_by_side, res.same_name_side_by_side, res.ways_between_caverns = same, same_names, ways
 		res.packs, res.lurks, res.bosses, res.pois = #PL.packs, #PL.lurks, #PL.bosses, #PL.pois
 		res.failures = last_rep.failures
-		local nodes = GC.nodes(L, R.compile(L, N.shape_box))
-		local bad, floors = GC.bad_floors(L, nodes)
+		local cc = R.compile(L, N.shape_box)
+		local nodes = GC.nodes(L, cc)
+		local bad, floors = GC.bad_floors(L, nodes, cc)
 		res.glow = {nodes = #nodes, floors = floors, bad = #bad, first_bad = bad[1]}
+		-- (Round 91 HALL) the altar's hall: its footprint along and across its axis (the
+		-- beach's outline to the pool's far wall), the ways into it, the proofs' margins
+		local A = L.arena
+		if A then
+			local beach
+			for _, sh in ipairs(L.shapes) do
+				if sh.t == "dome" and sh.owners[1] == A.site then beach = sh end
+			end
+			local h = {x = A.centre.x, z = A.centre.z, ax = A.axis.x, az = A.axis.z}
+			-- (the pool's far wall and widest point as its natural outline draws it, SHAPE)
+			local arena
+			for _, sh in ipairs(L.shapes) do if sh.t == "arena" then arena = sh end end
+			local u_lo, u_hi, v_hi = 0, 0, 0
+			for v = -N.HALL.POOL_HI, N.HALL.POOL_HI do
+				for u = -N.HALL.POOL_HI, N.HALL.POOL_HI do
+					if R.arena_inside(arena, u, v) then u_hi, v_hi = math.max(u_hi, u), math.max(v_hi, math.abs(v)) end
+				end
+			end
+			for z = beach.z - beach.reach, beach.z + beach.reach do
+				for x = beach.x - beach.reach, beach.x + beach.reach do
+					if R.dome_column(beach, x, z) then
+						local u, v = N.hall_uv(h, x, z)
+						u_lo, v_hi = math.min(u_lo, u), math.max(v_hi, math.abs(v))
+					end
+				end
+			end
+			local ways = 0
+			for _, w in ipairs(L.ways) do
+				if w.a == A.site or w.b == A.site then ways = ways + 1 end
+			end
+			local ct = res.counts
+			res.arena = {length = u_hi - u_lo + 1, width = 2 * v_hi + 1, ways = ways,
+				floor = by[A.site].k, reach_min = (ct.arena_reach_min or 1e9) < 1e9 and ct.arena_reach_min or -1,
+				creature_margin = ct.arena_creature_margin, lava = ct.arena_lava, exits = ct.arena_exits,
+				plateau = ct.arena_plateau}
+			-- (Round 91 SHAPE: tools/r91_shape/hall_check.lua on the nodes)
+			local hc = HC.check(L, cc)
+			res.shape = {ok = hc.ok, natural = hc.natural, holds = hc.holds, pool_lo = hc.pool_lo,
+				pool_hi = hc.pool_hi, walls = hc.walls, teeth = hc.teeth, low = hc.low, ledges = hc.ledges,
+				low_room = hc.low_room, room_min = hc.room_min, blocked = hc.blocked, lines = hc.lines,
+				grid_bad = hc.grid_bad, text = hc.text, clamped = R.arena_geo(arena).clamped,
+				teeth_columns = R.arena_geo(arena).teeth}
+		end
+		-- (Round 91 SHAPE: a strongroom in every layout where a cavern allows it)
+		res.strongrooms = poi_forms["counting_house:strongroom"] or 0
 	end
 	if out then out:write(json(res), "\n"); out:flush() end
 	if res.failed then
@@ -184,8 +252,32 @@ for i = first, last do
 			res.counts.lava_path or -1, res.counts.lava_forks or -1, res.t_build, t_proofs, proof_runs,
 			res.payload))
 		for _, r in ipairs(res.rejected or {}) do print("  rejected: " .. r:sub(1, 300)) end
+		do
+			local ks = {}
+			for k in pairs(res.poi_kinds) do ks[#ks + 1] = k end
+			table.sort(ks)
+			local parts = {}
+			for _, k in ipairs(ks) do parts[#parts + 1] = k .. " " .. res.poi_kinds[k] end
+			local hs = {}
+			for k, v in pairs(res.poi_held) do hs[#hs + 1] = k .. " " .. v end
+			table.sort(hs)
+			print(("  places: %s; held by %s; fallbacks %s"):format(table.concat(parts, ", "),
+				#hs > 0 and table.concat(hs, ", ") or "none",
+				#res.poi_fallbacks > 0 and table.concat(res.poi_fallbacks, " ") or "none"))
+		end
 		print(("  glow: %d nodes, %d a player can stand on, %d where one must stand%s"):format(
 			res.glow.nodes, res.glow.floors, res.glow.bad, res.glow.first_bad and (" (" .. res.glow.first_bad .. ")") or ""))
+		local a = res.arena
+		if a then
+			print(("  altar's hall: %d x %d nodes, %d ways in (all at the beach), nearest other walking " ..
+				"cell %.1f from the plateau, creatures' margin %.1f, %d lava cells, %d exits"):format(a.length,
+				a.width, a.ways, a.reach_min, a.creature_margin, a.lava, a.exits))
+		end
+		if res.shape then
+			print(("  the hall's shape %s: %s; %d columns raised to the design's roof, %d under teeth"):format(
+				res.shape.ok and "ok" or "FAILS", res.shape.text, res.shape.clamped, res.shape.teeth_columns))
+		end
+		print(("  strongrooms %d of %d counting houses"):format(res.strongrooms, res.poi_kinds.counting_house or 0))
 	end
 end
 if out then out:close() end

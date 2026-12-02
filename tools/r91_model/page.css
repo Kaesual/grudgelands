@@ -1,0 +1,12 @@
+figure.family { margin: 1.4rem 0; }
+.family .stage { height: auto; min-height: 0; aspect-ratio: 768/248; }
+.family .stage img { width: 100%; height: 100%; object-fit: contain; }
+.family figcaption { display: block; padding: .6rem 0; }
+.family figcaption span { opacity: .7; }
+
+#cast { flex-wrap: wrap; }
+#plateau { margin-bottom: 1.5rem; }
+#plateau img { width: 100%; height: auto; display: block; }
+#family-stage.torch { background: #443537; }
+#family-stage.dark { background: #15121b; }
+#family-stage.lava { background: linear-gradient(#261c24, #59342c); }

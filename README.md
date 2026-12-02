@@ -98,15 +98,18 @@ Warmaster's main line carries it across the front to the finale at 60.
 
 ## Current state
 
-**0.90.0** opens the first version of **the Nether**, a demonic cave land below the
-world for level 60 characters who have finished the quest against Isquarre: a portal at
-the rift leads down to an arrival hall both factions share, and from there a generated
-labyrinth of dark caverns on eight floors, with lava that flows away from the hall, poison
-lakes a boat crosses, sulphur gas that fire sets off, and three new creatures that drop
-branded coins. The whole Nether is contested PvP ground, nothing can be built there but a
-torch, the maps stay blank, and it gets a new layout at every Nether reset. Its boss, more
-creatures and demonic armour come in the next versions
-([rules](docs/design/world.md#10-the-nether)). **0.89.2** gives the three Expedition bosses
+**0.90.0** and **0.91.0** open **the Nether**, a demonic cave land below the world for
+level 60 characters who have defeated Isquarre: a portal at the rift
+leads down to an arrival hall both factions share, and from there a generated labyrinth of
+dark caverns on eight floors, with lava that flows away from the hall, poison lakes a boat
+crosses, sulphur gas that fire sets off, places of interest on every floor (geysers, a
+counting house, a cathedral of statues, a bone bridge, hidden Ember Waystones and more),
+five kinds of creature and four mini-bosses that drop branded coins. Forty coins at the
+Tithe Altar, at the end of the lava's course, summon the boss **Yokehorn**, who seals the
+group in with demonic lava. The whole Nether is contested PvP ground, nothing can be built
+there but a torch, the maps stay blank, and it gets a new layout at every Nether reset;
+demonic armour comes in the next version ([rules](docs/design/world.md#10-the-nether)).
+**0.89.2** gives the three Expedition bosses
 bodies of their own and skills the party answers by moving, announced by a warning line in
 the middle of the screen. Since **0.86.0** a Claim Stone claims one map square of 80 × 80
 nodes in your faction's level 11–30 or capital zones, and a character linked to an account

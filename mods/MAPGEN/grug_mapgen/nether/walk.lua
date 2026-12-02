@@ -23,6 +23,16 @@ return function(R)
 	Wk.IDS = {rock = 1, brimstone = 2, air = 3, lava = 4, stair = 5, water = 6, slab = 7, outer = 8,
 		glow = 2}
 	local ROCK, BRIM, AIR, LAVA, STAIR, WATER, SLAB, OUTER = 1, 2, 3, 4, 5, 6, 7, 8
+	-- (the places' nodes, Round 91 PLACES, raster.lua R.PLACE_KINDS: a full node is rock to a
+	-- walker, a node passed through air, a plinth a support nobody steps up onto (its top a
+	-- walking cell, a statue's or a Latchstone's), and every other decor in the way: nobody
+	-- stands in it or on it)
+	Wk.DECOR, Wk.PLINTH = 10, 11
+	local PLINTH = Wk.PLINTH
+	for kind, k in pairs(R.PLACE_KINDS) do
+		Wk.IDS[kind] = (k.walk == "brimstone" and BRIM) or (k.walk == "plinth" and PLINTH) or
+			(k.walk == "air" and AIR) or Wk.DECOR
+	end
 	Wk.NONE, Wk.CLEAR_CAP = 255, 6
 	-- a cavern's floor lies REL_LO .. REL_HI levels off its site's height (layout.lua
 	-- N.REL_LO, N.REL_HI)
@@ -59,7 +69,7 @@ return function(R)
 	end
 
 	local function supports(id)
-		return id == ROCK or id == BRIM or id == STAIR or id == SLAB or id == OUTER
+		return id == ROCK or id == BRIM or id == STAIR or id == SLAB or id == OUTER or id == PLINTH
 	end
 	Wk.supports = supports
 
@@ -101,7 +111,7 @@ return function(R)
 			for dy = -1, 1 do
 				local ny = y + dy
 				if Wk.walk_cell(g, nx, ny, nz) and
-						(dy ~= 1 or g.node(x, y + 2, z) == AIR) and
+						(dy ~= 1 or (g.node(x, y + 2, z) == AIR and g.node(nx, ny - 1, nz) ~= PLINTH)) and
 						(dy ~= -1 or g.node(nx, y + 1, nz) == AIR) then
 					out[#out + 1] = {nx, ny, nz, dy, d[1], d[2]}
 				end

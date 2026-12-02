@@ -151,6 +151,27 @@ icons.STATUS = {
 	-- names the skill. No art of its own: the scorched flame turned gold.
 	expedition_mark = def("debuff", "Marked", "Bursts on everyone near you",
 		art("scorched") .. "^[hsl:30:0:10"),
+	-- Round 91 BOSS: Yokehorn's fight (grug_mobs yokehorn.lua). The debt shows its
+	-- count as the caption (a value, untimed); the pour's mark counts down to the lava
+	-- falling at its carrier's feet. No art of their own: the branded coin on the
+	-- plate for the debt and the payment, the scorched flame turned crimson for the
+	-- pour, the root crimson for the sealed arena.
+	nether_debt = def("debuff", "Debt", "Collected every 30 s (20 s at the end); pay it at the altar",
+		"[fill:16x16:" .. icons.PLATE .. "^(grug_mobs_item_branded_coin.png)^[resize:64x64"),
+	nether_pour = def("debuff", "The Pour", "Lava falls at your feet: carry it to the rim",
+		art("scorched") .. "^[hsl:-25:20:0"),
+	nether_sealed = def("neutral", "Sealed", "The way back is lava until the fight ends",
+		art("rooted") .. "^[colorize:#a0182c:110"),
+	nether_paying = def("neutral", "Paying", "Stand beside the altar to pay your debt",
+		"[fill:16x16:" .. icons.PLATE .. "^(grug_mobs_item_branded_coin.png)^[resize:64x64"),
+	-- Round 91 PLACES: the Nether's places' boons (grug_nether places.lua), ten minutes
+	-- each. No art of their own: existing plates under a tint.
+	["grug_nether:stone_ward"] = def("buff", "Stone Ward", "The Bankbreaker's charge and gust carry you half as far",
+		art("elixir_stoneskin") .. "^[hsl:20:-30:-10"),
+	["grug_nether:voice_ward"] = def("buff", "Voice Ward", "A Stillvoice's first draw breaks at once",
+		art("move_immune") .. "^[hsl:240:-40:0"),
+	["grug_nether:sulphur_cured"] = def("buff", "Sulphur-cured", "A gas burst costs half",
+		art("poisoned") .. "^[hsl:50:20:10"),
 
 	-- Neither buff nor debuff. in_combat is drawn next to the health bar by
 	-- combat_hud.lua, not on the status row (ruling 19). The PvP flag

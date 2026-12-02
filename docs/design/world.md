@@ -1059,6 +1059,15 @@ WP17).
   it leads to the new hall. The discovery is kept in
   `grug_home:waypoints` like every other: a Nether reset and a map reset keep
   it.
+- **Ember Waystones** (Round 91 PLACES, the user's answers of 2026-12-01; grug_nether
+  places.lua): four a layout, one on every second floor of the Nether, each a place of
+  interest (a ring of standing stones, on level ground in the small caverns the stones
+  stand in) whose stone the generator writes at the layout's proved spot with the cavern,
+  as the altar's node, so it stands from the start. They form a circle of their own: hidden
+  until discovered (standing at one or right-clicking it), named "Floor N Ember", no map marker, listed and
+  reached only at the arrival hall's stone and at the other Ember Waystones, and from an
+  Ember Waystone only those (and the hall's stone: the way back; no Claim Stone, no stone
+  above). Their ids carry the Nether record, so a Nether reset forgets them.
 - **Unlocked by visiting, per character** (player meta
   `grug_home:waypoints`): standing within 8 nodes horizontally (and 8 up or
   down) of an own-faction waystone, checked once a second, or right-clicking
@@ -1321,12 +1330,16 @@ a wolf slain by a guard drops nothing.
 ## 10. The Nether
 
 A demonic cave land below the world for level 60 characters, the place the main line's
-last lines point to ([story.md](story.md)). **Round 90 built its first version**; Rounds
-91 and 92 complete it (below). The design is the
+last lines point to ([story.md](story.md)). **Rounds 90 and 91 built it**; Round 92
+completes it (below). The design is the
 [Nether's concept](../planning/nether-concept.md) (the user's rulings of 2026-11-29) with
 the rulings made during Round 90 ([round90-plan.md](../planning/round90-plan.md) §2.4 and
-§7); the generator's numbers are [nether-generator.md](../technical/nether-generator.md)'s,
-the hazards' implementation [nether-hazards.md](../technical/nether-hazards.md)'s. It
+§7) and Round 91 ([round91-plan.md](../planning/round91-plan.md) §2); the generator's
+numbers are [nether-generator.md](../technical/nether-generator.md)'s, the hazards'
+implementation [nether-hazards.md](../technical/nether-hazards.md)'s, the boss's
+[nether-altar.md](../technical/nether-altar.md),
+[nether-yokehorn.md](../technical/nether-yokehorn.md) and
+[nether-demonic-lava.md](../technical/nether-demonic-lava.md). It
 replaces the direction of 2026-08-06 (island crossings as a travel layer between portal
 pairs); the questions still open live in `TODO-design-nether.md`.
 
@@ -1367,16 +1380,22 @@ pairs); the questions still open live in `TODO-design-nether.md`.
 - **The one rule of orientation** (ruling): every lava channel flows away from the
   entrance, so following lava upstream always leads back to the arrival hall. The lava
   springs in the hall's pool and branches down to several lava lakes: one course runs to
-  the deepest lava lake, whose plateau is kept for Round 91's altar, so a player who
-  follows that course down gets there (proved); the others end at other lava lakes.
+  the deepest lava lake, the altar's long hall (Round 91: a beach every way into it
+  arrives at, a path three wide and 34 long over a corridor of lava, a plateau of radius 13
+  on three terraces in a pool, the altar on its far rim, its walls and vault natural rock
+  like the caverns' with no rock in its lava; no creature in it, nothing else
+  within 34 of the plateau), so a player who follows that course down gets there (proved);
+  the others end at other lava lakes.
   Nothing else leads to the altar: it is found by searching. Places of interest (four a floor,
-  each kind several times in a layout; spots in the layout only until Round 91 builds
-  them) and the mini-boss sites (one or two a floor) move with every reset.
+  eight kinds, Round 91: [the generator](../technical/nether-generator.md#the-places-of-interest))
+  and the mini-boss sites (one or two a floor) move with every reset.
 - **No time target** (the user, 2026-11-30, after his first test): the time to the
   boss's cave is not a goal or a measure, so that no target makes the ways long again; a
   way is dead time, the level is an exploration full of action.
-- **Getting in:** the gated portal at the rift (§4b). Its gate asks level 60 and the
-  finished quest against Isquarre the Tithe-Eater, else it names what is missing; the
+- **Getting in:** the gated portal at the rift (§4b). Its gate asks level 60 and Isquarre
+  the Tithe-Eater defeated at least once (the user's ruling of 2026-12-02; the kill the
+  boss ledger credits, so every member of the group; a turned-in quest against him passes
+  too), else it names what is missing; the
   trip lands in the **arrival hall**, the highest cavern, with three or four exits. The ways out
   are the hall's portal up to the rift, the hall's waystone once discovered (§6) and
   Return Home under its standing rules ([home_travel.md](home_travel.md)). Each refuses
@@ -1398,7 +1417,10 @@ pairs); the questions still open live in `TODO-design-nether.md`.
   layout (the user's ruling 18 of 2026-12-01, which replaced "only lava lights the
   Nether"): a node of **glowing brimstone** here and there in a cavern's walls, roof and
   floor and, more thinly, a way's, a little more beside the ways out and in the
-  stairwells, so a room's shape shows from points of light and the rock round them
+  stairwells, so a room's shape shows from points of light and the rock round them; since
+  Round 91 (the user's word of 2026-12-01, "a sensible lighting of the scenes") also in
+  the floor of every dry cavern, two beside each place of interest's key spots (about light
+  5 there) and thirteen on the altar's plateau: about 62 a floor that a player can stand on
   (light 8: about half the walking cells stay dark, and no glowing node lights a cell as a
   torch does; the lava's and a torch's light stay the strong ones). A glowing node in a floor
   hurts a player standing on it (5 % of maximum health a second), never a creature; none
@@ -1416,20 +1438,31 @@ pairs); the questions still open live in `TODO-design-nether.md`.
   torches in reach thrown down as items, the cloud back after 30 s. Numbers:
   [combat_stats.md](combat_stats.md) (environment damage).
 - **Creatures:** all new, on the themes of poison and fire, level 65, placed by the
-  layout in every cavern but the hall, never by spawn rows: about 1,750 a layout, some
-  220 a floor (GEN2's eight layouts). Where worms stand, a pack of Wicklings mostly
+  layout in every cavern but the arrival hall and the altar's hall, never by spawn rows:
+  about 1,500 a layout since Round 91's families took part of the packs' places (1,700 to
+  1,750 before; the Round 91 whole-round review's two layouts). Where worms stand, a pack of Wicklings mostly
   stands with them (the user's ruling 16 of 2026-12-01; worms alone stand in the statue
   galleries too large for a pack's rule, the lava lakes, the altar's lake, the sulphur
   grottos the lava runs through and a few caverns where no pack's spot fits: about a
   third of the caverns that hold worms); a worm lies buried until a player comes near;
   a cleared place comes back after its time. Round 90 has the **Suturemaw**, the **Wickling** and the mini-boss
   **Cradleback** at every mini-boss site ([biomes_mobs.md](biomes_mobs.md), "Round 90
-  the Nether's cast"; names are proposals). Succubi are clearly female and never
-  sexualised (ruling).
-- **Rewards:** the creatures drop **branded coins** (one a Suturemaw or Wickling, ten to
-  each player a Cradleback's kill credits), the currency of Round 91's altar; traders
-  never buy them ([economy.md](economy.md)). A Cradleback also gives an item of the
-  boss-drop band once per character and Nether reset. In the story, defeating Isquarre
+  the Nether's cast"); Round 91 the **Latchstone**, the **Bankbreaker** and the
+  **Stillvoice** at a part of the pack places and in the places of interest, and the
+  mini-bosses **Lintel Wardens**, **Widow of Echoes** and **Plumb Collector**, each holding
+  one place of its family (the Cradleback may hold a Worm Nest), one or two mini-bosses a
+  floor ([biomes_mobs.md](biomes_mobs.md), "Round 91 the Nether's next three families" and
+  "the Nether's mini-bosses"); names are proposals. Every move of a player a creature makes
+  rides along the floor and stops short of lava, water, a chasm or an edge. Succubi are
+  clearly female and never sexualised (ruling).
+- **Rewards:** the creatures drop **branded coins** (one an ordinary creature or a brood
+  sac, ten to each player a mini-boss's kill credits), the currency of the Tithe Altar;
+  traders never buy them ([economy.md](economy.md)). Each mini-boss also gives its own item
+  of the boss-drop band once per character and Nether reset; a Counting House's strongbox
+  gives each character 3 coins and a Fallen Camp's pack torches, potions and a coin, once
+  per place and Nether reset: 16 coins a character and reset are fixed, the rest comes
+  from fights (a mini-boss's ten to each player every 30 minutes, a creature's or sac's
+  one); a summoning costs 40. In the story, defeating Isquarre
   makes a player immune to the coins' effect, which is why they can pick them up and use
   them ([story.md](story.md)).
 - **The Nether reset** ([upgrade contract](../technical/upgrade-contract.md) §6): with
@@ -1439,12 +1472,31 @@ pairs); the questions still open live in `TODO-design-nether.md`.
   next start clears the Nether's stored state, generates a new layout from the world
   seed and the new record, and sends a character that stood in the band home at its next
   join, keeping everything else; the discovered hall waystone stays discovered.
-- **Rounds 91 and 92** (planned, [the concept](../planning/nether-concept.md) §7–§10):
-  Round 91 adds the other three creature families (Latchstone, Bankbreaker, Stillvoice)
-  and three mini-bosses (Lintel Wardens, Widow of Echoes, Plumb Collector), the places of
-  interest in a lane of their own, and the boss **Yokehorn**: a large, fat demon with a
-  double axe, level 70, sized for four players, summoned by an offering of branded coins
-  at the altar on the deepest lava lake's plateau (the price set after the user's first
-  test), who cuts the arena off with temporary demonic lava while the fight runs. Round
-  92 adds a demonic material and demonic armour, a new tier with its own look, from the
-  boss.
+- **The places of interest** (Round 91, the user's rulings of 2026-11-30 and 2026-12-01,
+  [round91-plan.md](../planning/round91-plan.md) §2.2 and §2.6;
+  [the generator](../technical/nether-generator.md#the-places-of-interest)): four a floor,
+  32 a layout, each a cavern with its own creatures: **Sulphur Geysers** (vents bursting on
+  a clock; the bloom's boon Sulphur-cured: a gas burst costs half), **Counting House** (a
+  strongbox of 3 coins per character and its audit of Wicklings), **Gargoyle Cathedral**
+  (statues, some of them Latchstones; the lectern's boon Stone Ward: a Bankbreaker's throws
+  carry half as far), **Hall of Voices** (Stillvoices behind buttresses; once they are dead
+  the speaking stone's boon Voice Ward: a Stillvoice's first draw breaks), **Bone Bridge**
+  (a railed deck over a chasm, never a lethal fall), **Fallen Camp** (a supply pack per
+  character), **Worm Nest** (brood sacs that ripen into worms), four of each, and four
+  **Ember Waystones**, one on every second floor (§6). A boon lasts ten minutes. Takes and
+  discoveries carry the Nether record, so a reset renews them.
+- **The Tithe Altar and Yokehorn** (Round 91; the user's rulings §2.3 and §2.6;
+  [nether-altar.md](../technical/nether-altar.md),
+  [nether-yokehorn.md](../technical/nether-yokehorn.md)): at the end of the lava's course
+  the altar's long hall; an offering of **40 branded coins** in one stack at the altar
+  covers the path with demonic lava six seconds later and seals in every living player on
+  the plateau, of either faction (the roster); only the roster fights and is fought, a
+  joiner on the plateau or path is moved to the beach, and no torch burns there while the
+  altar is busy. **Yokehorn**, level 70, built for four, not stronger for more (his
+  Bailiffs one per two roster players, at most four alive), fights with flowing demonic
+  lava, debt paid at the altar and a foreclosure at nine minutes. A wipe spends the coins; a
+  crash, a restart or a Nether reset during an offering gives them back; a kill gives each
+  roster player who took part two gold items of item level 70 with a 24-hour lockout. The
+  demonic lava is written only into air in the arena and always returns to air.
+- **Round 92** (planned, [the concept](../planning/nether-concept.md) §9–§10): a demonic
+  material and demonic armour, a new tier with its own look, from the boss.

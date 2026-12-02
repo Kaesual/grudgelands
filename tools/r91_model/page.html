@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Nether creatures · Grudgelands</title>
+<style>__CSS__</style>
+</head>
+<body>
+<header><b>Grudgelands</b><span>Art department <i>/</i> Round 91</span></header>
+<main>
+<section class="heading"><div><p class="kicker">Creature studies</p><h1>The second Nether cast</h1></div>
+<p class="intro">Compare each picked sculpture with its game mesh. Choose a pose to see it by torchlight, in darkness or above lava.</p></section>
+<nav id="cast" aria-label="Creatures"></nav>
+<article>
+<div class="title"><div><p class="kicker" id="family"></p><h2 id="name"></h2></div><span id="budget"></span></div>
+<div class="gallery">
+  <figure class="draft"><figcaption><b>Picked sculpture</b><span id="original-light"></span></figcaption><div class="stage"><img id="picked" width="624" height="398" alt=""></div></figure>
+  <figure class="production"><figcaption><b id="key-name"></b><span id="frame"></span></figcaption>
+    <div class="stage" id="stage"><img id="posed" width="400" height="302" alt=""></div></figure>
+</div>
+<div class="toolbar">
+<label>Lighting <select id="lighting"><option value="torch">Torch · level 12</option><option value="dark">Dark cavern</option><option value="lava">Lava below</option></select></label>
+<label>Angle <select id="angle"><option value="quarter">Three-quarter</option><option value="front">Front</option><option value="side">Profile</option></select></label>
+<label class="check"><input type="checkbox" id="silhouette"> Silhouette</label>
+<label class="check"><input type="checkbox" id="distance"> <span id="distance-label">Encounter distance</span></label>
+</div>
+<section class="poses"><h3>Fight poses</h3><div id="poses" aria-label="Key poses"></div><p id="cue" aria-live="polite"></p></section>
+<figure class="family"><figcaption>Lacquer Suturemaw · Wickling · <b id="beside"></b> <span>at one scale</span></figcaption><div id="family-stage" class="stage"><img id="lineup" width="768" height="248" alt=""></div></figure>
+<figure id="plateau" hidden><figcaption><b>Yokehorn on the crown</b><span>26 nodes across · one notch per node · 1.68-node figure on the middle terrace</span></figcaption><img id="plateau-image" width="832" height="310" alt="The three terraces in elevation, with Yokehorn and a human figure at the same scale"></figure>
+<section class="notes"><div><h3>From pick to rig</h3><p id="changes"></p></div><div><h3>Reading the plates</h3><p>The picked still includes the draft’s 1.68-node figure. Final plates use one camera scale per creature. The dark plate uses a faint fill to reveal the outline. The creatures themselves emit no light. Tight, twisted facets in the draft are triangulated outward for the client. A skin swap takes the light at the creature. All lighting is illustrated. Encounter distance assumes 720 pixels of height and a 72° vertical field of view.</p></div></section>
+</article>
+</main>
+<noscript>Enable JavaScript to compare the embedded model plates offline.</noscript>
+<script id="data" type="application/json">__CAST__</script>
+<script>__JS__</script>
+</body></html>

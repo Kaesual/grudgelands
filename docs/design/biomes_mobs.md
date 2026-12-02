@@ -2031,6 +2031,12 @@ then every worm of its cavern breaks out together; without a target it goes back
 The Cradleback's clutch goes at the player its warning names, on whatever side of her he
 stands. Rulings 16 and 19 of round90-plan.md "After the first test".
 
+**After the joint test of Rounds 90 and 91 (2026-12-01; lane DEATH):** every creature of
+the Nether, Round 91's families, mini-bosses, Bailiffs and Yokehorn included, plays its
+death and then lies in its dead pose for 2 s before it goes (its name tag gone at once); a
+dead worm stays down. The Cradleback's middle groove reaches a melee player at her body. A brood sac
+shows how near it is to ripening. round91-plan.md "After the joint test".
+
 **One hit box** (plan §3.4). A window is a state of the whole mob: inside it a hit deals
 raised damage, outside it less. Only the Cradleback has a window, her shoulder (0.4
 outside it); the Suturemaw is always normally vulnerable. A window ends by its own clock;
@@ -2040,7 +2046,8 @@ stunned: she refuses stuns as every boss does; the Suturemaw has no warning).
 
 **The rooted bodies** (step 2, the artist's lane SKIN; Lacquer, the user's ruling 11):
 the Suturemaw stands 0.55 nodes and the Cradleback 0.42 nodes in the ground, and every
-clip ends in the stand loop's first pose. Their selection boxes are the bodies above the
+clip ends in the stand loop's first pose (so their death plays only to its held hook, the
+frames before the clip draws back up). Their selection boxes are the bodies above the
 tread over the clips they play (the Suturemaw x −0.65..0.5, z −0.35..1.4, 1.2 high; the
 Cradleback x −1.45..1.6, z −1.6..2.2, 2.2 high, needle and tail aside), so a hit lands
 on what the player sees and none on the air above a sunk body. A scripted
@@ -2087,7 +2094,7 @@ over 0.2 s.
 | | Suturemaw | Wickling | Cradleback |
 |---|---|---|---|
 | Tier | normal, 3,134 HP | normal, 0.6 of the level's health: 1,880 HP | elite, twice an elite's health: 18,802 HP |
-| Where | fixed at a worm spot, one or two in a cavern of any kind (a worm field's, plain's or chasm's diagonals, between a statue gallery's statues, the altar's lake's shore or a lava lake's island or shore, a grotto's bank, the far side of a drop's hole or of the arrival hall; never a poison lake's own shore: the user's ruling 8), never moves; mostly beside a Wickling pack (the user's ruling 16: worms alone only where no pack's spot fits, in the large statue galleries, the lava lakes, the altar's lake and the grottos the lava runs through) | a pack of 2 to 5 (the layout's `size`, mean 3.1) at a pack place (worm field, sulphur grotto, plain, chasm and a statue gallery small enough for the pack rule: its centre, or the bank beside the lava's pool; a poison lake: one or two packs on its shore, its own guards instead of worms), spots outside every gas cloud; roams 20 nodes idle | fixed at every mini-boss site (one or two a floor, worm fields first), alone (no worms in her nest) |
+| Where | fixed at a worm spot, one or two in a cavern of any kind (a worm field's, plain's or chasm's diagonals, between a statue gallery's statues, a lava lake's island or shore (none in the altar's long hall since Round 91), a grotto's bank, the far side of a drop's hole or of the arrival hall; never a poison lake's own shore: the user's ruling 8), never moves; mostly beside a Wickling pack (the user's ruling 16: worms alone only where no pack's spot fits, in the large statue galleries, the lava lakes, the altar's lake and the grottos the lava runs through) | a pack of 2 to 5 (the layout's `size`, mean 3.1) at a pack place (worm field, sulphur grotto, plain, chasm and a statue gallery small enough for the pack rule: its centre, or the bank beside the lava's pool; a poison lake: one or two packs on its shore, its own guards instead of worms), spots outside every gas cloud; roams 20 nodes idle | fixed at every mini-boss site (one or two a floor, worm fields first), alone (no worms in her nest) |
 | Takes a target | buried, none: a player in sight within 11 nodes wakes it and its field (below); out of the ground, a player in sight within its reach (24), and keeps one there | sight within 14 (its pack joins when one is hit); chases by its leash | in sight within 16; keeps one within her reach (20) |
 | Drops | one branded coin | one branded coin | ten branded coins to each player her kill credits; once per character and Nether reset an item of the boss-drop band (item level 65, gold 50 %, else blue) |
 | Back after | 5 minutes | 10 minutes after the pack's last member | 30 minutes |
@@ -2096,7 +2103,7 @@ over 0.2 s.
 
 | | |
 |---|---|
-| Buried | Its place fills with the worm buried (the user's ruling 16): a player sees only its broken rim on the floor, the seven torn lips round its vent, the tell an attentive player reads by torchlight. Buried it is no creature: no name tag, no health bar, nothing to point at, hit, shoot, target or catch in an area, a gas burst or lava, and it does not shoot. |
+| Buried | Its place fills with the worm buried (the user's ruling 16): a player sees only its broken rim on the floor: a few torn tips of its lips just breaking the floor round its vent (since Round 91 VENT, the user: "the spikes stick out of the ground"; the vent is the cavern's plain floor): at four nodes it is practically unseen, so the worm is a pure ambush (`W.lips`, one constant, brings a faint ring back if wanted). Buried it is no creature: no name tag, no health bar, nothing to point at, hit, shoot, target or catch in an area, a gas burst or lava, and it does not shoot. |
 | Breaking out | A player it may reach (the Nether proper, never the arrival hall) who stands within **11 nodes** of it, feet to feet, in its sight wakes it (checked once a second; a player it gave up does not, while the give-up lasts). Its rim plays the emerge (`emerge`, 1.4 s) while its body rises out of the vent over 0.7 s; until the body is out it is still no creature (no name tag, no health bar, nothing to point at or hurt), then the worm takes the rim's place in the same pose (the clip's frame 80) and only after the clip looks and shoots: never hurt where it cannot be seen, no shot before the clip has shown it, and it comes out whole. **Every other buried worm of its cavern that would take a player** (a player within its reach, 24, in its sight) **breaks out with it**, the nearest to the waking player first, 0.3 s apart; one that would take nobody then stays buried, so no worm comes out only to sink again, and wakes later when a player stands within its reach and sight while a worm of its cavern is out, or within its own 11 nodes. A wake whose player is gone or dead before the body is out ends with the body sinking back into the rim. |
 | Back under | When it has nobody within its reach and its shot's cycle is over (a lost fight, the reset after a give-up, every player gone or dead), its body slides down (0.6 s) and its rim takes its place again: it is whole when it next breaks out. A worm that died comes back buried after its time, also while the rest of its field fights. |
 | Warning | None (ruling 5). It turns to its target at every step while it has one. |
@@ -2126,9 +2133,9 @@ only "!!", the only marks and the only warning line of her fight.
 | | |
 |---|---|
 | Strike | The Suturemaw's (ruling 12): at once, no warning, one homing shot from her mouth (1.52 over the tread), 2.5 times her hit (about 750 health at level 60) and three poison ticks of 12, 20 nodes far; no window after it. She turns to her target through her shot and the 5.55 s that follow, then the clutch. A player rock shields from every strike is given up after three tries, and in a group she turns to another player she can strike. |
-| Clutch warning | She turns her mouth toward her target where he stands at the warning's start, whatever side of her that is (the user's ruling 19; the first version laid her grooves one fixed way from her site), and lays her three grooves that way: parallel lanes, three nodes apart and each three wide, so together nine across, three to ten nodes out, read from the floor's heights (a groove follows a step of one and ends at a wall or a step of two; they are no shape in the terrain). Her needle stands (`clutch_warn`, 1.25 s) and two grooves are marked in orange along both their edges, node by node on the floor's surface: **the groove her target stands in (the middle one) and a neighbour** (either outer one); a warning line goes to the players of her fight ("The Cradleback raises her needle at <name>."). The eggs leave at the release's eighth frame: **1.65 s of warning** (the first version: 2.2 s). |
-| The sweep | Each egg sweeps its groove at 10 nodes a second (an eight-node groove in 0.7 s) **across the groove's whole width**: every player in the band it passes is hit, once a clutch whatever the eggs (three times her hit, 345 before the player-side fit, about 900 health at level 60, and two poison ticks), without a push (the first version's push of 3 m/s down the groove moved a player about 0.23 nodes, a client braking a push in the air at 20 nodes/s², and was dropped). The third groove stays dry. |
-| Poison | Each egg cracks at its groove's end into poison over the **last five nodes of the groove, its whole width**: six ticks a second apart from the crack (5 s, the motes 6 s); a player in it takes her hit (about 300 health) at each tick, however many pools overlap, **without a push** (a punch reason naming her: dodge, armour, absorbs and the level's fit apply, but nothing moves him out). |
+| Clutch warning | She turns her mouth toward her target where he stands at the warning's start, whatever side of her that is (the user's ruling 19; the first version laid her grooves one fixed way from her site), and lays her three grooves that way: parallel lanes, three nodes apart and each three wide, so together nine across, ten nodes out, the outer two from 3 nodes out and the middle one from a node in front of her where the floor connects, its sweep and marks beginning at her body's front (the user's finding 2 after the joint test: a player at her body in front stands in it and must step out, one hugging her flank does not; it began 3 nodes out before), read from the floor's heights (a groove follows a step of one and ends at a wall or a step of two; they are no shape in the terrain). Her needle stands (`clutch_warn`, 1.25 s) and two grooves are marked in orange along both their edges, node by node on the floor's surface: **the groove her target stands in (the middle one) and a neighbour** (either outer one); a warning line goes to the players of her fight ("The Cradleback raises her needle at <name>."). The eggs leave at the release's eighth frame: **1.65 s of warning** (the first version: 2.2 s). |
+| The sweep | Each egg sweeps its groove at 10 nodes a second (an outer groove in 0.7 s, the middle one in up to 0.9 s) **across the groove's whole width**: every player in the band it passes is hit, once a clutch whatever the eggs (three times her hit, 345 before the player-side fit, about 900 health at level 60, and two poison ticks), without a push (the first version's push of 3 m/s down the groove moved a player about 0.23 nodes, a client braking a push in the air at 20 nodes/s², and was dropped). The third groove stays dry. |
+| Poison | The eggs crack at their grooves' ends into poison over the **last five nodes of each groove, its whole width** (never nearer her than 2.5 nodes: the middle groove's part at her body is swept, never poisoned): six ticks a second apart from the crack (5 s, the motes 6 s); a player in it takes her hit (about 300 health) at each tick, however many pools overlap, **without a push** (a punch reason naming her: dodge, armour, absorbs and the level's fit apply, but nothing moves him out). |
 | Shoulder window | After the release she lays her left shoulder open (`shoulder_open`): from its 5th to its 45th frame (2 s), a hit from her exposed side deals 1.5 times its damage, from anywhere else 0.4 (as everywhere outside the window: 0.25 with the first version's 3 s stuck window at full damage, so that four players need as long as before: a cycle's mean 0.54 from her side, 0.40 without it; the first version 0.55 and 0.39; about 29 s and 39 s for four players at level 60). Then 4.5 s of rest. |
 | Alone | When the needle stands, step out of your groove to its unlit side (a groove's width, three nodes; the marks show which), walk up to her exposed side and hit the shoulder. A careless player who stays in a lit groove's far part takes the sweep and, standing there, all six ticks of its poison: about 2,700 health in 5 s. |
 | In a group | The warning line names her target, and the grooves run at him; the others are safe unless they stand in the two lit grooves. Keep the healer off the tank's line from her; the tank chooses where her clutch runs by where he stands. |
@@ -2161,5 +2168,175 @@ shorter groove is logged. Toward a target the grooves run as far as the floor al
   her fight and stood within 60 nodes, or died in it in the last minute): ten coins each
   kill; the item once per character and Nether reset, also for a character that was not
   in the band at the reset.
-- **The branded coin** (`grug_mobs:branded_coin`, name a proposal) has no use yet:
-  Round 91's boss is summoned with it.
+- **The branded coin** (`grug_mobs:branded_coin`, name a proposal) pays the Tithe
+  Altar: 40 in one stack summon Yokehorn (Round 91,
+  [nether-altar.md](../technical/nether-altar.md)).
+
+## Round 91 the Nether's next three families
+
+The **Latchstone**, a gargoyle perched among statues, the **Bankbreaker**, a winged
+demon, and the **Stillvoice**, a grave woman who draws her target to her
+(round91-plan.md §4 CAST; the POI design's §3 to §5; the creature draft's mechanics;
+Astra's models, `tools/r91_model/HANDOVER.md`). The names are proposals; the ids are
+neutral (`grug_mobs:nether_gargoyle`, `nether_demon`, `nether_succubus`). All level 65,
+normal tier, monsters, aggressive, silent, one branded coin each, never saved; their
+numbers are one table each in `grug_mobs/nether_cast.lua` (`C.LATCHSTONE`,
+`C.BANKBREAKER`, `C.STILLVOICE`), a first version the user tunes after playing. The
+Stillvoice is clearly female and never sexualised: a closed coat, a coif, nothing in
+her name, lines or behaviour.
+
+All three are melee mobs between their moves: they chase and strike as the Wickling
+does, reach 12 rows up or down from their feet, chase by the ordinary chase leash (20
+nodes) and never act on a player in the arrival hall (Round 90's reach, ruling 4). A
+move owns the creature from its warning to its end, every warning shows "!!" in its
+name tag, and no clip ends in a held pose. Their sight is the cast's (Round 90's,
+`grug_mobs.nether_sees`): rock, a slab's or a stair's half and poison water stop it, a
+torch, a plant or lava on the line does not, for the stone's watch, the gust, the draw and
+its hold, the drain and the leap's landing.
+
+| | Latchstone | Bankbreaker | Stillvoice |
+|---|---|---|---|
+| Health | 3,134 (the level's) | 4,701 (1.5 ×) | 2,507 (0.8 ×) |
+| Where | perched beside an ordinary statue gallery's statues (two a gallery, facing its middle, clear of its worms) and on the places of interest that hold it | at a pack place instead of the Wicklings: a plain (30 %), a worm field (40 %), a poison lake's shore (30 %); never by a chasm, in a sulphur grotto or at a gallery's middle | at a pack place instead of the Wicklings: a plain (30 %), a chasm (40 %); two where the pack was of four or more; never at a lake |
+| Back after | 10 minutes | 10 minutes | 10 minutes after the last of her place |
+
+Which pack place holds which family is a roll of the cavern and the Nether record, the
+same at every start of one layout; the Wicklings stay the worms' most common company
+(ruling 16), and every worm stays. Over three generated layouts (seeds 12345, 1 and
+987654321) the members were, before and after: Wicklings 3,789 → 2,474, Latchstones 0 →
+28, Bankbreakers 0 → 318, Stillvoices 0 → 154, worms 1,350 and mini-bosses 34
+unchanged; per floor about 13 Bankbreakers, 6 Stillvoices and 0 to 4 Latchstones
+(`tools/r91_cast` prints the table). A place of interest that carries its own creatures
+(the POI design's record, `creatures`, with `families` entries) replaces its cavern's.
+
+### The Latchstone
+
+| | |
+|---|---|
+| Perched | Stone: no creature, no name tag, no health bar, no target frame; its mesh in its perch pose and its slate skin, so at 3 nodes nothing tells it from the statue node. A hit on the stone takes a quarter and wakes it. |
+| The torch tell | Once a second its slit shows a faint ember while a player holding a torch stands within 4 nodes; dead stone shows nothing. |
+| Waking | A player who came within 5 nodes of its plinth (feet within 3 rows, in its sight) and then walked on past 6.5 nodes has passed it: it wakes for him (never for a peaceful or an invisible player). A hit on the stone, a real swing included, wakes it too; nothing else reaches the stone: no area, no damage over time, no targeting (they ask for a creature). |
+| Warning | 1.5 s on its plinth: the wake clip, its slit lit, "!!", turned to him; still stone (a quarter of a hit). A stun ends it without a leap: it comes down where it stands and fights. |
+| Leap | Off the plinth along an arc (0.4 s) to one body length (1.5 nodes) behind him as he looks: the nearest standing cell within two nodes of that point (two rows clear, its feet within a row of his, not his own cell) that it sees from its plinth. With none: no leap, it comes down where it stands and fights. |
+| Landing | 0.65 s, its nape open: a hit from any side deals 1.5 times. Then it fights. |
+| Back to stone | Without a target it walks home (the evade run, then the last nodes onto its perch itself) and, 2 s still there, petrifies (0.6 s) and is stone again (no death, no coin, no time). |
+| Alone | Probe the statues with a torch at hand; wake one at a time (a hit or a pass); turn at its warning and hit its nape while it lands. |
+| In a group | Send one player past while the others face the statues; whoever faces it hits the landing. |
+
+### The Bankbreaker
+
+His cycle while he has a target (about 17 s): 6 s of blows, the charge, 6 s of blows, the
+gust.
+
+| | |
+|---|---|
+| Charge warning | 1.2 s: turned to his target where he stands, his lane (2.6 wide, from 1 node in front through his target to 3 nodes past him, 3 to 10 nodes, read from the floor: it ends at a wall, a hole or a step of two) marked along both edges, "!!"; its last 0.3 s the charge_start clip. |
+| Charge | Down the lane at 10 nodes a second: every player in its band is hit once (twice his hit, about 330 health at level 60) and thrown 2 nodes on down the lane, 1 under Stone Ward. |
+| Gust warning | 1.5 s: turned to his target, a strip in front of him (0.5 to 5.5 nodes out, 5 wide) outlined on the floor, "!!". |
+| Gust | At the clip's frame 127: every player in the strip whom he sees (rock or a rib between them breaks it) takes his hit (about 165 health) and is thrown 4 nodes to his left; under **Stone Ward** (the Gargoyle Cathedral's boon) 2 nodes. Behind him or beside his raised right wrist is safe. |
+| A throw | A ride on the Stillvoice's carrier at 10 nodes a second, not a push, laid along the floor: it ends half a node before lava, a liquid, a hole, a chasm, a deck's or a gallery's edge, a step of two or a wall, and a player with less than half a node left is not thrown at all; it lets him go at its end. Nobody is thrown into a hazard or off an edge. (A push of the game's knockback, 4.6 m/s, moved the real client 0.53 nodes; the client brakes it at once. The gust's carrier threw the real client 4.23 nodes.) A player riding something (a boat, her carrier) is not thrown, as no rider is pushed. **Stone Ward is read where he throws** (`grug_mobs/nether_families.lua`, `grug_core.get_status(player, "grug_nether:stone_ward")`), not in `grug_core.push_player`. |
+| Recovery | 0.75 s after each move, both knuckles down: a hit from any side deals 1.5 times. |
+| Alone | Step out of the marked lane or strip, or put rock at your back; hit him through his recovery. |
+| In a group | The tank turns him so the strip runs along the bank, not toward the edge; the others stand behind his raised wrist and strike through the recovery. |
+
+### The Stillvoice
+
+Her cycle while she has a target: 6 s of blows, then her draw. She walks at 2.5 nodes a
+second at most (a proposal; the user sets the final value): slower than a running
+player, so she does not run him down, she draws him back; a player at her side gets her
+blows. Alone, a player who runs outpaces her and one who keeps off is drawn back every 6
+s; at 1.6 an archer at 13 nodes could kite her until her chase's 15 s reset.
+
+| | |
+|---|---|
+| Warning | 1.5 s, on a player of her fight who keeps 3 to 12 nodes off, in her sight, riding nothing (her target if he does, else the farthest such player): her palm pales (motes at it), "!!", a warning line to the players near her ("The Stillvoice reaches for <name>."). A companion's hit on her breaks it. |
+| Draw | If she still sees him: he is put on an invisible carrier he rides (the Round 90 prototype's, the only reliable sideways pull) and drawn toward her along the floor at 3 nodes a second, at most 3 nodes and never closer than 1.5, never over a hole, lava, water, a chasm or a step of two and never through rock (the draw ends half a node before one), for at most 1.5 s. The carrier steers itself to that end. |
+| Release | A companion's hit on her (any other player's), her sight line broken, her death (a companion's killing blow included), her stun, her reset, his death, his leaving, a teleport or a blink end it at once: he is let go where the carrier stands, without her drain. A draw that ran out (he arrived or its time passed) ends in her drain: a pulse of twice her hit on him (about 330 health at level 60), only while he is within 12 nodes in her sight, that heals her by what it took from him (at most twice her hit; nothing on a dodge or a whole soak). |
+| The Hall of Voices' boon | For its ten minutes each Stillvoice's first draw on him breaks at once ("Her draw breaks on you"). |
+| Alone | Step behind a buttress or a pillar during her warning: without her sight there is no draw. Caught, it is one pulse; survivable. |
+| In a group | A companion hits her when the warning line names a friend. |
+
+## Round 91 the Nether's mini-bosses
+
+The **Lintel Wardens**, a pair of gargoyles, the **Widow of Echoes**, a Stillvoice's matron,
+and the **Plumb Collector**, the Bankbreaker's elder with a brass weight (round91-plan.md §4
+MINIBOSS; the creature draft's mechanics; Astra's models, `tools/r91_model/HANDOVER.md`),
+and the Worm Nest's **brood sacs**. The names are proposals; the ids are neutral
+(`grug_mobs:nether_gargoyle_boss_pale` and `_ember`, `nether_succubus_boss`,
+`nether_demon_boss`, `nether_sac`). The three are elite encounters of level 65 like the
+Cradleback: monsters, aggressive, silent, never saved, the elite's size (1.4, the
+handover's boxes divided by it) and their picked colours (no tint); their numbers are one
+table each in `grug_mobs/nether_cast.lua` (`C.WARDENS`, `C.WIDOW`, `C.PLUMB`, `C.SAC`), a
+first version the user tunes after playing. The Widow is clearly female and never
+sexualised: a closed mourning coat, a ruff, two blank masks, nothing in her name, lines or
+behaviour.
+
+**Where:** each holds the one place of its family a layout gives it (the user's Q6; the
+layout's `boss` and `spots.boss`, Round 91 PLACES): the Wardens a Gargoyle Cathedral's head
+(an 8 × 8 room), the Widow a Hall of Voices (7 × 7), the Plumb Collector a Bone Bridge's islet
+(9 × 9), beside the place's own creatures; the Cradleback holds a Worm Nest the same way and
+keeps the ordinary mini-boss sites. A held place replaces one of its floor's ordinary sites,
+so a layout's mini-bosses stay one or two a floor: on three generated layouts (seeds 12345,
+1 and 987654321) a layout has 7 to 9 ordinary sites (7.7 on average; its 4 held places stood
+empty before) and 11 to 13 mini-bosses after (11.7: 8 to 10 Cradlebacks and one of each new
+one), no floor without one (`tools/r91_miniboss` prints the table per layout).
+
+**Between their moves** all three are melee mobs of mobs_redo's (they chase and strike,
+reach 12 rows up or down, chase by the ordinary leash); every move has its warning ("!!" in
+the tag, marks or motes, a warning line), every move of a player is a carrier's (never a
+push), every sight test the cast's (rock stops it, a torch does not), and no clip ends in a
+held pose. **Their reward** is the Cradleback's: ten branded coins to every player the
+bosses' ledger credits (who fought or healed and stood within 60 nodes, or died in the
+fight), and an item of the boss-drop band once per character and Nether reset, each
+mini-boss its own (its own key). Back 30 minutes after the kill.
+
+| | Lintel Wardens | Widow of Echoes | Plumb Collector |
+|---|---|---|---|
+| Health | 10,341 each (1.1 × an elite's; the pair 2.2) | 18,802 (2 ×) | 20,682 (2.2 ×) |
+| Moves | the seam, every 12 s (the first after 6) | her draw, then her echo, after 7 s of blows | his gust (the first after 5 s) and his weight (after 12 s), each every 16 s, at least 4 s apart |
+
+### The Lintel Wardens
+
+| | |
+|---|---|
+| The pair | Two gargoyles, a pale keystone and an ember one, 3 nodes to either side of the room's aisle, facing each other; one encounter (one ledger), each with half an arch. |
+| Warning | 2 s: the sender's keystone lights (its `seam_send` clip, "!!"), the other braces (`seam_receive`) and both hold still; an amber seam joins their arches, its band (0.9 to either side of the line between their feet) is marked on the floor along both edges, and a warning line goes to the players near ("The Lintel Wardens join their seam. Step out of the line between them."). |
+| The lintel | 3 s: every half second every player whose feet stand in the band takes the sender's hit (an elite's, about 300 health at level 60; seven ticks in all); a body does not stop it, a third player in the line is hit too. Rock between them: no seam. Then it breaks (`seam_break`) and both fight on. The next seam the other one sends. |
+| Throats | Through the seam only the sender's throat is soft (a hit deals 1.5), the receiver's keystone is covered (0.5). |
+| One falls | The seam ends at once; the survivor fights on alone, no seam. Nothing is paid until the second falls. If the survivor resets (a lost fight, the leash) the fallen one comes back and the pair is whole again; an unload or a restart brings both back. |
+| Alone | Cross the line at the start of the warning or stay off it; work the glowing sender down. |
+| In a group | Split two to each side before the seam sets; call the sending stone: both sides can hit its throat from their own side without crossing the line. |
+
+### The Widow of Echoes
+
+| | |
+|---|---|
+| Her draw | The Stillvoice's: 1.5 s of warning on a player of her fight who keeps 3 to 12 nodes off (her pale palm, "!!", "The Widow of Echoes reaches for <name>."), then a carrier draws him toward her along the floor, at most 3 nodes, at most 1.5 s; released at once on a companion's hit on her, her sight line broken, her death, stun or reset, his death, leaving or teleport; a draw that ran out ends in her drain (twice her hit, healing her by what it took). The Hall of Voices' boon breaks her first draw on him too. |
+| Her echo | Then one side mask (the one on that player's side) turns toward a second aisle and glows for 2 s (its `echo_r` or `echo_l` clip, pale motes at its eye, "!!", "A mask of the Widow turns toward <name>."): toward another player of her fight if one is there, else the same one. Then the same brief draw, from the mask's own eye: a pillar between that mask and him breaks it (even where she sees him), and so does a companion's hit on her (her lit face). At most one draw lives at a time. |
+| Fold | After the echo (drawn or broken) she folds the ruff (1 s): a hit deals 1.5. Then 7 s of blows. |
+| The speaking stone | Her Hall of Voices' stone stays silent while she lives (she counts as one of its keepers). |
+| Alone | Keep a pillar between yourself and the mask that turned; move round its foot after the first release and hit her while she folds. |
+| In a group | The front pair breaks her main draw; the rear pair watches the masks and calls left or right, then breaks the echo by striking her. |
+
+### The Plumb Collector
+
+| | |
+|---|---|
+| His gust | The Bankbreaker's: 1.5 s, a strip in front of him outlined on the floor, "!!"; then every player in it whom he sees takes his hit and rides a carrier 4 nodes to his left (2 under Stone Ward), along the floor: never off the bridge's deck or the islet, never into a hazard. |
+| His weight | He lowers it over the farthest player of his fight within 16 nodes he sees who stands within 9 nodes of his home (his islet and its level spans: he never leaves them for a far mark; none such, no drop): a shadow on the floor round that player's cell (1.5 nodes, a ring and an inner ring) for 2 s, "!!", "The Plumb Collector lowers his weight over <name>."; he glides to where the weight hangs over the mark and rises on his wings (the model's 2.89 nodes where seven rows of air allow it, as on every islet measured; less under a lower roof: 1.75 under five). At the drop's beat the weight strikes every player in the shadow once (four times his hit, about 1,200 health at level 60) and never moves anyone; he hauls it back (1.1 s: a hit deals 1.5) and comes down (0.75 s). A player gone from the mark makes no difference: the weight falls on the mark. With no standing cell for him within the weight's reach of the mark (a player on an island over the chasm) there is no drop. A reset or his death brings him down at once. |
+| Where | The Bone Bridge's islet (radius 6) and its railed spans; the generator built no stand over a lower landing (the design's two levels), so the weight falls from his own height onto the islet. |
+| Alone | Step one body width out of the shadow; close in from the dry side while he hauls. |
+| In a group | The marked player leaves the shadow; the others keep out of it and hit him through the haul; the tank keeps the strip along the deck. |
+
+### The Worm Nest's brood sacs
+
+| | |
+|---|---|
+| The sac | A brood sac of blood-red lacquer with three valves at its throat, about a node high, on the nest's plain floor (never on a vent stone: the user, 2026-12-01); it never moves or attacks; a third of a Wickling's health (627 at level 65). Seven or eight a nest (eight where the nest's cavern is larger, footprint 7; three to five before Round 91 NEST, the user: "raise the number of sacs ... at most a little"; the coordinator's default, about half more), on the nest's rim, spread round it so that no spot lies within 4 nodes (a melee reach, the area skills' 3 to 5) of every sac, never in a way's mouth or the Cradleback's room. |
+| The clock | From a player's arrival at the nest (within 16 nodes, 6 rows) each sac ripens in its own time, 20 to 30 s (the user, 2026-12-01: faster while players are near; the coordinator's default until his word); with nobody there for 5 s the clock stops and starts again at the next arrival. |
+| How near | Read at a glance (the user's finding 1 after the joint test): with nobody at the nest it breathes slowly, a breath every 6 s (dormant); from the arrival every 3 s (young), in the last third before its warning every 2 s (swollen). |
+| Warning | Its last 6 s (ripe): it turns amber and pulses fast, "!!", motes rise off it. |
+| Ripe | At its time, when the nest has room, it opens (hatch, 1.05 s: its case peels open), then sinks into the nest's nearest free vent (no coin) and a new Suturemaw lies buried there, a worm of the nest's field like every other: it breaks out for a player it would take. At most nine worms a nest (six before Round 91 NEST; a worm waiting out its respawn counted: it comes back), each at a vent of its own (a nest has seven to nine, nine in most); at the cap a ripe sac waits, pulsing, and does not open. Killed, it collapses and lies 2 s. A sac comes back 5 minutes after it burst or ripened (the user, 2026-12-01); a worm a sac became never comes back. |
+| A Cradleback's nest | The same: her sacs ripen into the vents her worms leave free. |
+| Nothing paid | A sac is a danger, not a reward (the user after Round 91 WIRE: "whether regrown or not: the sacs should never give coins ... they should drop nothing at all"): burst, it drops nothing (no coin, no item, no coin bag), gives no experience (its target frame reads "(no XP)") and counts for no quest or achievement. A worm a sac became pays nothing either (the coordinator's default, so letting sacs hatch is never a way to earn). A nest's coins come only from its own buried worms and its mini-boss: one player who kills everything as soon as it is back takes 4 coins every ten minutes at a nest of two worms, as at a worm field of two (a Cradleback's nest 3.3 more and her item). |
+| The fight | A model, not a measurement (`tools/r91_nest/fight.lua`), in the balance terms: the level-60 pool 2,696, a player's blows a pool / 8 a second at x0.75 against level 65 and an uptime of 0.75, a Priest's Heal 135 a second; no cover, no dodge, no potions, every worm seeing its target all the time; the group's health one shared pool unless said. Every conclusion below holds in these terms only. A worm spits 442 every 8.2 s, 54 a second (36 through a metal set); a sac takes 3.3 s to burst alone, 1.4 s for three. **Baselines** (no sacs): a worm field of two leaves a lone player 2 % (34 % in metal), three clear it at 89 %; a field of three kills a lone player at 19 s (27 s in metal), three clear it at 84 %. **A nest of two worms** (every nest of the 40 layouts: three only from a footprint of 8, which no nest reaches): three that burst first clear it in 24 to 26 s at 89 % or more; three that ignore the sacs have six or seven worms out at 30 s (323 to 377 a second) and fall to 22 to 46 % (68 to 79 % in metal) before they clear it at 70 to 77 s (before: three worms, 88 %); a lone player is dead at 25 to 28 s ignoring them and at 27 to 35 s bursting first (before: 27 s). **A nest of three worms** (the bound): alone dead at 19 s (25 to 27 s in metal); three bursting first clear it at 33 s at 78 %, ignoring the sacs at 78 s, lowest 26 %. **One target:** the worms take the nearest player and keep him, so the shared pool is the kind bound; if one of three takes every spit, ignoring the sacs kills him at 33 s with the Heal on him (28 s without; three worms 36 and 24 s), bursting first he lives (67 %; 2 % without the Heal). So in these terms ignoring the sacs is a real problem a group survives only by spreading the worms' targets or healing the one they hold, and a lone player must flee or keep out of sight, as he must already at a worm field of three. |

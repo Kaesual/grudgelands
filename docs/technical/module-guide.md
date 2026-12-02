@@ -10,7 +10,7 @@ spans are repository-relative. This is not a fresh certification of every API.
 Which mod owns what: the [mod ownership map](mod-map.md). Related technical
 references: [Lua/engine constraints](luanti-lua.md),
 [reference projects](../reference_projects.md), [vendor patches](../../VENDOR.md),
-[upstream workarounds](upstream-workarounds.md), [the Nether's generator](nether-generator.md), [the Nether's hazards](nether-hazards.md).
+[upstream workarounds](upstream-workarounds.md), [the Nether's generator](nether-generator.md), [the Nether's hazards](nether-hazards.md), [the demonic lava](nether-demonic-lava.md), [the Tithe Altar's arena](nether-altar.md), [Yokehorn](nether-yokehorn.md).
 
 The guide is split by area into the files under `modules/`; read only
 the area you need, its **Rules** blocks first. Every `## ` heading below the

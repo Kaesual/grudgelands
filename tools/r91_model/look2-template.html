@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Nether model studies · Grudgelands</title>
+<style>
+:root{color-scheme:light dark;--paper:#f4f0e9;--ink:#28221f;--sub:#655b51;--line:#c9bfb1;--panel:#faf7f0;--accent:#8d3e2d;--on:#fff9ed;font-family:Inter,"Segoe UI",sans-serif}
+@media(prefers-color-scheme:dark){:root{--paper:#211e20;--ink:#efe9dd;--sub:#bcb0a5;--line:#4e4541;--panel:#2b2729;--accent:#efa982;--on:#2b1d1b}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}main{max-width:1392px;margin:auto;padding:20px clamp(14px,4vw,70px) 48px}
+[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:baseline;color:var(--sub);padding-bottom:13px;border-bottom:1px solid var(--line);font-size:.84rem}
+header b{font:600 1.35rem 'STIX Two Text',Georgia,serif;color:var(--ink)}nav{display:flex;gap:.45rem;flex-wrap:wrap;margin:20px 0 15px}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:.44rem .66rem;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}button[aria-pressed=true]{color:var(--on);background:var(--accent);border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1{font:500 clamp(2.4rem,4vw,3.8rem)/1.07 'STIX Two Text',Georgia,serif;letter-spacing:-.045em;margin:.2rem 0 1rem}
+h2{font:500 1.5rem/1.15 'STIX Two Text',Georgia,serif;margin:0 0 .75rem}.stage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#645447;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+figure{margin:0;position:relative;background:radial-gradient(ellipse at 50% 65%,#30272a,#211b1e 74%);overflow:hidden}
+.stage.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stage[data-light=Dark] figure{background:radial-gradient(ellipse at 50% 65%,#191518,#0c0a0c 80%)}
+.stage[data-light=Lava] figure{background:radial-gradient(ellipse at 50% 95%,#4a2d2b,#251c21 67%)}
+canvas{display:block;width:100%;height:auto}figcaption{position:absolute;top:12px;left:14px;font-size:.73rem;letter-spacing:.065em;text-transform:uppercase;color:#efe2ce;background:#241f23d9;border:1px solid #736459;border-radius:3px;padding:.28rem .5rem}
+.controls,.playback{display:flex;align-items:end;gap:14px 22px;flex-wrap:wrap;margin:14px 0}.controls{padding:.1rem 0 .8rem;border-bottom:1px solid var(--line)}
+label{display:flex;flex-direction:column;gap:.3rem;color:var(--sub);font-size:.78rem}select{font-size:.88rem}label input{accent-color:var(--accent)}
+.range{min-width:120px;flex:1;align-self:center;max-width:260px}.playback{align-items:center;font-size:.88rem}.playback .range{max-width:none}
+output,.stats{font-variant-numeric:tabular-nums}output{color:var(--ink)}.playback button{min-width:5.2rem}
+.notes{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(210px,1fr);gap:30px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+ul{padding:0 0 0 1.1rem;margin:0}li{margin:0 0 .47rem;line-height:1.55;font-size:.94rem}li::marker{color:var(--accent)}
+.stats{border-collapse:collapse;font-size:.86rem;width:100%}th,td{text-align:right;padding:.38rem .25rem;border-bottom:1px solid var(--line)}th:first-child{text-align:left}th{font-weight:550}
+#source{color:var(--sub);font-size:.79rem;margin:.5rem 0 0}#photos{padding-top:1.5rem}#photos img{display:block;width:100%;margin-top:10px}
+@media(max-width:760px){.stage{grid-template-columns:repeat(3,minmax(260px,1fr));overflow-x:auto;scroll-snap-type:x proximity}.stage figure{scroll-snap-align:start}.notes{grid-template-columns:1fr}.controls,.playback{gap:.65rem}figcaption{top:5px;left:5px;font-size:.57rem}.range{min-width:100px}nav button{font-size:.82rem}}
+@media(max-width:760px){.stage.pair{grid-template-columns:repeat(2,minmax(260px,1fr))}}
+</style></head>
+<body><main>
+<header><b>Grudgelands</b><span>Nether model studies · Round 91</span></header>
+<nav id="models" aria-label="Creature"></nav>
+<h1 id="title">Bankbreaker</h1>
+<div class="stage" id="stage">
+<figure><canvas id="before" width="640" height="428" aria-label="Earlier cast"></canvas><figcaption id="firstCaption">First cast</figcaption></figure>
+<figure><canvas id="second" width="640" height="428" aria-label="Comparison cast"></canvas><figcaption id="middleCaption">Second pass</figcaption></figure>
+<figure><canvas id="after" width="640" height="428" aria-label="Current study"></canvas><figcaption id="currentCaption">This step</figcaption></figure>
+</div>
+<p id="source"></p>
+<div class="controls">
+<label>View<select id="angle"></select></label>
+<label>Lighting<select id="light"><option>Torch</option><option>Dark</option><option>Lava</option></select></label>
+<label>Framing<select id="focus"><option>Full length</option><option value="Face">Face</option><option>Chest</option><option value="Wing detail">Wing detail</option></select></label>
+<label class="range"><span>Distance · <output id="distanceText" for="distance"></output> nodes</span>
+<input type="range" id="distance" min="3" max="15" step=".1"></label>
+</div>
+<div class="playback">
+<label>Clip<select id="clip"></select></label><button id="play" type="button">Play</button>
+<label class="range"><span>Frame <output id="frameText" for="frame"></output></span><input type="range" id="frame" step="1"></label>
+</div>
+<div class="notes"><section><h2>Changes</h2><ul id="notes"></ul></section>
+<section><h2>Mesh counts</h2><table class="stats"><thead><tr><th></th><th id="firstHeading">First</th><th id="middleHeading">Second</th><th id="currentHeading">This step</th></tr></thead><tbody id="counts"></tbody></table></section></div>
+<section id="photos" hidden><h2>Client photographs</h2><p id="photoCaption"></p><label>Matched exposure<select id="shot"></select></label>
+<img id="pair" alt="Paired Luanti photographs of the selected exposure"></section>
+<noscript>Enable JavaScript to view the offline mesh studies.</noscript>
+</main><script type="application/json" id="data">__DATA__</script>
+<script>__VIEWER__</script></body></html>

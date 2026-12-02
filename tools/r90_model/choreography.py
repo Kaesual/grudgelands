@@ -19,6 +19,7 @@ class Clip:
     keys: list  # relative engine frame, joint poses
     still: int
     loop: bool = False
+    ground_bones: tuple = ()  # Restrict floor contact to vertices carried by these bones.
 
     @property
     def length(self):

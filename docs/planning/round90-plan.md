@@ -431,7 +431,9 @@ and the state of the code is described in [world.md §10](../design/world.md#10-
   pass once per world (rings 30–44 from Isquarre's spot, 64 directions, nearest first; its
   ground guarded against digging, placing, liquids, falling nodes, growth and blasts);
   the gate (level 60 and `accord_main_collector` or `throng_main_finale` completed, a hint
-  naming what is missing); the trips through `grug_home.travel` with the player held;
+  naming what is missing) [since Round 91's GATE, the user's ruling of 2026-12-02: level 60
+  and Isquarre defeated once, grug_achievements' `boss:rift` count of the ledger's credited
+  kills; a turned-in quest still passes]; the trips through `grug_home.travel` with the player held;
   respawn in the hall for a death in the band; the hall's gate at GEN's `hall.portal`; the
   hall's waystone `nether_hall` ("Arrival Hall"), hidden until discovered, in both
   factions' networks, written at GEN's `hall.waystone` (`register_waystone` with the

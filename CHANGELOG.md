@@ -13,6 +13,95 @@ The development record behind each round (lanes, reviews, tests) is in its
 round plan, section "Completion", linked from the
 [project status](docs/STATUS.md).
 
+## 0.91.0 — the Nether's places, creatures and boss (2026-12-01)
+
+**Nether reset** needed again: the Nether's generator changed (the boss's hall and the
+places of interest), so its band is emptied and generated anew; the overworld map stays
+and characters keep everything. The second of three Nether versions: it adds three
+creature families, places worth finding on every floor, three mini-bosses and the boss,
+Yokehorn; the demonic armour follows in the next version. The creatures' and places'
+names are working names, and the Nether still has no sound of its own.
+
+- **The portal at the rift opens sooner:** a level 60 character who has defeated Isquarre
+  the Tithe-Eater once may go down, from the moment he falls; no quest is needed any
+  more, and every member of the group that fought him counts (0.90.0 asked for the
+  finished quest; who turned it in still passes).
+- **Places of interest, four on every floor** (32 a Nether), each a cavern with a purpose,
+  its own creatures and, mostly, faint glowing rock beside what matters:
+  - **Sulphur Geysers:** vents burst in turn on a clock (every 6 to 10 s; motes rise over a
+    vent 1.5 s before). Cross from refuge to refuge to the **sulphur bloom**: for ten
+    minutes a gas burst costs you half (**Sulphur-cured**). Creatures are never hurt by it.
+  - **Counting House:** a strongbox gives each character **3 branded coins** once per
+    house and Nether reset, and its opening calls an audit of Wicklings from behind the
+    counter that goes for you (they drop no coins).
+  - **Gargoyle Cathedral:** rows of statues on plinths, some of them living Latchstones;
+    the lectern gives **Stone Ward** for ten minutes: a Bankbreaker's charge and gust carry
+    you half as far.
+  - **Hall of Voices:** Stillvoices behind buttresses over a sunken pool; once they are
+    dead, the speaking stone gives **Voice Ward** for ten minutes: a Stillvoice's first draw
+    breaks on you.
+  - **Bone Bridge:** a railed deck of bone over a chasm to an islet (some end there as a pier);
+    nothing throws you off it.
+  - **Fallen Camp:** the supply pack of a lost party gives each character once torches,
+    one or two healing potions and a coin, with a line of their journal.
+  - **Worm Nest:** seven or eight brood sacs on its rim ripen 20 to 30 s after you arrive
+    and become new buried worms (at most nine worms a nest); burst them first. A sac and
+    a worm that came from one give nothing: no coin, no loot, no experience. A killed sac
+    is back after five minutes. A buried worm shows almost nothing on the floor.
+  - **Ember Waystones**, one on every second floor: stand at one to discover it; the
+    arrival hall's waystone and the other Ember Waystones then take you there and back.
+    They are listed nowhere else, and a Nether reset forgets them.
+- **Three new creature families**, level 65, one branded coin each, back after ten
+  minutes; every one warns before its move ("!!" in its name tag, marks on the floor):
+  - the **Latchstone**, a gargoyle that sits as a statue: at three nodes nothing tells it
+    from stone, but a torch within four nodes makes its slit glow. Walk past it and it
+    wakes, leaps behind you and lands with its nape open;
+  - the **Bankbreaker**, a winged demon: a charge down a marked lane and a gust that throws
+    you four nodes aside (two under Stone Ward), never into lava, water, a chasm or off an
+    edge;
+  - the **Stillvoice**, a grave woman in a closed coat: her palm pales, a line names you,
+    and she draws you up to three nodes toward her, then drains you; a companion's hit or a
+    pillar between you breaks it.
+- **Three new mini-bosses**, elite encounters of level 65 like the Cradleback (ten coins to
+  each player of the fight and, once per character and Nether reset, an item; back after
+  30 minutes), each holding one place of its family: the **Lintel Wardens**, a pair of
+  gargoyles whose glowing seam burns whoever stands in the line between them; the **Widow
+  of Echoes**, whose draw comes a second time from one of her side masks; the **Plumb
+  Collector**, who lowers a brass weight onto a marked player and throws with his gust.
+- **The Tithe Altar and Yokehorn.** The lava's course down from the arrival hall ends in
+  the altar's long hall: a beach, a narrow path over a lava corridor, and a plateau in a
+  lava pool with the altar on its far rim; no creature lives there. Offer **40 branded
+  coins in one stack** at the altar: six seconds later the path turns to crimson demonic
+  lava and everyone on the plateau is sealed in, of either faction. **Yokehorn**, a huge
+  demon with a double axe, climbs out of a lava column, surprised to find you instead of
+  his coins. He is level 70 and built for four players, but more may come (he does not grow
+  stronger, his Bailiffs a little). He sweeps his axe, marks players for a pour of lava that
+  flows down the plateau's terraces, charges and leaves a burning furrow, wades into the
+  lake to breach beside the most indebted player, and keeps a **debt** on everyone he hits
+  that he collects every 30 s (every 20 s in the last phase). Pay your debt at the altar: a large payment bares his brand,
+  and for five seconds he takes half again as much damage. At nine minutes the lake climbs
+  the plateau. A kill gives each player of the fight two items of item level 70, always of
+  gold quality (once a day per character); a wipe spends the coins, and the altar is ready
+  again once the lava has drained. A crash or a restart in the middle gives the coins back
+  at the next join. At the offering every torch in the hall's arena goes out, and none can
+  be placed there until the altar is ready again.
+- **More light below:** glowing rock now also lies here and there in the floor of the
+  ordinary caverns and beside every place's key spot, and the boss's plateau has thirteen
+  glowing nodes; about half of the ground still stays dark, and a glowing floor node still
+  burns a player who stands on it.
+- **For the server's host:** the same as 0.90.0's Nether reset (the band's map blocks
+  deleted, `grug_reset_nether` raised); a world on 0.90.0 takes the Nether reset alone, one
+  on 0.89.1 or 0.89.2 takes it once for both versions, one on 0.88.0 or older also the
+  migration steps of 0.89.0 and 0.89.1 first.
+- Internal: the demonic lava's writer and its load-time sweep
+  ([nether-demonic-lava.md](docs/technical/nether-demonic-lava.md)), the altar's arena
+  ([nether-altar.md](docs/technical/nether-altar.md)), Yokehorn on the bosses' skill kit
+  ([nether-yokehorn.md](docs/technical/nether-yokehorn.md)), the hall and the places in the
+  generator (`N.SCHEMA` v12, [the generator](docs/technical/nether-generator.md)), the
+  families and mini-bosses (`grug_mobs/nether_families.lua`, `nether_minibosses.lua`), the
+  places' nodes and logic (`grug_nether/place_*.lua`, `places.lua`), the Ember Waystones'
+  circle in `grug_home`, ten original B3D models (eight creatures and two statues).
+
 ## 0.90.0 — the Nether, first version (2026-12-01)
 
 **Nether reset** needed, a new kind of upgrade: the band below the world is

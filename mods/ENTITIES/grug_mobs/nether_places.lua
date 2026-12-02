@@ -23,16 +23,33 @@
 --   * a cleared place stays empty for its respawn time (nether_cast.lua), counted from
 --     its last member's death in wall-clock seconds, kept in mod storage and cleared by
 --     a Nether reset; members lost to an unload come back when a player returns;
+--   * Round 91 CAST: a pack place may hold a Bankbreaker or Stillvoices instead
+--     (nether_cast.lua C.pack_family), an ordinary statue gallery two Latchstones beside
+--     its statues (NP.gallery_places), and a place of interest that carries its own
+--     `creatures` replaces its cavern's (C.poi_places); a Latchstone's place fills with
+--     its stone (nether_families.lua), which wakes it through NP.wake_latch and takes it
+--     back through NP.perch;
 --   * the Cradleback's kill settles through the bosses' ledger (grug_mobs.boss_settle
 --     with a credit id: who fought her and stood near, or died in the fight); each of
 --     them gets ten branded coins, and the item of the boss-drop band once per
---     character and Nether reset.
+--     character and Nether reset;
+--   * Round 91 MINIBOSS: a place of interest a mini-boss holds (the layout's `boss`,
+--     `spots.boss`) holds it (nether_cast.lua C.held_place: the Lintel Wardens a
+--     cathedral, the Widow of Echoes a Hall of Voices, the Plumb Collector a Bone Bridge,
+--     the Cradleback a Worm Nest), beside the place's own creatures; each settles as the
+--     Cradleback does, under its own credit id and item key (C.REWARDS), the Wardens when
+--     the second falls; a fallen Warden comes back with its twin's reset (NP.restore_pair).
+--     A Worm Nest's brood sacs are places of their own (C.sac_places): from a player's
+--     arrival each ripens in its time, sinks into the nest's nearest free vent and a new
+--     worm lies buried there, one of its field (NP.ripen; at most C.SAC.cap a nest; a
+--     risen worm never comes back).
 --
 -- Saved state (upgrade contract §6.2, §6.3): grug_mobs' mod storage `nether_due` (the
 -- respawn times by place id), cleared with the Nether reset's world part; player meta
--- `grug_mobs:nether_brood_loot` (the Nether's number of the character's last item),
--- cleared when a character catches up with a reset (register_on_relocate). The
--- creatures themselves are never saved.
+-- `grug_mobs:nether_brood_loot` (the Nether's number of the character's last item) and
+-- since Round 91 MINIBOSS `grug_mobs:nether_wardens_loot`, `_widow_loot`, `_plumb_loot`
+-- (the same for each mini-boss's own item), cleared when a character catches up with a
+-- reset (register_on_relocate). The creatures themselves are never saved.
 local C = grug_mobs.nether_cast
 local W, I, B = C.SUTUREMAW, C.WICKLING, C.CRADLEBACK
 local storage = grug_mobs.storage
@@ -42,7 +59,15 @@ local WORM = "grug_mobs:nether_worm"
 local IMP = "grug_mobs:nether_imp"
 local BROOD = "grug_mobs:nether_worm_boss"
 local RIM = "grug_mobs:nether_worm_rim"
-local NAME_OF = {boss = BROOD, pack = IMP, lurk = WORM}
+-- Round 91 CAST's families (nether_families.lua)
+local GARGOYLE = "grug_mobs:nether_gargoyle"
+local STONE = "grug_mobs:nether_gargoyle_stone"
+local DEMON = "grug_mobs:nether_demon"
+local SUCCUBUS = "grug_mobs:nether_succubus"
+-- Round 91 MINIBOSS's (nether_minibosses.lua)
+local MB = grug_mobs.nether_minibosses
+local NAME_OF = {boss = BROOD, pack = IMP, lurk = WORM, latch = GARGOYLE, brute = DEMON,
+	voice = SUCCUBUS, wardens = MB.PALE, widow = MB.WIDOW, plumb = MB.PLUMB, sac = MB.SAC}
 
 -- A place fills while a player in the Nether is this close (each horizontal axis, and
 -- vertically): inside one active block range, past a cavern's reach.
@@ -163,7 +188,7 @@ end)
 -- group the punch reads is set from the window and the attacker's side (`factor_of`, nil
 -- for none: the Wickling, and the worm, always normally vulnerable since ruling 5) just
 -- before it is resolved.
-local function punches(name, factor_of)
+local function punches(name, factor_of, on_hit)
 	local prototype = core.registered_entities[name]
 	local resolve = prototype.on_punch
 	prototype.on_punch = function(self, hitter, tflp, caps, dir, damage)
@@ -175,6 +200,7 @@ local function punches(name, factor_of)
 				return true
 			end
 		end
+		if on_hit then on_hit(self, hitter) end
 		local factor = factor_of and factor_of(self, hitter)
 		if factor and self.object and type(self.armor) == "number" then
 			self.object:set_armor_groups({fleshy = C.armor(self.armor, factor), immortal = 1})
@@ -183,11 +209,31 @@ local function punches(name, factor_of)
 	end
 end
 
-for _, name in ipairs({WORM, IMP, BROOD}) do
+for _, name in ipairs({WORM, IMP, BROOD, GARGOYLE, DEMON, SUCCUBUS, MB.PALE, MB.EMBER, MB.WIDOW,
+		MB.PLUMB, MB.SAC}) do
 	core.registered_entities[name]._grug_target_veto = veto
 end
 punches(IMP)
 punches(WORM)
+-- Round 91 CAST: the Latchstone's stone and nape, the Bankbreaker's recovery (states of
+-- the whole mob, nether_cast.lua C.latch_factor, C.brute_factor); a companion's hit on a
+-- Stillvoice breaks her draw.
+local function phase_of(self)
+	local st = self.temp and self.temp.grug_nf
+	return st and st.phase
+end
+punches(GARGOYLE, function(self) return C.latch_factor(phase_of(self)) end)
+punches(DEMON, function(self) return C.brute_factor(phase_of(self)) end)
+punches(SUCCUBUS, nil, function(self, hitter) grug_mobs.nether_voice_hit(self, hitter) end)
+-- Round 91 MINIBOSS: the Wardens' soft and covered throats through a seam, the Widow's fold
+-- and her broken draws and echo, the Plumb Collector's haul (states of the whole mob).
+for _, name in ipairs({MB.PALE, MB.EMBER}) do
+	punches(name, function(self) return C.warden_factor(grug_mobs.nether_warden_role(self)) end)
+end
+punches(MB.WIDOW, function(self) return C.widow_factor(phase_of(self)) end,
+	function(self, hitter) grug_mobs.nether_widow_hit(self, hitter) end)
+punches(MB.PLUMB, function(self) return C.plumb_factor(grug_mobs.nether_plumb_phase(self)) end)
+punches(MB.SAC)
 -- The picked colours stay (the handover): no elite tint on the Cradleback.
 core.registered_entities[BROOD]._grug_no_tint = true
 
@@ -237,20 +283,50 @@ local function give(player, stack)
 	end
 end
 
+-- A Worm Nest pays nothing for its sacs (the user, 2026-12-01, after Round 91 WIRE: "they are
+-- a danger, not a reward; they should drop nothing at all"), and, by the same reason (the
+-- coordinator's default), nothing for a worm a sac became, so letting sacs hatch is never a
+-- way to earn: no item or coin bag (mobs_redo's drop rows, the filter below), no gear, no
+-- experience, no quest, achievement or participant credit (the death boundary's own guards,
+-- set before it runs: grug_mobs init.lua settle_mob_death and award_kill_xp, the way an
+-- Expedition boss's add settles). The nest's own buried worms and its mini-boss pay as
+-- every creature does.
+local function unpaid(self)
+	local place = self.temp and self.temp.grug_nether_place
+	return place ~= nil and (place.kind == "sac" or place.risen == true)
+end
+NP.unpaid = unpaid
+local item_drop_filter = grug_mobs._item_drop_filter
+function grug_mobs._item_drop_filter(self, drops)
+	if unpaid(self) then return nil end
+	if item_drop_filter then return item_drop_filter(self, drops) end
+	return drops
+end
+
 -- Every death of a member (the shared boundary, before its death clip).
 local settle_mob_death = grug_mobs.settle_mob_death
 function grug_mobs.settle_mob_death(self)
+	if unpaid(self) then
+		-- (its participants go with the body: mobs_redo's on_deactivate, init.lua)
+		self.temp.grug_kill_loot_settled, self.temp.grug_xp_settled = true, true
+	end
 	local result = settle_mob_death(self)
 	local t = self.temp
 	local place = t and t.grug_nether_place
 	if place and not t.grug_nm_settled then
 		t.grug_nm_settled = true
 		NP.stats.deaths = NP.stats.deaths + 1
-		if place.kind == "boss" and self._grug_boss_id then
-			grug_mobs.boss_settle(self._grug_boss_id, self, nil, C.CREDIT_ID)
-		end
 		place.dead = (place.dead or 0) + 1
-		if place.dead >= place.size then
+		-- a mini-boss's kill (Round 91 MINIBOSS: each under its own credit id; the Wardens
+		-- pay when the second falls)
+		local credit = C.CREDIT_OF[place.kind]
+		if credit and self._grug_boss_id and place.dead >= place.size then
+			grug_mobs.boss_settle(self._grug_boss_id, self, nil, credit)
+		end
+		if place.risen then
+			-- a worm a sac became never comes back (Round 91 MINIBOSS)
+			place.gone = true
+		elseif place.dead >= place.size then
 			dues[place.id] = os.time() + C.respawn_of(place.kind)
 			save_dues()
 		end
@@ -258,23 +334,26 @@ function grug_mobs.settle_mob_death(self)
 	return result
 end
 
--- Each player the ledger credits with her kill (grug_mobs.register_on_boss_kill).
+-- Each player the ledger credits with a mini-boss's kill (grug_mobs.register_on_boss_kill):
+-- ten coins, and its item once per character and Nether reset (C.REWARDS: the
+-- Cradleback's and, since Round 91 MINIBOSS, each new mini-boss's under a key of its own).
 grug_mobs.register_on_boss_kill(function(player, id)
-	if id ~= C.CREDIT_ID then return end
+	local reward = C.REWARDS[id]
+	if not reward then return end
 	NP.stats.rewards = NP.stats.rewards + 1
-	give(player, ItemStack(C.COIN .. " " .. B.coins))
+	give(player, ItemStack(C.COIN .. " " .. reward.coins))
 	local meta = player:get_meta()
 	local applied = grug_core.nether_reset.applied
 	local items = rawget(_G, "grug_items")
-	if C.loot_due(meta:get_string(C.LOOT_KEY), applied) and items and items.roll_gear_item then
-		local stack = items.roll_gear_item(B.loot_ilvl,
-			math.random(100) <= B.loot_gold and 3 or 2)
+	if C.loot_due(meta:get_string(reward.key), applied) and items and items.roll_gear_item then
+		local stack = items.roll_gear_item(reward.ilvl,
+			math.random(100) <= reward.gold and 3 or 2)
 		local gear = rawget(_G, "grug_gear")
 		if gear and gear.initialize_weapon_tooltip then
 			gear.initialize_weapon_tooltip(stack, player)
 		end
 		give(player, stack)
-		meta:set_string(C.LOOT_KEY, tostring(applied))
+		meta:set_string(reward.key, tostring(applied))
 		NP.stats.items = NP.stats.items + 1
 	end
 end)
@@ -289,9 +368,11 @@ end
 
 -- One member of `place` on the walking cell `cell` (feet). A worm takes its rising
 -- rim's place, woken at `start` (microseconds): its body out, the emerge clip's rest.
-local function spawn(place, cell, record, start)
+-- `index`: which Lintel Warden (1 the pale one, 2 the ember one).
+local function spawn(place, cell, record, start, index)
 	local pos = {x = cell.x, y = cell.y - 0.5, z = cell.z}
 	local name = NAME_OF[place.kind]
+	if place.kind == "wardens" then name = index == 2 and MB.EMBER or MB.PALE end
 	local object = grug_mobs.add_entity_unsaved(pos, name)
 	local ent = object and object:get_luaentity()
 	if not ent then return false end
@@ -302,20 +383,44 @@ local function spawn(place, cell, record, start)
 	ent._grug_home = copy(pos)
 	ent.temp = ent.temp or {}
 	ent.temp.grug_nether_place = place
-	if place.kind == "pack" then
+	if place.kind == "pack" or place.kind == "brute" or place.kind == "voice" then
 		-- A camp member's idle roam (aggro.lua roam_check) round its own spot.
 		ent._grug_camp_pos = copy(pos)
+		if place.yaw then object:set_yaw(place.yaw) end
+	elseif place.kind == "latch" then
+		-- woken in its stone's place (NP.wake_latch), facing as the stone faced; its perch
+		-- its camp (the ordinary chase leash, aggro.lua; it never roams: walk_chance 0)
+		ent._grug_camp_pos = copy(pos)
+		object:set_yaw(place.yaw or 0)
 	elseif place.kind == "lurk" then
 		object:set_yaw(place.yaw)
 		grug_mobs.nether_worm_reveal(ent, start or core.get_us_time())
 		-- the players this worm gave up stay given up while it lies buried (its wake asks)
 		ent.temp.grug_nm_gave = place.gave
-	else
+	elseif place.kind == "sac" then
+		-- (Round 91 MINIBOSS) its ripening counts from here or the nest's arrival
+		place.filled = core.get_us_time() / 1e6
+		object:set_yaw(place.yaw or 0)
+	elseif place.kind == "boss" then
 		ent._grug_boss_id = C.boss_id(record, place.site)
 		grug_mobs.boss_attempt_reset(ent._grug_boss_id)
 		ent.temp.grug_nm_grooves = place.grooves
 		ent.temp.grug_nm_floor = place.floor_at
 		object:set_yaw(place.grooves.yaw)
+	else
+		-- Round 91 MINIBOSS: the Wardens, the Widow, the Plumb Collector (one ledger for the
+		-- pair: the same id)
+		ent._grug_boss_id = C.boss_id(record, place.site)
+		grug_mobs.boss_attempt_reset(ent._grug_boss_id)
+		if place.kind == "wardens" then
+			-- facing its twin's spot across the aisle
+			ent._lw_index = index or 1
+			place.pair.members[ent._lw_index] = object
+			local other = place.cells[3 - ent._lw_index] or cell
+			object:set_yaw(math.atan2(-(other.x - cell.x), other.z - cell.z))
+		else
+			object:set_yaw(place.yaw or 0)
+		end
 	end
 	place.live[#place.live + 1] = object
 	NP.stats.spawned = NP.stats.spawned + 1
@@ -340,6 +445,20 @@ local function lay_rim(place)
 	place.rim, place.waking = object, nil
 end
 
+-- Round 91 CAST: a perched Latchstone's stone (nether_families.lua) at its perch, facing
+-- as it faces; the stone knows its place (it wakes through NP.wake_latch).
+local function stone_up(place)
+	return place.stone ~= nil and place.stone:get_pos() ~= nil
+end
+local function lay_stone(place)
+	local object = core.add_entity(place.home, STONE)
+	local ent = object and object:get_luaentity()
+	if not ent then return end
+	object:set_yaw(place.yaw or 0)
+	ent._place = place
+	place.stone = object
+end
+
 local function lift_rim(place)
 	if place.rim then
 		place.rim:remove()
@@ -349,6 +468,8 @@ end
 
 -- Fill `place` if it is empty, due and loaded (a worm's: its rim, buried).
 local function fill(place, now)
+	-- (a worm a sac became, killed: its place is gone for good)
+	if place.gone then return end
 	local live, alive = place.live, 0
 	for i = #live, 1, -1 do
 		local ent = live[i]:get_pos() and live[i]:get_luaentity()
@@ -367,14 +488,26 @@ local function fill(place, now)
 		place.dead = 0
 	end
 	if place.dead >= place.size then place.dead = 0 end
+	-- (Round 91 MINIBOSS: a pair with one fallen and the other lost to an unload comes back
+	-- whole, as at its reset)
+	if place.kind == "wardens" then
+		place.dead = 0
+		-- (a pair filled anew starts its seam clock afresh: the first seam 6 s into the fight;
+		-- fix round 1, the review's L1)
+		place.pair.next_at, place.pair.turn, place.pair.seam = nil, 1, nil
+	end
 	if core.compare_block_status(place.pos, "active") ~= true then return end
 	if place.kind == "lurk" then
 		if not rim_up(place) then lay_rim(place) end
 		return
 	end
+	if place.kind == "latch" then
+		if not stone_up(place) then lay_stone(place) end
+		return
+	end
 	local record = grug_mapgen.nether.record
 	for i = 1, place.size - place.dead do
-		spawn(place, place.cells[(i - 1) % #place.cells + 1], record)
+		spawn(place, place.cells[(i - 1) % #place.cells + 1], record, nil, i)
 	end
 end
 
@@ -500,7 +633,11 @@ function NP.visit(player)
 	if not pos or place_at(pos) ~= "nether" then return end
 	local now = os.time()
 	local woken, sites, up
+	local t = core.get_us_time() / 1e6
 	for _, place in ipairs(C.near(index, pos, RANGE, RANGE_Y)) do
+		-- (Round 91 MINIBOSS) a player at a Worm Nest: its sacs' clock runs
+		local nest = place.nest
+		if nest and nest.seen ~= t and C.at_nest(nest, pos) then C.nest_seen(nest, t) end
 		fill(place, now)
 		local range = W.wake
 		if buried(place) then
@@ -535,9 +672,196 @@ function NP.bury(self)
 	if place then fill(place, os.time()) end
 end
 
+-- Round 91 CAST: a perched Latchstone wakes for `player` (its stone saw him pass its
+-- plinth, or he hit it: `punch` {tflp, caps, dir}, which then lands on the creature, still
+-- stone through its wake, at a quarter): the creature takes the stone's place, turned to
+-- him, and begins its warning (nether_families.lua). False when nothing woke.
+function NP.wake_latch(place, player, punch)
+	if not stone_up(place) or #place.live > 0 then return false end
+	place.stone:remove()
+	place.stone = nil
+	if not spawn(place, place.cells[1], grug_mapgen.nether.record) then return false end
+	local object = place.live[#place.live]
+	local ent = object:get_luaentity()
+	grug_mobs.nether_latch_wake(ent, player)
+	if punch then
+		object:punch(player, punch.tflp, punch.caps, punch.dir)
+	end
+	return true
+end
+
+-- The Latchstone turning to stone again (nether_families.lua, at its petrify's end): it
+-- leaves its place for good (no death, no time, no coin) and its stone comes back at its
+-- perch.
+function NP.perch(self)
+	local object = self.object
+	local place = self.temp and self.temp.grug_nether_place
+	if place then
+		for i = #place.live, 1, -1 do
+			if place.live[i] == object then table.remove(place.live, i) end
+		end
+	end
+	object:remove()
+	if place then fill(place, os.time()) end
+end
+
+-- ---- Round 91 MINIBOSS: the Lintel Wardens' return, the Worm Nest's sacs -------------
+
+-- A fallen Warden comes back with its twin's reset (nether_minibosses.lua warden_clear: no
+-- reward was paid, the ledger is cleared by the reset): the missing one at its spot.
+function NP.restore_pair(place)
+	if not (place and place.kind == "wardens") then return end
+	local have = {}
+	for i = #place.live, 1, -1 do
+		local ent = place.live[i]:get_pos() and place.live[i]:get_luaentity()
+		if ent and (ent.health or 0) > 0 and ent.state ~= "die" then
+			have[ent._lw_index or 1] = true
+		else
+			table.remove(place.live, i)
+		end
+	end
+	place.dead = 0
+	if core.compare_block_status(place.pos, "active") ~= true then return end
+	for i = 1, 2 do
+		if not have[i] then spawn(place, place.cells[i] or place.cells[1], grug_mapgen.nether.record, nil, i) end
+	end
+end
+
+-- A place into the index of C.near (a worm a sac became).
+local function index_add(place)
+	local key = math.floor(place.pos.x / CELL) .. "," .. math.floor(place.pos.z / CELL)
+	local list = index.cells[key]
+	if not list then
+		list = {}
+		index.cells[key] = list
+	end
+	list[#list + 1] = place
+end
+
+-- A nest's worms: its field's places, the risen ones among them, none gone (a worm waiting
+-- out its respawn counts: it comes back; fix round 1, the review's M1).
+local function nest_worms(nest)
+	local all = {}
+	for _, pl in ipairs(fields[nest.site] or {}) do
+		if not pl.gone then all[#all + 1] = pl end
+	end
+	return all
+end
+
+-- The vent a ripe sac of this place would sink into: the nest's nearest free one while the
+-- nest is below its cap, else nil (it waits ripe). Another sac hatching now holds its vent
+-- and its slot (`nest.claims` by object, until its hatch is over: NP.can_ripen).
+local function ripe_vent(self)
+	local place = self.temp and self.temp.grug_nether_place
+	local nest = place and place.nest
+	if not (nest and index) then return nil end
+	local all = nest_worms(nest)
+	local t = core.get_us_time() / 1e6
+	for object, claim in pairs(nest.claims or {}) do
+		if claim.till <= t or not object:get_pos() then
+			nest.claims[object] = nil
+		elseif object ~= self.object then
+			all[#all + 1] = {pos = claim.vent}
+		end
+	end
+	if #all >= C.SAC.cap then return nil end
+	return C.free_vent(nest.vents, place.pos, all), place, nest
+end
+
+-- Whether the nest has room for this sac's worm now, and if so its vent and slot held for
+-- its hatch (nether_minibosses.lua: only then does a ripe sac hatch, so two ripe sacs and
+-- one slot left never both open; Round 91 DEATH).
+function NP.can_ripen(self)
+	local vent, _, nest = ripe_vent(self)
+	if not vent then return false end
+	nest.claims = nest.claims or {}
+	nest.claims[self.object] = {vent = vent, till = core.get_us_time() / 1e6 + C.SAC.hatch + 1}
+	return true
+end
+
+-- A ripe sac (nether_minibosses.lua, at the end of its hatch): it sinks into the nest's
+-- nearest free vent (no death, no coin; its place waits its respawn) and a new worm lies
+-- buried there, a member of the nest's field (it breaks out as every worm does, at once
+-- when the field is out and a player it would take is there). At the cap or with every
+-- vent taken it waits ripe. True when it ripened.
+function NP.ripen(self)
+	local vent, place, nest = ripe_vent(self)
+	if not vent then return false end
+	if nest.claims then nest.claims[self.object] = nil end
+	for i = #place.live, 1, -1 do
+		if place.live[i] == self.object then table.remove(place.live, i) end
+	end
+	self.object:remove()
+	place.dead = place.size
+	dues[place.id] = os.time() + C.respawn_of("sac")
+	save_dues()
+	grug_core.particles.play("nether_sac_ripe", {caster = {x = vent.x, y = vent.y - 0.5, z = vent.z}})
+	nest.risen = (nest.risen or 0) + 1
+	local cell = {x = vent.x, y = vent.y, z = vent.z}
+	local worm = {id = "poi:" .. nest.id .. ":risen:" .. nest.risen, kind = "lurk", site = nest.site,
+		pos = cell, size = 1, notice = W.notice, risen = true, live = {}, dead = 0, cells = {cell},
+		home = {x = cell.x, y = cell.y - 0.5, z = cell.z}, gave = {},
+		yaw = math.atan2(-(nest.pos.x - cell.x), nest.pos.z - cell.z)}
+	places[#places + 1] = worm
+	index_add(worm)
+	fields[nest.site] = fields[nest.site] or {}
+	table.insert(fields[nest.site], worm)
+	NP.stats.risen = (NP.stats.risen or 0) + 1
+	fill(worm, os.time())
+	follow(worm)
+	return true
+end
+
 -- The places (for the probes): the list, nil before the layout was read.
 function NP.places()
 	return places
+end
+-- Round 91 PLACES: a place's pending respawn time (os.time), or nil (grug_nether
+-- place_boons.lua: a Hall of Voices whose Stillvoices wait to come back is silenced, after
+-- a restart too).
+function NP.due(id)
+	return dues[id]
+end
+
+-- Round 91 CAST: the Latchstones of the ordinary statue galleries (nether_cast.lua
+-- C.gallery_perches): beside the statues (the layout's `box` shapes of brimstone the
+-- gallery owns) of every statue gallery that is neither a mini-boss's nest nor a place of
+-- interest holding its own creatures (`held`), clear of its worms and far enough from the
+-- hall's calm zone that nothing it notices stands there. Added to `list`.
+function NP.gallery_places(N, list, held)
+	local layout = N.layout
+	if not (layout and layout.sites and layout.shapes) then return end
+	local nest, worms = {}, {}
+	for _, pl in ipairs(list) do
+		if pl.kind == "boss" then nest[pl.site] = true end
+		if pl.kind == "lurk" then
+			worms[pl.site] = worms[pl.site] or {}
+			table.insert(worms[pl.site], pl.pos)
+		end
+	end
+	local pillars = {}
+	for _, sh in ipairs(layout.shapes) do
+		if sh.t == "box" and sh.kind == "brimstone" and sh.owners and sh.owners[1] then
+			local id = sh.owners[1]
+			pillars[id] = pillars[id] or {}
+			table.insert(pillars[id], {x1 = sh.x1, x2 = sh.x2, z1 = sh.z1, z2 = sh.z2})
+		end
+	end
+	local zone = layout.calm and layout.calm.zone
+	for _, s in ipairs(layout.sites) do
+		if s.type == "statue_gallery" and pillars[s.id] and not nest[s.id] and not held[s.id] then
+			local f = N.walk_at({x = s.x, y = s.y, z = s.z})
+			if f then
+				local perches = C.gallery_perches(s, pillars[s.id], f, worms[s.id], zone,
+					C.LATCHSTONE.forget + 1, N.record)
+				for i, p in ipairs(perches) do
+					list[#list + 1] = {id = ("latch:%d:%d"):format(s.id, i), kind = "latch",
+						site = s.id, pos = {x = p.x, y = p.y, z = p.z}, yaw = p.yaw, size = 1,
+						notice = C.LATCHSTONE.forget}
+				end
+			end
+		end
+	end
 end
 
 grug_core.register_player_pass(1, function(player)
@@ -556,19 +880,30 @@ core.register_on_mods_loaded(function()
 		clouds[#clouds + 1] = {x = g.pos.x, y = g.pos.y, z = g.pos.z, r = g.radius}
 	end
 	local function avoid(p) return not C.outside_clouds(clouds, p, I.gas_margin) end
-	local list = C.places(N.placements)
-	local counts = {boss = 0, pack = 0, lurk = 0}
+	local list, held = C.places(N.placements, N.record, N.site)
+	NP.gallery_places(N, list, held)
+	local counts = {boss = 0, pack = 0, lurk = 0, latch = 0, brute = 0, voice = 0, wardens = 0,
+		widow = 0, plumb = 0, sac = 0}
 	for _, place in ipairs(list) do
 		counts[place.kind] = counts[place.kind] + 1
 		local f = N.walk_at(place.pos)
 		place.live, place.dead = {}, 0
-		if f and place.kind == "pack" then
+		if f and (place.kind == "pack" or (place.kind == "voice" and place.size > 1)) then
 			place.cells = C.spawn_cells(f, place.pos, place.size, I.spread, avoid)
+		elseif place.kind == "wardens" then
+			-- (Round 91 MINIBOSS) the pair across the room's aisle, facing each other
+			local a, b = C.pair_spots(place.pos, place.facing)
+			place.cells = {f and C.snap(f, a) or a, f and C.snap(f, b) or b}
+			place.pair = {turn = 1, members = {}}
 		else
 			place.cells = {f and C.snap(f, place.pos) or nil}
 		end
 		if #place.cells == 0 then place.cells = {copy(place.pos)} end
-		if place.kind == "lurk" then
+		if place.kind == "latch" then
+			-- its perch: where its stone stands and its creature wakes
+			local c = place.cells[1]
+			place.home = {x = c.x, y = c.y - 0.5, z = c.z}
+		elseif place.kind == "lurk" then
 			-- where its rim and its body stand (as spawn puts a member), facing its
 			-- cavern's middle until it turned to a target; the players it gave up
 			local c = place.cells[1]
@@ -592,7 +927,9 @@ core.register_on_mods_loaded(function()
 		end
 	end
 	places, index, fields = list, C.index(list, CELL), C.fields(list)
-	core.log("action", ("[grug_mobs] nether: %d places (%d mini-boss, %d packs, %d worms) " ..
-		"read in %.0f ms"):format(#list, counts.boss, counts.pack, counts.lurk,
-		(core.get_us_time() - t0) / 1000))
+	core.log("action", ("[grug_mobs] nether: %d places (%d Cradlebacks, %d packs, %d worms, " ..
+		"%d Latchstones, %d Bankbreakers, %d Stillvoice places; Lintel Wardens %d, Widow %d, " ..
+		"Plumb Collector %d, brood sacs %d) read in %.0f ms"):format(#list,
+		counts.boss, counts.pack, counts.lurk, counts.latch, counts.brute, counts.voice,
+		counts.wardens, counts.widow, counts.plumb, counts.sac, (core.get_us_time() - t0) / 1000))
 end)

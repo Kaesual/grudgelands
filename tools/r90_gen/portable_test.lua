@@ -59,6 +59,15 @@ local function text_of(v) return table.concat(ser(v, {})) end
 local GLOW_IDS = {}
 for k, v in pairs(Wk.IDS) do GLOW_IDS[k] = v end
 GLOW_IDS.glow = 9
+-- (Round 91 PLACES: the pin tells every place's kind apart, each its own id from 20 on)
+local PIN_IDS = {}
+for k, v in pairs(GLOW_IDS) do PIN_IDS[k] = v end
+do
+	local kinds = {}
+	for kind in pairs(R.PLACE_KINDS) do kinds[#kinds + 1] = kind end
+	table.sort(kinds)
+	for i, kind in ipairs(kinds) do PIN_IDS[kind] = 19 + i end
+end
 local GLOW_LIGHT = N.GLOW_LIGHT
 
 check(Z.BORDER_BOTTOM_Y == -5072 and Z.TOP_Y == -4993 and Z.level_bottom(1) == -7952,
@@ -251,12 +260,13 @@ do
 	for _ in pairs(lake_on) do floors_with_lakes = floors_with_lakes + 1 end
 	check((types.poison_lake or 0) > 0 and (types.statue_gallery or 0) > 0 and
 		(types.worm_field or 0) > 0 and (types.sulphur_grotto or 0) > 0 and
-		(types.lava_lake or 0) >= 2, "every cavern type occurs (poison lake, statue gallery, " ..
-		"worm field, sulphur grotto, at least two lava lakes)")
+		(types.lava_lake or 0) >= 1 and types.altar == 1, "every cavern type occurs (poison lake, " ..
+		"statue gallery, worm field, sulphur grotto, a lava lake and, Round 91 HALL, the altar's hall " ..
+		"in place of the deepest lava lake)")
 	local altars = 0
-	for _, s in ipairs(L.sites) do if s.altar then altars = altars + 1; check(s.plateau ~= nil,
-		"the altar's lake keeps a plateau for Round 91") end end
-	check(altars == 1, "exactly one lava lake carries the altar's plateau")
+	for _, s in ipairs(L.sites) do if s.altar then altars = altars + 1; check(L.arena and L.arena.site == s.id,
+		"the altar's site carries the long hall (layout.arena, Round 91 HALL)") end end
+	check(altars == 1, "exactly one site is the altar's hall")
 	local alike = false
 	for _, w in ipairs(L.ways) do
 		if by[w.a].type == by[w.b].type and by[w.a].type ~= "gallery" then alike = true end
@@ -678,7 +688,8 @@ do
 		local kd, light2 = {}, {}
 		R.write(c, GLOW_IDS, e0, e1, kd, nil, e0, e1)
 		R.light(c, 13, e0, e1, light2, e0, e1, GLOW_LIGHT, {data = kd,
-			class = {[1] = 1, [2] = 2, [3] = 3, [4] = 4, [5] = 5, [6] = 6, [7] = 7, [8] = 8, [9] = 9}})
+			class = {[1] = 1, [2] = 2, [3] = 3, [4] = 4, [5] = 5, [6] = 6, [7] = 7, [8] = 8, [9] = 9,
+				[Wk.DECOR] = 3, [Wk.PLINTH] = 2}})
 		for i = 1, 112 * 112 * 112 do
 			if light2[i] ~= light[i] then known_differ = known_differ + 1 end
 		end
@@ -690,8 +701,9 @@ do
 		local g = Wk.region(c, g0, g1)
 		local gd = {}
 		R.write(c, GLOW_IDS, g0, g1, gd, nil, g0, g1)
+		-- (a place's decor passes light, Round 91 PLACES)
 		local passes = {[Wk.IDS.air] = true, [Wk.IDS.lava] = true, [Wk.IDS.stair] = true,
-			[Wk.IDS.water] = true, [Wk.IDS.slab] = true, [Wk.IDS.outer] = true}
+			[Wk.IDS.water] = true, [Wk.IDS.slab] = true, [Wk.IDS.outer] = true, [Wk.DECOR] = true}
 		local val, q, head, tail = {}, {}, 1, 0
 		local n = g.sx * g.sy * g.sz
 		for i = 1, n do
@@ -749,7 +761,8 @@ do
 	local bad, floors = {}, 0
 	for _, dens in ipairs({"thin", "middle", "dense"}) do
 		local LL = dens == p.glow and L or with(dens)
-		local nodes, cand = GC.nodes(LL, R.compile(LL, N.shape_box))
+		local cc = R.compile(LL, N.shape_box)
+		local nodes, cand = GC.nodes(LL, cc)
 		local fl, open = 0, 0
 		for _, g in ipairs(nodes) do
 			if g.floor then fl = fl + 1 end
@@ -757,7 +770,7 @@ do
 		end
 		counts[dens] = {n = #nodes, cand = cand, floor = fl, open = open}
 		-- no glowing node a player can stand on where one must stand (GC.bad_floors)
-		local b, f = GC.bad_floors(LL, nodes)
+		local b, f = GC.bad_floors(LL, nodes, cc)
 		for _, x in ipairs(b) do bad[#bad + 1] = x end
 		floors = floors + f
 	end
@@ -935,7 +948,7 @@ do
 		local cz = (rest - cy) / 1024
 		local e0 = {x = cx * 80 - 48, y = cy * 80 - 48, z = cz * 80 - 48}
 		local e1 = {x = e0.x + 111, y = e0.y + 111, z = e0.z + 111}
-		R.write(cc, GLOW_IDS, e0, e1, data, p2, e0, e1)
+		R.write(cc, PIN_IDS, e0, e1, data, p2, e0, e1)
 		for i = 1, 112 * 112 * 112 do
 			h = (h * 31 + (data[i] or 0) * 4 + (p2[i] or 0)) % M31
 		end

@@ -1,0 +1,47 @@
+-- Client-side watch for tools/r91_boss/capture.sh (a client mod of the disposable
+-- measuring clients only, never shipped; the prototype's hzscan, r90_proto_hazard). Every
+-- frame it reads the arena's lava cells (the plateau's feet rows and the path's) and a
+-- sample of air cells round the arena for their light from the CLIENT's map, and logs each
+-- change: "N <us> x y z <node>" and "L <us> x y z <light>". Times are core.get_us_time(),
+-- the host's monotonic clock the server's probe logs too. The hall's numbers are filled
+-- in by capture.sh from the server's "[r91bo] HALL" line.
+local CX, CY, CZ, AX, AZ = @HALL@
+local function at(u, v, dy) return {x = CX + u * AX - v * AZ, y = CY + dy, z = CZ + u * AZ + v * AX} end
+local cells, light = {}, {}
+for u = -13, 13 do
+	for v = -13, 13 do
+		local d2 = u * u + v * v
+		if d2 <= 169 then cells[#cells + 1] = at(u, v, d2 <= 30.25 and 2 or (d2 <= 90.25 and 1 or 0)) end
+	end
+end
+for u = -47, -13 do for v = -1, 1 do cells[#cells + 1] = at(u, v, 0) end end
+for u = -50, 22, 3 do
+	for v = -18, 18, 3 do
+		for _, dy in ipairs({3, 6, 9}) do light[#light + 1] = at(u, v, dy) end
+	end
+end
+local last, lastl = {}, {}
+core.register_globalstep(function()
+	local t = core.get_us_time()
+	for i = 1, #cells do
+		local c = cells[i]
+		local node = core.get_node_or_nil(c)
+		local name = node and node.name or "nil"
+		if last[i] ~= name then
+			if last[i] ~= nil then
+				core.log("action", ("[r91bc] N %d %d %d %d %s"):format(t, c.x, c.y, c.z, name))
+			end
+			last[i] = name
+		end
+	end
+	for i = 1, #light do
+		local c = light[i]
+		local l = core.get_node_light(c) or -1
+		if lastl[i] ~= l then
+			if lastl[i] ~= nil then
+				core.log("action", ("[r91bc] L %d %d %d %d %d"):format(t, c.x, c.y, c.z, l))
+			end
+			lastl[i] = l
+		end
+	end
+end)

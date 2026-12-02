@@ -32,7 +32,8 @@
 local M = {}
 
 M.MODS = {"grug_accounts", "grug_classes", "grug_parties", "grug_clans",
-	"grug_expeditions", "grug_housing", "grug_home", "grug_mail", "grug_achievements"}
+	"grug_expeditions", "grug_housing", "grug_home", "grug_mail", "grug_achievements",
+	"grug_mobs"}
 
 local function clear_of(mod)
 	local tab = rawget(_G, mod)

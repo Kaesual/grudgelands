@@ -31,8 +31,17 @@ return function(core, grug_core, modpath)
 	-- feet to feet (COMPACT step 2); 8: the mini-boss's nest, the hall's exits by direction
 	-- (PACK)
 	-- 9: a poison lake's exits and banks judge only its own water (PACK fix round 1); 10: a
-	-- statue gallery's guard off the pack rule (GEN2)
-	local PROOF_VERSION = 10
+	-- statue gallery's guard off the pack rule (GEN2); 11: the altar's long hall (Round 91
+	-- HALL: proofs.lua arena; no creature in it); 12: the places of interest (Round 91
+	-- PLACES: proofs.lua places, their creatures in occupied, calm and leash; the altar's node
+	-- in its cell; every way into the beach reaches its return point); 13: the altar's hall's
+	-- footprint as its natural walls draw it (Round 91 SHAPE: arena's ways and reach over it);
+	-- 14: the places' art (Round 91 WIRE: the Fallen Camp's pieces by the art's plans, the Bone
+	-- Bridge's rail pieces, no vent stone under a brood sac; the proofs read them as before);
+	-- 15: the Worm Nest's sacs and vents (Round 91 NEST: seven or eight sacs on its rim, up to
+	-- nine vents; the proofs read them as before); 16: a Worm Nest's vents on its plain floor
+	-- (Round 91 VENT: no vent stone; the proofs read them as before)
+	local PROOF_VERSION = 16
 	local LEVEL = 1
 	local storage = core.get_mod_storage()
 	local us = core.get_us_time
@@ -221,7 +230,10 @@ return function(core, grug_core, modpath)
 		gas.clear()
 		local added = 0
 		for _, gs in ipairs(layout.placements.gas) do
-			if gas.add(gs.id, {x = gs.pos.x, y = gs.pos.y, z = gs.pos.z, r = gs.radius}) then
+			-- (a Sulphur Geysers' vent grows back within its place's period, Round 91 PLACES:
+			-- grug_nether places.lua bursts it on the place's clock)
+			if gas.add(gs.id, {x = gs.pos.x, y = gs.pos.y, z = gs.pos.z, r = gs.radius,
+					regrow = gs.period and gs.period - 1 or nil}) then
 				added = added + 1
 			end
 		end
@@ -304,6 +316,16 @@ return function(core, grug_core, modpath)
 	M.layout = layout
 	M.hall = layout.hall
 	M.placements = layout.placements
+	-- the altar's long hall, the encounter's data (Round 91 HALL; layout.lua N.arena_data,
+	-- docs/technical/nether-generator.md "The read interface"): a copy, so a consumer that
+	-- changes it changes no layout (HALL's review backlog, Round 91 PLACES)
+	local function copy(v)
+		if type(v) ~= "table" then return v end
+		local o = {}
+		for k, x in pairs(v) do o[k] = copy(x) end
+		return o
+	end
+	M.altar = copy(layout.arena)
 	function M.site(id) return by[id] end
 	-- The site whose space holds pos (a cavern, or a chasm for its gallery), or nil.
 	function M.site_at(pos)
@@ -351,14 +373,20 @@ return function(core, grug_core, modpath)
 	-- over emin..emax (the probes compare the world against it).
 	local ids
 	function M.expected(emin, emax, data, param2, wmin, wmax)
-		ids = ids or {rock = core.get_content_id("grug_nether:border_rock"),
-			brimstone = core.get_content_id("grug_nether:brimstone"), air = core.CONTENT_AIR,
-			lava = core.get_content_id("grug_nether:lava"),
-			stair = core.get_content_id("grug_nether:brimstone_stair"),
-			outer = core.get_content_id("grug_nether:brimstone_stair_outer"),
-			slab = core.get_content_id("grug_nether:brimstone_slab"),
-			water = core.get_content_id("grug_nether:poison_water_source"),
-			glow = core.get_content_id("grug_nether:glowing_brimstone")}
+		if not ids then
+			ids = {rock = core.get_content_id("grug_nether:border_rock"),
+				brimstone = core.get_content_id("grug_nether:brimstone"), air = core.CONTENT_AIR,
+				lava = core.get_content_id("grug_nether:lava"),
+				stair = core.get_content_id("grug_nether:brimstone_stair"),
+				outer = core.get_content_id("grug_nether:brimstone_stair_outer"),
+				slab = core.get_content_id("grug_nether:brimstone_slab"),
+				water = core.get_content_id("grug_nether:poison_water_source"),
+				glow = core.get_content_id("grug_nether:glowing_brimstone")}
+			-- (the places' nodes, Round 91 PLACES; the altar's air where it is not registered)
+			for kind, id in pairs((R.place_ids(core.registered_nodes, core.get_content_id, core.CONTENT_AIR))) do
+				ids[kind] = id
+			end
+		end
 		local w0 = {x = wmin.x, y = wmin.y, z = wmin.z}
 		local w1 = {x = wmax.x, y = math.min(wmax.y, Z.TOP_Y), z = wmax.z}
 		return R.write(c, ids, emin, emax, data, param2, w0, w1)

@@ -23,6 +23,8 @@
 --    own hall's stone is discovered by proximity and by right-click, lists
 --    the network and is a destination arriving at the hall's arrival
 --    socket, the enemy hall's stone is inert.
+-- R91. The Ember Waystones' circle (listed and reached from the hall's stone and each other
+--    only; a trip from the hall and from one to another; a stone with no place refused).
 -- R90. A stone another mod registers (the Nether's hall): hidden until
 --    discovered, of every faction, no map marker, no Expeditions tab, its
 --    trip and refusal its owner's, a stone with no place.
@@ -511,6 +513,54 @@ player.pos = vnew(0, 101, 0); step()
 check(not known():find("nowhere", 1, true) and grug_home.waystone_pos("nowhere") == nil and
  grug_home.waystone_arrival("nowhere") == nil, "R90 a stone with no place: not discovered, no position")
 drop_timeouts()
+
+-- Round 91 (PLACES): the Nether's Ember Waystones, a circle of their own (grug_nether
+-- place_embers.lua registers them with their place from the start: a discovered one is a
+-- destination after any restart, as here). Listed and reached at the hall's stone, which
+-- opens the circle, and at each other; from one only the circle and the hall's stone.
+local E1, E2 = vnew(32000, 101, 0), vnew(33000, 101, 0)
+for id, pos in pairs({nether_ember_0_1 = E1, nether_ember_0_2 = E2}) do
+ cells[key(pos)] = "grug_nether:ember_waystone"
+ home.register_waystone({id=id, label="Floor " .. (id:sub(-1) == "1" and 2 or 4) .. " Ember", pos=pos,
+  any=true, hidden=true, no_map=true, circle="nether_ember", returns={nether_hall=true}})
+end
+check(home.open_circle("nether_hall", "nether_ember") and not home.open_circle("missing", "x"),
+ "R91 the hall's stone opens the circle")
+player.pos = vnew(E1.x + 1, 101, 0); step()
+player.pos = vnew(E2.x + 1, 101, 0); step()
+check(known():find("nether_ember_0_1", 1, true) and known():find("nether_ember_0_2", 1, true),
+ "R91 discovered by standing at them")
+player.pos = vnew(STONE.dawnmere.x + 1, 101, 0)
+home.use_waystone(player, STONE.dawnmere)
+check(not formspec:find("nether_ember", 1, true), "R91 an ordinary stone lists no Ember Waystone")
+fields({go_nether_ember_0_1="Travel"})
+check(#emerge == 0 and last_chat() == "That waystone is not on your path.", "R91 nor reaches one")
+check(not travels("nether_ember_0_1"), "R91 the Claim Stone's list has none")
+player.pos = vnew(NHALL.x + 1, 101, 0)
+home.use_waystone(player, NHALL)
+check(formspec:find("go_nether_ember_0_1", 1, true) and formspec:find("go_dawnmere", 1, true),
+ "R91 the hall's stone lists them beside the network")
+fields({go_nether_ember_0_1="Travel"}); finish()
+check(math.abs(player.pos.x - E1.x) <= 1, "R91 from the hall's stone to an Ember Waystone: no crash, arrived")
+drop_timeouts()
+home.use_waystone(player, E1)
+check(formspec:find("Floor 2 Ember Waystone", 1, true) and formspec:find("go_nether_ember_0_2", 1, true) and
+ formspec:find("go_nether_hall", 1, true) and not formspec:find("go_dawnmere", 1, true) and
+ not formspec:find("Claim Stone", 1, true), "R91 an Ember Waystone lists its circle and the hall's stone alone")
+fields({go_nether_ember_0_2="Travel"}); finish()
+check(math.abs(player.pos.x - E2.x) <= 1, "R91 from one Ember Waystone to another")
+drop_timeouts()
+home.use_waystone(player, E2)
+fields({go_dawnmere="Travel"})
+check(#emerge == 0 and last_chat() == "That waystone is not on your path.", "R91 never from one to the world above")
+-- a stone of the circle with no place (its layout not ready) is refused, never a trip to nowhere
+home.register_waystone({id="nether_ember_0_3", label="Floor 6 Ember", any=true, hidden=true, no_map=true,
+ circle="nether_ember", returns={nether_hall=true}})
+local R = dofile(repo .. "/mods/PLAYER/grug_home/waypoints_core.lua")
+check(R.refusal({alive=true, faction="accord", race="human", set={nether_ember_0_3=true},
+ origin={id="nether_hall", any=true, circles={nether_ember=true}}, at_origin=true,
+ target={id="nether_ember_0_3", any=true, circle="nether_ember"}}) == "That waystone cannot be reached right now.",
+ "R91 a known stone with no place and no trip of its own: refused, cannot be reached")
 
 -- ---------------------------------------------------------------------------
 -- C: mapgen data

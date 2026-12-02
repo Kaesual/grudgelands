@@ -1280,6 +1280,12 @@ dofile(modpath .. "/bog_fowl.lua")
 -- placements, its leash, its respawn and the mini-boss's reward).
 dofile(modpath .. "/nether_mobs.lua")
 dofile(core.get_modpath("grug_mobs") .. "/nether_places.lua")
+-- Round 91 ALTAR: the Tithe Altar's arena (after nether_places.lua: it narrows the cast's
+-- reach while the altar is not idle).
+dofile(modpath .. "/nether_altar.lua")
+-- Round 91 BOSS: Yokehorn and the Bailiffs, the altar's boss (after the arena: it
+-- registers his hooks there).
+dofile(modpath .. "/yokehorn.lua")
 -- After the mob files: a rare spec names an already registered mob.
 dofile(modpath .. "/rares.lua")
 -- Round 28 rulings 35 and 36: data-driven sub-types copy a registered base,

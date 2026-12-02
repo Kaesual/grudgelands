@@ -13,6 +13,11 @@
 -- no greyed entry); `no_map`, never a map marker; and no `pos` when the stone
 -- does not stand in this world now (it is then discovered by nobody and
 -- refused as a target).
+-- Since Round 91 (PLACES) a row may belong to a `circle` (the Nether's Ember
+-- Waystones, grug_nether places.lua): it is listed and reached only from a
+-- stone of its circle or from one that opens it (`circles`, a set: the
+-- arrival hall's), and a stone of a circle lists and reaches only its circle
+-- and the stones it `returns` to (a set of ids), never a Claim Stone.
 
 local M = {}
 
@@ -28,10 +33,22 @@ end
 
 -- Always in the rows' own order, so the stored text never depends on table
 -- iteration.
-function M.encode(set, rows)
- local ids = {}
+-- (`keep`, optional, Round 91: ids no row has now that stay in the list all the
+-- same, kept(id) -> true: an Ember Waystone of the current Nether record while
+-- the layout could not be read, sorted after the rows)
+function M.encode(set, rows, kept)
+ local ids, listed = {}, {}
  for _, row in ipairs(rows) do
+  listed[row.id] = true
   if set[row.id] then ids[#ids + 1] = row.id end
+ end
+ if kept then
+  local extra = {}
+  for id in pairs(set) do
+   if not listed[id] and kept(id) then extra[#extra + 1] = id end
+  end
+  table.sort(extra)
+  for _, id in ipairs(extra) do ids[#ids + 1] = id end
  end
  return table.concat(ids, " ")
 end
@@ -70,14 +87,25 @@ function M.newly_found(rows, faction, set, race, pos)
  return result
 end
 
--- The travel list shown at waystone `here_id`: every own-faction waystone in
--- order, each "here", "travel" (known) or "unknown"; a hidden one only once
--- known.
-function M.entries(rows, faction, set, race, here_id)
+-- Whether `row` may be listed and reached from `origin` (a row, or nil: from
+-- no stone of a circle).
+function M.reachable(origin, row)
+ if origin and origin.circle then
+  return row.circle == origin.circle or (origin.returns or {})[row.id] == true
+ end
+ if row.circle then return origin ~= nil and (origin.circles or {})[row.circle] == true end
+ return true
+end
+
+-- The travel list shown at waystone `here_id` (the row `origin`, when given:
+-- its circles, Round 91): every own-faction waystone in order, each "here",
+-- "travel" (known) or "unknown"; a hidden one only once known.
+function M.entries(rows, faction, set, race, here_id, origin)
  local result = {}
  for _, row in ipairs(M.network(rows, faction)) do
   local known = M.known(set, row, race)
-  if known or row.id == here_id or not row.hidden then
+  if (known or row.id == here_id or not row.hidden) and
+    (row.id == here_id or M.reachable(origin, row)) then
    local state = row.id == here_id and "here" or (known and "travel" or "unknown")
    result[#result + 1] = {row = row, state = state}
   end
@@ -115,6 +143,12 @@ function M.refusal(t)
   return "That waystone is not on your path."
  end
  if t.target.id == t.origin.id then return "You are already here." end
+ -- (a stone with no place in this world and no trip of its own, Round 91: never a
+ -- trip to nowhere)
+ if not t.target.claim and not t.target.travel and not t.target.pos then
+  return "That waystone cannot be reached right now."
+ end
+ if not M.reachable(t.origin, t.target) then return "That waystone is not on your path." end
  if not t.target.claim and not M.known(t.set or {}, t.target, t.race) then
   return "You have not visited that waystone yet."
  end

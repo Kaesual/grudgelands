@@ -34,6 +34,10 @@ return function(core, severe, dir, Z)
 		outer = cid("grug_nether:brimstone_stair_outer"), slab = cid("grug_nether:brimstone_slab"),
 		water = cid("grug_nether:poison_water_source"),
 		glow = cid("grug_nether:glowing_brimstone")}
+	-- (the places' nodes, Round 91 PLACES: an unregistered one is air, the altar's until ALTAR's
+	-- node exists; `levels` the light of those that give it, R.light's point sources)
+	local place_ids, levels = R.place_ids(core.registered_nodes, cid, core.CONTENT_AIR)
+	for kind, id in pairs(place_ids) do ids[kind] = id end
 	core.log("action", ("[grug_nether] emerge: layout %s, %d shapes"):format(
 		layout and tostring(layout.digest):sub(1, 16) or "none", #c.prims))
 
@@ -41,6 +45,9 @@ return function(core, severe, dir, Z)
 	-- the written nodes' light classes (raster.lua R.light reads the area it just wrote)
 	local class = {[ids.rock] = 1, [ids.brimstone] = 2, [ids.air] = 3, [ids.lava] = 4, [ids.stair] = 5,
 		[ids.water] = 6, [ids.slab] = 7, [ids.outer] = 8, [ids.glow] = 9}
+	for kind, id in pairs(place_ids) do
+		if id ~= ids.air then class[id] = R.L_IDS[kind] end
+	end
 	local keep = {}
 	for _, name in ipairs(R.kept_names(core.registered_nodes)) do keep[cid(name)] = true end
 	local kept = {}
@@ -107,7 +114,8 @@ return function(core, severe, dir, Z)
 		local light = buf_light
 		if emax.y > R.BORDER_TOP then light = vm:get_light_data(buf_light) end
 		R.light(compiled, lava_level, emin, emax, light, emin,
-			{x = emax.x, y = min(emax.y, R.BORDER_TOP), z = emax.z}, glow_level, {data = data, class = class})
+			{x = emax.x, y = min(emax.y, R.BORDER_TOP), z = emax.z}, glow_level, {data = data, class = class},
+			next(levels) and levels or nil)
 		vm:set_light_data(light)
 	end
 

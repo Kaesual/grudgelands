@@ -296,9 +296,12 @@ AGENTS.md changes only when a working rule changes.
   node data → `core.get_meta(pos)`.
 - **Terrain-damage guard (user, 2026-09-19):** towns, starts, capitals and POIs
   are never damaged. Anything that writes or removes nodes from mobs, combat,
-  fire, explosions or lava asks `grug_core.world_alterable(pos)`; the two
-  recorded exceptions are the rift's crack and settlement NPCs opening and
-  closing doors (`grug_mobs/npc_doors.lua`, Round 42 ruling 15).
+  fire, explosions or lava asks `grug_core.world_alterable(pos)`; the three
+  recorded exceptions are the rift's crack, settlement NPCs opening and
+  closing doors (`grug_mobs/npc_doors.lua`, Round 42 ruling 15) and the
+  Nether's scripted demonic lava, written only into air inside a boss
+  session's box and always removed again
+  ([nether-demonic-lava.md](docs/technical/nether-demonic-lava.md), Round 91).
 - **Personal notices go to the message feed** (`grug_core.feed`), never chat;
   chat keeps deaths, rare sightings, boss and dragon warnings.
 - **Performance basics:** throttle every `register_globalstep` with a dtime

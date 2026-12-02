@@ -64,8 +64,10 @@ Decided 2026-09-22, Round 17. Uses the standard unmodified Luanti client.
   the border stands where the character stood.
 - **The Nether's portals** (Round 90, [world.md](world.md) §4b): an upright gate at the
   rift and its twin in the Nether's arrival hall, used by a right-click on the gate. The
-  rift's leads down only for a level 60 character who has finished the quest against
-  Isquarre the Tithe-Eater (anyone else is told what is missing and stays); the hall's
+  rift's leads down only for a level 60 character who has defeated Isquarre the
+  Tithe-Eater at least once (every member of the group his kill credits, from the moment he
+  falls; no quest needed; a character who turned in a faction's quest against him passes
+  too; anyone else is told what is missing and stays); the hall's
   leads up for anyone. Never in combat; a rider is dismounted first; nothing travels as
   a party. The trip is the waystones' (`grug_home.travel`: the destination emerged, the
   arrival judged, a refusal leaving the player where they were), with the player held
@@ -78,7 +80,10 @@ Decided 2026-09-22, Round 17. Uses the standard unmodified Luanti client.
   PvP-flag rule, the user's ruling of 2026-11-29) and
   with the portal trip's
   safety (the hall emerged, the player held, refused without a layout or behind a
-  Nether reset).
+  Nether reset). Since Round 91 the hall's stone also opens the **Ember Waystones**, a
+  circle of their own one on every second floor: each discovered one is reached from the
+  hall's stone and the other Ember Waystones only, and from one only those and the hall's
+  stone ([world.md](world.md) §6).
 - **Logging in inside an Expedition (Round 71):** out of combat a logout costs nothing
   and the player stands where they stood. Logged out on a pack's list, they die at the
   login, with the death penalty once, and respawn as above. Whoever logs in after their

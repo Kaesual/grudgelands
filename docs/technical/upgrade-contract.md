@@ -163,7 +163,7 @@ the platform's migration contract):
   `grug_prepare_full_world` in the new version's CHANGELOG section (the
   server admins' note; §5.9 "Preparation authority"). It runs at every
   round end.
-- Why each release from 0.41.0 to 0.90.0 declared its map reset, step,
+- Why each release from 0.41.0 to 0.91.0 declared its map reset, step,
   Nether reset or neither: the [declared releases](upgrade-contract-history.md).
 - **History:** released commits stay reachable on `origin/main`; its history
   is never rewritten. The platform fetches older released commits to create
@@ -197,7 +197,7 @@ written in `register_on_mods_loaded`, after every clear.
 | Mod storage | Map-bound, cleared | Kept |
 |---|---|---|
 | `grug_core` `world_preparation` (`starts_preload.lua`) | the plan and its progress: total, cursor, order, geometry, reach, authority digest, selection | `mode` (starts or full): the selected plan starts again |
-| `grug_mobs` (`map_reset.lua`) | every record of the world's authored actors: `startnpc:` and `startnpcdue:` (settlement NPC markers and respawn times), `rare_alive:` and `rare_next:`, `boss:dragon:<id>:alive/due/warned`, `leader_next:`, `rift_crack:` and `rift_boss_due:`, `live_pos:` and `live_absent:` | `live_gen:<key>`, the liveness generations (monotonic: a copy of an older generation never returns) |
+| `grug_mobs` (`map_reset.lua`) | every record of the world's authored actors: `startnpc:` and `startnpcdue:` (settlement NPC markers and respawn times), `rare_alive:` and `rare_next:`, `boss:dragon:<id>:alive/due/warned`, `leader_next:`, `rift_crack:` and `rift_boss_due:`, `live_pos:` and `live_absent:` | `live_gen:<key>`, the liveness generations (monotonic: a copy of an older generation never returns); the Tithe Altar's coins (Round 91): `yokehorn_refund:<player>` (owed coins are no map's) and `yokehorn_open` (this start turns it into a refund, §6.2) |
 | `grug_nether_portal` (Round 90) | `rift_portal`, the place of the Nether's portal at the rift: a new map gets its portal anew when a player first comes to the rift | — |
 | `grug_housing` (`registry.lua` `map_reset`) | every `claim:<id>`, whatever its record version (`v2` until 0.84.x, `v3` since 0.85.0, §3.5), so also a record the running version cannot read, personal and account claims (kind `account`, 0.86.0) alike, with their home names; a `player:<name>` whose stone stood becomes `needs_stone` | `next_id` (monotonic), every other player record (a carried stone stays carried; a member of an account claim, `v2\|member\|<owner text>` since 0.86.0, stays a member: Round 86 ruling 14), the pre-reset pass's `recovered:*` (its `recovered:<player>:<seq>:<n>` and the game's clean-up entries `recovered:<player>:<seq>:<n>.<k>` and `recovered:<player>:<seq>:0.<k>`, until their items are taken; since 0.86.0 also an account claim's, `recovered:account:<account id>:<faction>:<seq>:<n>[.<k>]`, which stay when the claim ends: Round 86 ruling 13), the packed containers' contents `packed:<player>:<seq>:<n>[.<k>]` and `packed:account:<account id>:<faction>:<seq>:<n>[.<k>]` (until the container is placed) and `pack_seq` (§3.5) |
 | `grug_housing`'s world-folder file `grug_claim_mask.txt` (Round 85, `mask.lua`; not mod storage) | the claim mask's snapshot of the map (the mask and its per-chunk fingerprints): the first start after the reset writes it anew for the new map (its header names the seed and the map-reset record, [format](claim-mask-format.md)) | — |
@@ -798,6 +798,8 @@ Because a map reset raises the number, one registration covers both resets.
 | `grug_mapgen` `nether_proved` | cleared | `"<proof version>:<digest>"` of the last layout whose proofs passed, then `";-<digest>"` for each attempt of that record they rejected before it (a later start skips those unproved) |
 | `grug_mapgen` `kept:<bx>,<by>,<bz>` | cleared | a map block of the band in which a node that stays (a torch, ENTRY's portal) was built; the generator keeps it when a neighbour chunk generates and sets its light again ([the generator](nether-generator.md)) |
 | `grug_mobs` `nether_due` | cleared | the respawn times (wall-clock seconds) of the Nether cast's cleared places, by place id (`grug_mobs/nether_places.lua`); the creatures themselves are never saved |
+| `grug_mobs` `yokehorn_open` | cleared, a refund first | the Tithe Altar's open offering `{offerer, price, time}`, from the offering to the attempt's end (`grug_mobs/nether_altar.lua`, Round 91). The fight is never saved: every start, a Nether reset's included, turns a record it finds into a refund for the offerer, then deletes it |
+| `grug_mobs` `yokehorn_refund:<player>` | — | branded coins the altar owes that player (a cancelled summoning, a start that found an open offering), given at the next join; what does not fit stays owed. Coins are not Nether-bound: both resets keep it; a character's deletion clears it (`grug_mobs.forget_character`) |
 
 New Nether-bound state adds its row here with its clear (§6.4). Placed
 torches keep no record beyond the generator's `kept:` notes above: their nodes
@@ -841,7 +843,10 @@ the band already generated does not match the new layout"), and plays on.
 | the position (engine), in the band | moved home (above) |
 | `grug_core:reset_nether` | the character record |
 | `grug_mobs:nether_brood_loot` | cleared when the character catches up (`register_on_relocate`, moved out of the band or where it stands): the Nether's number at which it took the Cradleback's item, so the item comes once per character and Nether reset |
+| `grug_mobs:nether_wardens_loot`, `grug_mobs:nether_widow_loot`, `grug_mobs:nether_plumb_loot` | the same for the Lintel Wardens', the Widow of Echoes' and the Plumb Collector's own items (Round 91 MINIBOSS, `nether_cast.lua` `C.REWARDS`): cleared when the character catches up; each mini-boss's item comes once per character and Nether reset |
 | `grug_home:waypoints`, its row `nether_hall` | kept by both resets: the discovery of the arrival hall's waystone, whose place follows the current layout ([world.md](../design/world.md) §6) |
+| `grug_home:waypoints`, its rows `nether_ember_<record>_<n>` | go stale (Round 91 PLACES): an Ember Waystone's id carries the Nether record, so after a reset no row has it, it is never listed and it leaves the stored list at the character's next discovery (the current record's stay while a start could not read the layout: `grug_home.keep_unlisted`) |
+| `grug_nether:places` | cleared when the character catches up (`register_on_relocate`), and read as empty under any other record (Round 91 PLACES): "<record> <place id> ...", the places of interest this character took from (a Counting House's strongbox, a Fallen Camp's pack), once per character, place and Nether reset |
 
 ### 6.4 Adding Nether-bound state
 

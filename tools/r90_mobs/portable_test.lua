@@ -404,6 +404,10 @@ grug_mobs = {
 	end,
 	register_on_boss_kill = function(fn) boss_kill_callbacks[#boss_kill_callbacks + 1] = fn end,
 	settle_mob_death = function() return true end,
+	-- (Round 91 MINIBOSS: nether_mobs.lua loads the mini-bosses, which declare their boss kit;
+	-- the kit is not loaded here, its declaration a no-op)
+	boss_kit = function() end,
+	kit_clip = function() end,
 }
 mobs = {has_priv = function() return false end}
 function mobs:is_invisible() return false end
@@ -529,11 +533,12 @@ do
 		return 10
 	end
 	local lanes = C.lanes(stepped, {x = 0, y = 10, z = 0}, 0, 1)
-	eq(#lanes[2].points, B.lane_len, "B a step of one stays in the groove")
+	-- (the middle groove reaches back to a node in front of her since Round 91 DEATH: two points more)
+	eq(#lanes[2].points, B.lane_start - B.mid_start + B.lane_len, "B a step of one stays in the groove")
 	eq(lanes[2].points[#lanes[2].points].y, 11, "B the groove follows the floor's height")
 	local function cliff(x, z) if z >= 7 then return 12 end return 10 end
 	lanes = C.lanes(cliff, {x = 0, y = 10, z = 0}, 0, 1)
-	eq(#lanes[2].points, 4, "B a step of two ends the groove")
+	eq(#lanes[2].points, 7 - B.mid_start, "B a step of two ends the groove")
 	-- the clutch fills the target's groove and a neighbour (ruling 7), the third dry
 	local function lit_of(lateral, r2)
 		local lit, dry = C.pick_lit(lateral, function(n) return n == 2 and r2 or 1 end)
@@ -840,8 +845,12 @@ for _, seed in ipairs({"12345", "1", "987654321"}) do
 			end
 			local tag = " (" .. seed .. "/" .. record .. ")"
 			eq(boss, #L.placements.bosses, "P a mini-boss at every site" .. tag)
-			check(#L.placements.bosses >= #L.floors, "P at least one mini-boss site a floor (" ..
-				#L.placements.bosses .. ")" .. tag)
+			-- (Round 91 PLACES: a place a mini-boss holds is one of its floor's sites, the
+			-- floor's ordinary sites one fewer)
+			local held = 0
+			for _, po in ipairs(L.placements.pois or {}) do if po.boss then held = held + 1 end end
+			check(#L.placements.bosses + held >= #L.floors, "P at least one mini-boss site a floor (" ..
+				#L.placements.bosses .. " and " .. held .. " places held)" .. tag)
 			eq(packs, #L.placements.packs, "P a pack at every pack place" .. tag)
 			eq(lurks, lurks_outside, "P a worm at every lurk outside her nest" .. tag)
 			local clouds = {}
@@ -1112,14 +1121,18 @@ do
 	-- back under (Round 90 LURK): the body slides down, then the rim takes its place
 	target.pos = {x = hall.centre.x, y = hall.centre.y, z = hall.centre.z}
 	resets = {}
-	local sank
+	local sank, lips
 	for _ = 1, math.ceil((W.spit + W.rest + 2) / 0.05) do
 		drive(worm, 0.05)
 		sank = sank or (worm.temp.grug_nm_sink and worm.object.bones and worm.object.bones.Haunch)
+		lips = lips or (worm.temp.grug_nm_sink and worm.object.bones and worm.object.bones.Heel)
 	end
 	check(worm.temp.grug_nm_target == nil and #resets >= 1, "W2 a target gone: it resets")
 	check(sank and sank.position.vec.y == -10 * W.sunk and sank.position.interpolation == W.sink,
 		"Z then its body slides " .. W.sunk .. " nodes down over " .. W.sink .. " s")
+	-- (Round 91 VENT) its lips with it, to the rim's rest: the rim that takes its place shows the same
+	check(lips and W.lips and lips.position.vec.y == -10 * W.lips and lips.position.interpolation == W.sink,
+		"Z and its heel and lips slide " .. tostring(W.lips) .. " nodes down with it (the rim's rest)")
 	check(worm.object.removed and #pl.live == 0 and pl.rim and not pl.rim.removed and
 		pl.rim.ent.name == "grug_mobs:nether_worm_rim", "Z and its rim takes its place: buried again")
 	check(pl.rim and near(pl.rim.yaw, worm.object.yaw), "Z the rim faces as the worm faced")
@@ -1217,10 +1230,20 @@ do
 		-- each mark on an edge of a lit groove, 0.1 over that edge's surface
 		local fine = false
 		for _, lane in ipairs({2, o}) do
-			for _, q in ipairs(grooves.lanes[lane].points) do
-				for _, e in ipairs(q.edges or {}) do
+			local pts = grooves.lanes[lane].points
+			for k, q in ipairs(pts) do
+				for side, e in ipairs(q.edges or {}) do
 					if near(pp.frame.from.x, e.x) and near(pp.frame.from.z, e.z) and
 							near(pp.frame.from.y, e.y + 0.1) then fine = true end
+					-- (the middle groove's first mark starts at her collision front on its bearing, between
+					-- its first two edge points: Round 91 DEATH)
+					local n = pts[k + 1] and pts[k + 1].edges and pts[k + 1].edges[side]
+					if n and k == 1 then
+						local f = (grooves.front or B.mid_front) - grooves.lanes[lane].head
+						if f > 0 and f < 1 and near(pp.frame.from.x, e.x + (n.x - e.x) * f) and
+								near(pp.frame.from.z, e.z + (n.z - e.z) * f) and
+								near(pp.frame.from.y, e.y + (n.y - e.y) * f + 0.1) then fine = true end
+					end
 				end
 			end
 		end
@@ -1255,7 +1278,9 @@ do
 	check(n1 >= 3 and n2 >= 3 and n3 >= 4, ("B2 the aimed grooves hold %d, %d and %d points"):format(n1, n2, n3))
 	local out_side = o == 1 and -1 or 1
 	local edge = player_of("b2edge", at(o, math.min(3, n1), 1.45 * out_side), 50000)
-	local border = player_of("b2border", at(2, math.min(3, n2), B.lane_half * out_side), 50000)
+	-- (as far out as before: the middle groove's points begin nearer her since Round 91 DEATH)
+	local border = player_of("b2border", at(2, math.min(n2, 3 + B.lane_start - B.mid_start),
+		B.lane_half * out_side), 50000)
 	local dry = player_of("b2dry", at(d, math.min(4, n3), 0), 50000)
 	local far = player_of("b2far", at(2, n2, 0.4), 50000)
 	target.pos = nil
@@ -1272,7 +1297,8 @@ do
 	drive(brood, 0.15)
 	check(st.eggs ~= nil and #st.eggs == 2, "B2 two eggs leave at the release's frame 8")
 	pushes = {}
-	drive(brood, 0.75)
+	-- (the middle egg rolls from nearer her since Round 91 DEATH: up to 0.9 s, the crack after it)
+	drive(brood, 1.1)
 	eq(edge.still and #edge.still, 1, "B2 the egg sweeps its groove's whole width: the player at its edge is hit")
 	eq(edge.still and edge.still[1].amount, math.floor(brood.damage * B.egg_mult), "B2 the egg's hit")
 	eq(edge.still and edge.still[1].object, brood.object, "B2 a punch reason naming her (dodge, fit, armour)")
@@ -1289,8 +1315,10 @@ do
 	eq(st.phase, "shoulder", "B2 the shoulder while the eggs end")
 	eq(brood.clip, "shoulder", "B2 her shoulder clip")
 	local pool = st.pools[1]
-	check(pool and near(pool.to - pool.from, math.min(B.pool_len, o == 1 and n1 or n2)),
-		"B2 a pool over the groove's last nodes")
+	local plane = grooves.lanes[o == 1 and 1 or 2]
+	local pf, pt = C.pool_span(#plane.points, plane.head)
+	check(pool and near(pool.to - pool.from, pt - pf) and pt - pf <= B.pool_len + 1e-9 and
+		pool.from >= B.lane_start - 0.5 - 1e-9, "B2 a pool over the groove's last nodes, never nearer her than 2.5")
 	drive(brood, 0.54, 0.09)
 	local yaw = brood.object.yaw
 	local function side(sign)
@@ -1845,8 +1873,10 @@ do
 	-- sphere the burst hurts, the next half node out not
 	local M0 = grug_mapgen.nether
 	local pl, cloud
+	-- (an ordinary grotto's pack: a Sulphur Geysers' stands on its place's level ground, Round
+	-- 91 PLACES)
 	for _, p in ipairs(NP.places()) do
-		if p.kind == "pack" and M0.site(p.site).type == "sulphur_grotto" then
+		if p.kind == "pack" and M0.site(p.site).type == "sulphur_grotto" and tostring(p.id):sub(1, 4) ~= "poi:" then
 			for _, g in ipairs(M0.placements.gas) do
 				if g.site == p.site then pl, cloud = p, g end
 			end
@@ -2267,8 +2297,10 @@ do
 		end
 	end
 	local fa, fb
+	-- (an ordinary field: a Worm Nest's worms stand at its vents, nearer each other, Round 91
+	-- PLACES)
 	for _, pl in ipairs(NP.places()) do
-		local list = pl.kind == "lurk" and by[pl.site]
+		local list = pl.kind == "lurk" and tostring(pl.id):sub(1, 4) ~= "poi:" and by[pl.site]
 		if not fa and list and #list == 2 and d3(list[1].home, list[2].home) <= 20 then
 			fa, fb = list[1], list[2]
 		end
@@ -2300,6 +2332,11 @@ do
 		local ov = fa.rim.bones and fa.rim.bones.Haunch
 		check(ov and ov.position.vec.y == -10 * W.sunk and ov.scale.vec.y < 0.01,
 			"Z its body moved " .. W.sunk .. " nodes under the floor and shrunk to a point")
+		-- (Round 91 VENT, the user: "the spikes stick out of the ground") its heel and lips lower
+		local hv = fa.rim.bones and fa.rim.bones.Heel
+		check(hv and W.lips and W.lips > 0 and hv.position.vec.y == -10 * W.lips and
+			(hv.position.interpolation or 0) == 0 and hv.scale == nil,
+			"Z its heel and torn lips " .. tostring(W.lips) .. " nodes lower than the model draws them")
 		check(fa.rim.anim and fa.rim.anim.range.x == 0 and fa.rim.anim.range.y == 0 and fa.rim.anim.speed == 0,
 			"Z it holds the stand clip's first frame (the lips never move)")
 		check(ip.pointable == false and ip.physical == false and ip.static_save == false and
@@ -2348,6 +2385,9 @@ do
 		check(ro.position.vec.y == 0 and ro.position.interpolation == W.rise and
 			ro.scale.vec.y == 1 and fa.rim.anim.range.x == 66 and fa.rim.anim.range.y == 94,
 			"Z the rim plays the emerge clip, its body whole and rising over " .. W.rise .. " s")
+		local rh = fa.rim.bones.Heel
+		check(rh and rh.position.vec.y == 0 and rh.position.interpolation == W.rise,
+			"Z its lips rise with the body over " .. W.rise .. " s (Round 91 VENT)")
 		eq(#afters, 2, "Z the body's coming out and the field's other worm queued")
 		settle(W.rise - 0.05)
 		check(#fa.live == 0 and rim_up(fa), "Z no creature while the body rises (" .. W.rise .. " s)")
@@ -2412,6 +2452,9 @@ do
 			fb.waking == nil and back and back.position.vec.y == -10 * W.sunk and back.scale.vec.y < 0.01 and
 			back.position.interpolation == W.sink,
 			"Z a player dead before the body is out: no creature, the rim sinks back, its field stays buried")
+		local bh = fa.rim and fa.rim.bones.Heel
+		check(bh and W.lips and bh.position.vec.y == -10 * W.lips and bh.position.interpolation == W.sink,
+			"Z its lips back down to the rest with the body (Round 91 VENT)")
 		check(fa.rim.anim.range.x == 66, "Z (its lips still in the emerge clip while the body sinks)")
 		settle(W.sink)
 		check(fa.rim.anim.range.x == 0 and fa.rim.anim.range.y == 0 and fa.rim.anim.speed == 0,
@@ -2831,8 +2874,10 @@ do
 	for id in pairs(registry) do ids[#ids + 1] = id end
 	table.sort(ids)
 	eq(table.concat(ids, ","),
-		"nether_brood_pool,nether_egg,nether_fuse,nether_groove,nether_reach_mark",
-		"E the five effects registered within the particle rules (her shot line went with ruling 12)")
+		"nether_brood_pool,nether_egg,nether_fuse,nether_groove,nether_lintel,nether_mask,nether_palm,nether_reach_mark,nether_sac_ripe,nether_seam,nether_shadow,nether_weight",
+		-- (Round 91 CAST: nether_mobs.lua loads the next families, the Stillvoice's palm with them;
+		-- Round 91 MINIBOSS: and the mini-bosses, their six effects with them)
+		"E the twelve effects registered within the particle rules (her shot line went with ruling 12)")
 end
 
 os.time = real_time

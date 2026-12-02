@@ -192,8 +192,8 @@ items without one:
   and never unpacked) stays a crafted good.
 - **Vendor goods and gear** keep the first pass: the 5 % buy-back, and a
   1–2c supply (thread, torch, stick) stays unsellable.
-- **Never sellable:** the Bag of Coins, the Nether's branded coin (Round 90, a
-  currency kept for Round 91), the Fallen Crown, soulbound and
+- **Never sellable:** the Bag of Coins, the Nether's branded coin (Round 90, the
+  Tithe Altar's currency since Round 91), the Fallen Crown, soulbound and
   bound items (`grug_soulbound`, `grug_bound_skill`: the Claim Stone, every
   quest-only item since Round 60 (both Captain's Orders, the Dispatch
   Folio, since Round 61 the Runner's Packet), ability items, the retired mount and boat items); and,
@@ -264,8 +264,9 @@ items without one:
 - **Quest rewards** provide the baseline from the first starter quest.
 - **Selling loot** provides the universal combat income, with the coin bags
   of §1 (Round 46) in place of the removed sell-only drops. Traders buy every
-  mob drop but the Nether's branded coin (Round 90), a currency kept for
-  Round 91's boss and therefore on the traders' never list; humanoids are not
+  mob drop but the Nether's branded coin (Round 90), the currency that summons
+  the Nether's boss (40 at the Tithe Altar, Round 91; [world.md](world.md) §10) and
+  therefore on the traders' never list; humanoids are not
   a privileged money source. A stolen purse may exist
   as an ordinary sellable trash item, but opening or dropping it never changes
   the ledger directly.

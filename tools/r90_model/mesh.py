@@ -58,7 +58,7 @@ def frames(binding, clips, weights):
         local = (mesh.points[list(ids)] - binding.pivots[name])*10
         local_points[name] = np.array(ids), np.array(factors)[:,None], local
 
-    def ground(keys):
+    def ground(keys, support):
         matrices = {}
         points = np.zeros_like(mesh.points)
         for name, key in zip(names, keys):
@@ -67,16 +67,18 @@ def frames(binding, clips, weights):
             matrices[name] = m = matrices[parent] @ m if parent else m
             ids, mix, local = local_points[name]
             points[ids] += (local @ m[:3,:3].T + m[:3,3])*mix
-        keys[0,1] -= np.min(points[:,1])
+        keys[0,1] -= np.min(points[support,1])
 
     result = []
     for clip in clips:
+        support = (np.concatenate([local_points[n][0] for n in clip.ground_bones])
+                   if clip.ground_bones else slice(None))
         authored = [(f, np.array([joint_key(binding,n,pose) for n in names])) for f,pose in clip.keys]
         for (a,start), (b,end) in pairwise(authored):
             for frame in range(a, b + (b == clip.length-1)):
                 keys = interpolate(start,end,(frame-a)/(b-a))
                 if not binding.depth:
-                    ground(keys)
+                    ground(keys, support)
                 result.append(keys)
     return np.array(result)
 

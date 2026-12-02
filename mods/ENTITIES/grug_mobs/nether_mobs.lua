@@ -15,7 +15,8 @@
 -- NO FROZEN POSE (Round 90 FIGHT, the user's ruling 6 after the first test). A clip is
 -- started at a phase's entry and runs to its end; a one-shot clip is never left to hold
 -- its last frame: every phase lasts its clip (plus the 0.05 s of a step), and the
--- phase after it starts the next clip, the idle loop included. The first version held
+-- phase after it starts the next clip, the idle loop included (only the death holds its
+-- last pose: THE DEATH below). The first version held
 -- the Cradleback's release pose through a three-second roll that wrote no clip, and the
 -- worm's shot ended in its stuck window, the snout down for three seconds. Clips blend
 -- into each other over FRAME_BLEND (set_animation's transition time).
@@ -28,7 +29,8 @@
 -- THE BURIED WORM (Round 90 LURK, the user's ruling 16 after the second test). A buried
 -- Suturemaw is no creature: its place holds only its rim (RIM below, the worm's own mesh
 -- with the body moved under the floor and shrunk to nothing, so the seven torn lips round
--- the vent are all a player sees), an entity that is not pointable, not a mob, never
+-- the vent are all a player sees; since Round 91 VENT those too lie W.lips lower, so no more
+-- than a few torn tips break the floor), an entity that is not pointable, not a mob, never
 -- saved, takes no punch and runs no step. So nothing can see, point at, target or hurt
 -- it, and it costs nothing. nether_places.lua wakes it (a player within its `wake`, in
 -- sight, through its pass a second per player): the RIM plays the emerge clip while its
@@ -39,6 +41,10 @@
 -- it look and shoot. So it is never hurt where it cannot be seen, and a stun cannot hold
 -- its body under the floor (the rim takes none). Without a target (a lost fight, a reset,
 -- the give-up) it sinks and the rim takes its place again: the next one is whole.
+--
+-- Round 91 CAST's three families (the Latchstone, the Bankbreaker, the Stillvoice) are
+-- nether_families.lua's, loaded at the end of this file with its helpers; Round 91
+-- MINIBOSS's mini-bosses and the Worm Nest's sacs nether_minibosses.lua's, after it.
 --
 -- Every creature is placed by nether_places.lua (never a spawn row), unsaved (the map
 -- never keeps one: a Nether reset or an unload takes it), authored (outside mobs_redo's
@@ -69,6 +75,11 @@ local FUSE = {x = -0.217, y = 0.896, z = -0.032}
 -- to a point there, so nothing of it shows wherever the floor is thin.
 local BODY = "Haunch"
 local SUNK = {x = 0, y = -10 * W.sunk, z = 0}
+-- The heel with the torn lips (the Haunch hangs under it), W.lips lower at rest (Round 91
+-- VENT): it comes up with the body as it rises and goes down with it as it sinks, so the
+-- worm's own lips and the rim's meet wherever one takes the other's place.
+local HEEL = "Heel"
+local LIPS_DOWN = {x = 0, y = -10 * W.lips, z = 0}
 -- Up: the model's own place. (A client drops an override that equals none once its slide
 -- is over, content_cao.cpp:728; a later one still slides, from a zero offset,
 -- activeobject.h:73, with the interpolation its packet carries, content_cao.cpp:1838.)
@@ -77,26 +88,29 @@ local UP = {x = 0, y = 0, z = 0}
 local POINT = {x = 0.001, y = 0.001, z = 0.001}
 local WHOLE = {x = 1, y = 1, z = 1}
 
--- The worm's body under the floor, sliding down over `seconds` (the client interpolates
--- from the override it shows).
+-- The worm's body under the floor and its lips down to the rim's rest, sliding over
+-- `seconds` (the client interpolates from the override it shows).
 local function body_down(object, seconds)
 	object:set_bone_override(BODY, {position = {vec = SUNK, interpolation = seconds or 0}})
+	object:set_bone_override(HEEL, {position = {vec = LIPS_DOWN, interpolation = seconds or 0}})
 end
 
 -- The rim waking: the emerge clip from its first frame, the body whole and rising out of
--- the vent over W.rise. Or, with `down`, back under as it lay (a wake whose player is gone
--- before the body is out): shrunk to a point again over `seconds` (nether_rim_rest then
--- puts the lips back to the rest frame).
+-- the vent over W.rise, the lips with it. Or, with `down`, back under as it lay (a wake whose
+-- player is gone before the body is out): shrunk to a point and the lips down again over
+-- `seconds` (nether_rim_rest then puts the lips back to the rest frame).
 local EMERGE = {x = 66, y = 94}
 function grug_mobs.nether_rim_rise(object, down, seconds)
 	if down then
 		object:set_bone_override(BODY, {position = {vec = SUNK, interpolation = seconds},
 			scale = {vec = POINT, interpolation = seconds}})
+		object:set_bone_override(HEEL, {position = {vec = LIPS_DOWN, interpolation = seconds}})
 		return
 	end
 	object:set_animation(EMERGE, 20, 0, false)
 	object:set_bone_override(BODY, {position = {vec = UP, interpolation = W.rise},
 		scale = {vec = WHOLE}})
+	object:set_bone_override(HEEL, {position = {vec = UP, interpolation = W.rise}})
 end
 
 -- The rim at rest: the stand clip's first frame, held (the lips never move).
@@ -131,13 +145,15 @@ core.register_entity(RIM, {
 		object:set_armor_groups({immortal = 1})
 		grug_mobs.nether_rim_rest(object)
 		object:set_bone_override(BODY, {position = {vec = SUNK}, scale = {vec = POINT}})
+		object:set_bone_override(HEEL, {position = {vec = LIPS_DOWN}})
 	end,
 	on_punch = function() return true end,
 })
 
 -- ---- the coin ----------------------------------------------------------------------
 
--- Round 91 gives it its purpose (the boss's offering, round90-plan.md §2.4); no use yet.
+-- Its use since Round 91: the Tithe Altar's offering (nether_altar.lua A.PRICE), handed
+-- between players to pool it (round90-plan.md §2.4).
 core.register_craftitem(C.COIN, {
 	description = "Branded Coin",
 	inventory_image = "grug_mobs_item_branded_coin.png",
@@ -668,18 +684,25 @@ local function surface_grooves(grooves)
 end
 
 -- The clutch's warning: each lit groove marked along both its edges, node by node on
--- the surface (so a mark follows the groove's steps), for the time until the eggs leave.
-local function mark_grooves(lanes, lit)
+-- the surface (so a mark follows the groove's steps), for the time until the eggs leave;
+-- the middle one from her collision front on its bearing (`front`, C.near_front), where its
+-- sweep begins, never under her body.
+local function mark_grooves(lanes, lit, front)
 	for index, lane in ipairs(lanes) do
-		local points = lane.points
+		local points, head = lane.points, lane.head or B.lane_start
 		if lit[index] then
 			for side = 1, 2 do
 				for i = 1, #points - 1 do
-					local a, b = points[i].edges, points[i + 1].edges
-					a = a and a[side] or points[i]
-					b = b and b[side] or points[i + 1]
-					effect("nether_groove", {from = {x = a.x, y = a.y + 0.1, z = a.z},
-						to = {x = b.x, y = b.y + 0.1, z = b.z}, time = B.clutch_warn + B.release_at})
+					local along = head + i - 1
+					if along + 1 > front then
+						local a, b = points[i].edges, points[i + 1].edges
+						a = a and a[side] or points[i]
+						b = b and b[side] or points[i + 1]
+						local f = math.max(0, front - along)
+						a = {x = a.x + (b.x - a.x) * f, y = a.y + (b.y - a.y) * f, z = a.z + (b.z - a.z) * f}
+						effect("nether_groove", {from = {x = a.x, y = a.y + 0.1, z = a.z},
+							to = {x = b.x, y = b.y + 0.1, z = b.z}, time = B.clutch_warn + B.release_at})
+					end
 				end
 			end
 		end
@@ -710,9 +733,10 @@ local function hit_still(self, player, mult)
 	return true
 end
 
--- The groove point nearest `along` nodes in front of her.
-local function point_at(points, along)
-	local i = math.floor(along - B.lane_start + 0.5) + 1
+-- The groove point nearest `along` nodes in front of her (the groove's first point `head`
+-- in front).
+local function point_at(points, along, head)
+	local i = math.floor(along - head + 0.5) + 1
 	return points[math.max(1, math.min(#points, i))]
 end
 
@@ -759,12 +783,12 @@ local function roll_eggs(self, st, dtime, home, grooves)
 	local near = victims(self, home, B.lane_start + B.lane_len + B.lane_gap + 2)
 	local done = true
 	for _, egg in ipairs(eggs) do
-		local points = egg.lane.points
-		local a0 = C.egg_along(#points, t0)
-		local a1, at_end = C.egg_along(#points, eggs.t)
+		local points, head = egg.lane.points, egg.lane.head or B.lane_start
+		local a0 = C.egg_along(#points, t0, head)
+		local a1, at_end = C.egg_along(#points, eggs.t, head)
 		done = done and at_end
 		if glow then
-			local p = point_at(points, a1)
+			local p = point_at(points, a1, head)
 			local x, z = home.x + fx * a1 + rx * egg.lane.x, home.z + fz * a1 + rz * egg.lane.x
 			effect("nether_egg", {from = {x = x - rx * EDGE, y = p.y + 0.35, z = z - rz * EDGE},
 				to = {x = x + rx * EDGE, y = p.y + 0.35, z = z + rz * EDGE}})
@@ -773,8 +797,11 @@ local function roll_eggs(self, st, dtime, home, grooves)
 			local name = v.obj:get_player_name()
 			if not eggs.hit[name] then
 				local along, lateral = C.lane_frame(home, fx, fz, v.pos)
-				if C.in_band(egg.lane.x, along, lateral, a0 - 0.5, a1 + 0.5) then
-					local p = point_at(points, along)
+				-- (from half a node behind the egg, never nearer her than her collision front:
+				-- a player hugging her flank is not swept)
+				if C.in_band(egg.lane.x, along, lateral, math.max(grooves.front or B.mid_front, a0 - 0.5),
+						a1 + 0.5) then
+					local p = point_at(points, along, head)
 					if v.pos.y > p.y - 1 and v.pos.y < p.y + 2 then
 						eggs.hit[name] = true
 						-- (no push: a client brakes a push in the air at 20 nodes/s², so
@@ -794,11 +821,11 @@ local function roll_eggs(self, st, dtime, home, grooves)
 	st.pools = st.pools or {}
 	st.pool_tick = 0 -- the new poison ticks at once, then every second
 	for _, egg in ipairs(eggs) do
-		local points = egg.lane.points
-		local from, to = C.pool_span(#points)
+		local points, head = egg.lane.points, egg.lane.head or B.lane_start
+		local from, to = C.pool_span(#points, head)
 		local lo, hi = math.huge, -math.huge
 		for k = 1, #points do
-			local a = B.lane_start + k - 1
+			local a = head + k - 1
 			if a >= from and a <= to then
 				lo, hi = math.min(lo, points[k].y), math.max(hi, points[k].y)
 			end
@@ -916,11 +943,12 @@ local function brood_step(self, dtime)
 			-- the target's groove and a neighbour marked together, the line to her fight.
 			local floor_at = t.grug_nm_floor
 			local aim = floor_at and C.aim_grooves(floor_at, pos, foe) or grooves
+			aim.front = C.near_front(aim.fx, aim.fz)
 			st.aim = aim
 			self.object:set_yaw(aim.yaw)
 			surface_grooves(aim)
 			st.lit = C.pick_lit(select(2, C.lane_frame(pos, aim.fx, aim.fz, foe)), math.random)
-			mark_grooves(aim.lanes, st.lit)
+			mark_grooves(aim.lanes, st.lit, aim.front)
 			warning(self, true)
 			grug_core.warning_line(fight_players(self, pos), B.line:format(target:get_player_name()))
 			clip(self, "clutch")
@@ -954,10 +982,43 @@ local function brood_step(self, dtime)
 	return false
 end
 
+-- ---- the death ---------------------------------------------------------------------
+
+-- THE DEATH (Round 91 DEATH, the user's findings 3 and 8 after the joint test). Every
+-- creature of the Nether (base() below, Yokehorn and the Bailiff by their own on_die)
+-- dies through here instead of mobs_redo's death_anim, which removed the body at its
+-- clip's last frame: it plays its death clip (`die`: a range of its model that ends on
+-- its dead pose and does not loop; the worms' clips return to their rest pose at their
+-- end, so they play only to their held hook) and then lies in that pose for C.DEATH_HOLD
+-- seconds before it goes. Nothing replaces the clip: a dead mob runs no step
+-- (mobs/api.lua on_step), and every other writer of a clip asks for a living body (the
+-- kit's kit_clip, the cast's phases run in their steps). The rest is death_anim's: no
+-- longer pointable, collidable or saved, standing still; and the body carries no name tag
+-- or health any more (its tag carrier goes at once, not after the hold). A body without a
+-- death clip shows only the hold. True (the removal is its own).
+local function nether_death(self)
+	local object = self.object
+	local anims = self.animation
+	local length = 0
+	if anims and anims.die_start and anims.die_end then
+		length = math.max(0, (anims.die_end - anims.die_start) / (anims.die_speed or 15))
+	end
+	grug_mobs.remove_tag_carrier(self)
+	object:set_properties({pointable = false, collide_with_objects = false, static_save = false})
+	self:set_velocity(0)
+	if length > 0 then self:set_animation("die", true) end
+	core.after(length + C.DEATH_HOLD, function()
+		if object:get_pos() then object:remove() end
+	end)
+	return true
+end
+grug_mobs.nether_death = nether_death
+
 -- ---- the registrations -------------------------------------------------------------
 
 -- What the three share: placed and kept by nether_places.lua, never saved, never
--- expiring, outside the active-mob limit, silent (the round ships no sound).
+-- expiring, outside the active-mob limit, silent (the round ships no sound); their
+-- death is nether_death's (a definition with its own on_die calls it itself).
 local function base(def)
 	def.type = "monster"
 	-- Day and night alike (the spawn clock every registration states; no spawn row).
@@ -973,6 +1034,7 @@ local function base(def)
 	def.water_damage, def.lava_damage, def.light_damage = 0, 1, 0
 	def.fear_height = def.fear_height or 3
 	def.makes_footstep_sound = false
+	def.on_die = def.on_die or nether_death
 	return def
 end
 
@@ -1012,7 +1074,10 @@ grug_mobs.register_mob(WORM, base(scripted({
 		walk_start = 41, walk_end = 65, walk_speed = 20, walk_loop = true,
 		emerge_start = 66, emerge_end = 94, emerge_speed = 20, emerge_loop = false,
 		shoot_start = 126, shoot_end = 138, shoot_speed = 20, shoot_loop = false,
-		die_start = 200, die_end = 226, die_speed = 20, die_loop = false,
+		-- (the model's die is 200-226: the crown twists into a low hook, held 207-217, then
+		-- draws back into line, its rest pose: played to 217, the hook held, it stays down;
+		-- Round 91 DEATH, the user's finding 8: played whole, a dead worm stood up again)
+		die_start = 200, die_end = 217, die_speed = 20, die_loop = false,
 	},
 	drops = {{name = C.COIN, chance = 1, min = 1, max = 1}},
 	do_custom = worm_step,
@@ -1077,7 +1142,8 @@ grug_mobs.register_mob(BROOD, base(scripted({
 		clutch_start = 200, clutch_end = 224, clutch_speed = 20, clutch_loop = false,
 		release_start = 225, release_end = 243, release_speed = 20, release_loop = false,
 		shoulder_start = 244, shoulder_end = 300, shoulder_speed = 20, shoulder_loop = false,
-		die_start = 301, die_end = 327, die_speed = 20, die_loop = false,
+		-- (the model's die is 301-327, the worm's: played to its held hook, 318)
+		die_start = 301, die_end = 318, die_speed = 20, die_loop = false,
 	},
 	drops = {},
 	do_custom = brood_step,
@@ -1088,3 +1154,16 @@ grug_mobs.register_mob(BROOD, base(scripted({
 core.registered_entities[WORM]._grug_nm_reach = W.spit_range
 core.registered_entities[BROOD]._grug_nm_reach = B.spit_range
 core.registered_entities[IMP]._grug_nm_reach_dy = I.reach_dy
+
+-- Round 91 CAST: the pieces the next three families share with these
+-- (nether_families.lua), and the families themselves.
+grug_mobs.nether_kit = {
+	temp = temp, clip = clip, warning = warning, turn_to = turn_to, at_offset = at_offset,
+	effect = effect, wanted = wanted, spared = spared, surface_at = surface_at,
+	after_stun = after_stun, hit_still = hit_still, victims = victims, base = base,
+	FRAME_BLEND = FRAME_BLEND,
+}
+dofile(modpath .. "/nether_families.lua")
+-- Round 91 MINIBOSS: the Lintel Wardens, the Widow of Echoes, the Plumb Collector and the
+-- Worm Nest's brood sacs.
+dofile(modpath .. "/nether_minibosses.lua")

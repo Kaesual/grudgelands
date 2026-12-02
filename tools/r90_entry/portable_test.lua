@@ -7,7 +7,8 @@
 -- nether.lua and grug_home's travel.lua (the one travel and respawn path) on
 -- a fake engine with a flat overworld round the rift's anchor and a fake
 -- arrival hall below the border. Cases:
---   G  the gate: level, quest (either faction's, turned in), the hints;
+--   G  the gate: level, Isquarre defeated once (grug_achievements' count) or a
+--      faction's quest against him turned in, the hints;
 --   S  the shapes: the gate's cells, the rings round the anchor, the hall's
 --      candidates (GEN's arrival in front of each);
 --   J  the judge: flat, a step (foundation), two steps, a blocked cell, a
@@ -15,7 +16,7 @@
 --   P  the rift's portal through the rift's pass: emerge, search, write,
 --      record, once; a site with no room reported once; the map reset clears
 --      the record;
---   D  the trip down and its refusals (level, quest, combat, no layout, a
+--   D  the trip down and its refusals (level, no defeat, combat, no layout, a
 --      pending trip), a mounted player dismounted, the hold released on every
 --      path (arrival, walked away, combat at the check, an emerge that fails,
 --      a stall, a cell that is not free);
@@ -65,23 +66,39 @@ local R = dofile(repo .. "/mods/PLAYER/grug_nether_portal/rules.lua")
 local Z = dofile(repo .. "/mods/CORE/grug_core/nether.lua")
 
 -- ---- G. the gate ----------------------------------------------------------------
+-- Since Round 91's GATE (the user's ruling of 2026-12-02): level 60 and Isquarre defeated
+-- once (grug_achievements' boss:rift count), no quest needed; a turned-in quest still passes.
 local function held(map) return function(id) return map[id] end end
-check(R.gate(60, held({accord_main_collector = "completed"})) == true, "G Accord's quest done, level 60")
-check(R.gate(61, held({throng_main_finale = "completed"})) == true, "G The Throng's quest done")
-local ok, missing = R.gate(60, held({accord_main_collector = "active"}))
-check(ok == false and missing.quest and not missing.level, "G an active quest is not finished")
-ok, missing = R.gate(59, held({throng_main_finale = "completed"}))
-check(ok == false and missing.level and not missing.quest, "G level 59 is short")
-ok, missing = R.gate(1, held({}))
-check(ok == false and missing.level and missing.quest, "G both missing")
-check(R.gate(60, held({accord_main_final = "completed"})) == false,
+check(R.DEFEATS == "boss:rift", "G the defeat is grug_achievements' rift counter")
+check(R.gate(60, 1, held({})) == true, "G level 60, Isquarre defeated once, no quest: passes")
+check(R.gate(60, 3, held({accord_main_collector = "active"})) == true,
+	"G defeated, the quest still held: passes (the quest is not asked)")
+check(R.gate(60, 0, held({accord_main_collector = "completed"})) == true,
+	"G the Accord's quest turned in before the change still passes")
+check(R.gate(61, nil, held({throng_main_finale = "completed"})) == true, "G ...the Throng's too")
+local ok, missing = R.gate(60, 0, held({accord_main_collector = "active"}))
+check(ok == false and missing.boss and not missing.level, "G level 60, never defeated, the quest held: refused")
+ok, missing = R.gate(59, 2, held({}))
+check(ok == false and missing.level and not missing.boss, "G level 59 is short, defeats or not")
+ok, missing = R.gate(1, nil, held({}))
+check(ok == false and missing.level and missing.boss, "G both missing")
+check(R.gate(60, 0, held({accord_main_final = "completed"})) == false,
 	"G a later quest alone does not stand in for the kill (completed only grows, the kill's id stays)")
 local boss = "Isquarre the Tithe-Eater"
 check(R.hint({level = true}, boss) == "The portal does not open for you: reach level 60.", "G the level hint")
-check(R.hint({quest = true}, boss):find(boss, 1, true) and not R.hint({quest = true}, boss):find("level"),
-	"G the quest hint names him, not the level")
-local both = R.hint({level = true, quest = true}, boss)
-check(both:find("level 60", 1, true) and both:find(boss, 1, true), "G both named")
+check(R.hint({boss = true}, boss) == "The portal does not open for you: defeat " .. boss .. " first.",
+	"G the defeat hint names him, not the level, no quest")
+local both = R.hint({level = true, boss = true}, boss)
+check(both:find("level 60", 1, true) and both:find(boss, 1, true) and not both:find("quest"), "G both named")
+-- the record the gate reads is counted only while an achievement asks for it
+-- (grug_achievements/init.lua's boss hook): the catalogue's row on it
+do
+	local rows = dofile(repo .. "/mods/PLAYER/grug_achievements/catalog.lua").achievements
+	local row
+	for _, a in ipairs(rows) do if a.counter == R.DEFEATS then row = a end end
+	check(row and row.id == "last_claim_denied" and not row.faction and not row.manual,
+		"G an achievement for every character counts Isquarre's defeats (The Last Claim Denied)")
+end
 
 -- ---- S. shapes --------------------------------------------------------------------
 local cells = R.cells({x = 0, y = 0, z = 0}, "x")
@@ -278,6 +295,8 @@ local function boot(opts)
 		p.dismount_held = holds[p:get_player_name() .. "|" .. R.HOLD] == true end})
 	rawset(_G, "grug_xp", {get_level = function(p) return p.level end})
 	rawset(_G, "grug_quests", {quest_held = function(p, id) return p.quests[id] end})
+	-- grug_achievements' own rules over the player's meta (its counter of Isquarre's defeats)
+	rawset(_G, "grug_achievements", {rules = dofile(repo .. "/mods/PLAYER/grug_achievements/core.lua")})
 	local near_fn
 	rawset(_G, "grug_mobs", {register_on_rift_near = function(fn) near_fn = fn end,
 		names = {required = function() return boss end}})
@@ -338,7 +357,9 @@ local function new_player(name, fields)
 	function p.get_pos(self) return self.pos end
 	function p.set_pos(self, q) self.pos = vnew(q); self.trail[#self.trail + 1] = vnew(q) end
 	function p.get_meta() return {get_string = function(_, k) return data[k] or "" end,
-		set_string = function(_, k, v) data[k] = v end} end
+		set_string = function(_, k, v) data[k] = v end,
+		get_int = function(_, k) return tonumber(data[k]) or 0 end,
+		set_int = function(_, k, v) data[k] = tostring(v) end} end
 	players[name] = p
 	return p
 end
@@ -460,7 +481,8 @@ check(feeds.ann and feeds.ann:find("level 60", 1, true) and feeds.ann:find(boss,
 	"D level and quest missing: both named")
 check(#emerges == 0 and not held_trip(p) and near(p.pos, front_feet()), "D refused: no trip, not held, not moved")
 try(p, function(q) q.level = 60; q.quests = {accord_main_collector = "active"} end)
-check(feeds.ann and feeds.ann:find(boss, 1, true) and not feeds.ann:find("level"), "D the quest still open")
+check(feeds.ann == "The portal does not open for you: defeat " .. boss .. " first.",
+	"D level 60, the quest open, never defeated: he is named")
 try(p, function(q) q.level = 59; q.quests = {throng_main_finale = "completed"} end)
 check(feeds.ann == "The portal does not open for you: reach level 60.", "D the level short")
 try(p, function(q) q.level = 60; q.combat = true end)
@@ -534,6 +556,20 @@ for _, fn in ipairs(callbacks.die) do fn(p) end
 finish_emerges(0)
 check(near(p.pos, front_feet()), "D a death while prepared ends the trip")
 holds[p.name .. "|" .. R.HOLD] = nil -- the engine clears every hold at a death (movement.lua)
+
+-- Round 91 GATE: level 60, Isquarre defeated once (the ledger's credit through
+-- grug_achievements' counter), no quest held or turned in: the trip goes
+do
+	local helper = new_player("gil", {level = 60, quests = {}, pos = front_feet()})
+	grug_achievements.rules.add(helper:get_meta(), R.DEFEATS, 1)
+	try(helper)
+	check(feeds.gil == "The portal draws you down." and held_trip(helper) and #emerges == 1,
+		"D level 60, Isquarre defeated once, no quest: the trip down starts")
+	finish_emerges(0)
+	check(near(helper.pos, hall_feet) and not held_trip(helper), "D ...and lands in the hall")
+	players.gil = nil
+	feeds.gil = nil
+end
 
 -- no layout: sealed, reported
 reset_world()

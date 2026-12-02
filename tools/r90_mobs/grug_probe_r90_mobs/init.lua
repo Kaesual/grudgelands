@@ -5,8 +5,9 @@
 -- creature's cavern, facing it (the Wickling pack in a sulphur grotto for `gas`, in
 -- front of the Cradleback's grooves for `brood`). Bring torches: the Nether is dark.
 -- /r90_mobs gate (the round-end fix round, for the user's test): raises the caller to
--- level 60 and marks their faction's quest against Isquarre turned in, the two things
--- the portal's gate asks (grug_nether_portal/rules.lua QUESTS, LEVEL); the rest of the
+-- level 60 and marks their faction's quest against Isquarre turned in, which the
+-- portal's gate still accepts (grug_nether_portal/rules.lua QUESTS, LEVEL; since Round
+-- 91's GATE it asks level 60 and Isquarre defeated once, /r91 gate); the rest of the
 -- quest log is kept. Test worlds only.
 -- /r90_mobs rift: puts the caller on the ground 12 nodes from Isquarre's spot at the rift
 -- (grug_mobs.rift_site's anchor, emerged first), where the portal is placed on the
@@ -272,6 +273,11 @@ core.register_chatcommand("r90_mobs", {
 		if not stand then return false, "Nothing of that kind in this layout." end
 		player:set_pos(p(stand.x, stand.y - 0.45, stand.z))
 		look_at(player, stand, at)
+		-- Round 91's fix round (the joint test's finding 7): a raw set_pos is none of the game's
+		-- arrival paths, which write the arrival hall's portal and waystone
+		-- (grug_nether_portal); every viewpoint lies in the band, so ask for them here.
+		local portal = rawget(_G, "grug_nether_portal")
+		if portal and portal.ensure_hall_portal then portal.ensure_hall_portal() end
 		return true, ("At %d,%d,%d."):format(stand.x, stand.y, stand.z)
 	end,
 })

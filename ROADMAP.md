@@ -245,11 +245,11 @@ through migration steps.
   [concept](docs/planning/nether-concept.md)), a generated demonic cave land below
   the world for level 60 characters, in three rounds. Round 90 built its ground:
   the band and its generator, the Nether reset, the portal at the rift and the
-  arrival hall, the hazards, the zone's rules and three creatures. Next: Round 91,
-  the other three creature families and three mini-bosses, the places of interest
-  as a lane of their own (several of a kind per layout), the coins' altar and the
-  boss Yokehorn on the bosses' skill kit; then Round 92, the demonic material and
-  armour. The Nether goes to the production realm only once all three rounds are
+  arrival hall, the hazards, the zone's rules and three creatures; Round 91 the
+  other three creature families and three mini-bosses, the places of interest
+  (four a floor, eight kinds), the Tithe Altar and the boss Yokehorn with his
+  demonic lava. Next: the user's test of both, then Round 92, the demonic material
+  and armour. The Nether goes to the production realm only once all three rounds are
   finished and accepted by the user. The Fire Dragon and the Nether reserve from
   the mob plan remain reserve content.
 - [ ] WP42 bounded war-front encounters (scripted NPC battles, after V1).

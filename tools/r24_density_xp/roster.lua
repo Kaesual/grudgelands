@@ -29,7 +29,7 @@ return function(repo)
 	local saved = {}
 	for _, name in ipairs({"core", "minetest", "mobs", "grug_mobs", "grug_core",
 			"grug_zones", "vector", "ItemStack", "grug_factions", "grug_xp",
-			"default", "player_api", "grug_visuals", "grug_materials"}) do
+			"default", "player_api", "grug_visuals", "grug_materials", "grug_nether"}) do
 		saved[name] = rawget(_G, name)
 	end
 
@@ -80,6 +80,15 @@ return function(repo)
 			dofile(repo .. "/mods/MAPGEN/grug_mapgen/wp40/r31_pvp_catalog.lua"), names)
 	end
 	_G.grug_core = permissive({DAY_PHASE_START = 0.1875, DAY_PHASE_END = 0.8125})
+	-- Round 91: the Nether's files register their effects at load
+	-- (grug_core.particles.register): a table of stubs, not the bare stub function.
+	_G.grug_core.particles = permissive({})
+	-- Round 91: nether_altar.lua registers its Nether-reset clear at load
+	-- (grug_core.nether_reset.clear): a table of stubs.
+	_G.grug_core.nether_reset = permissive({})
+	-- Round 91: nether_altar.lua and yokehorn.lua take grug_nether.demonic_lava (the
+	-- scripted lava's API; grug_nether loads first through grug_mapgen) as a local at load.
+	_G.grug_nether = permissive({demonic_lava = permissive({})})
 	_G.grug_zones = permissive({})
 	_G.grug_factions = permissive({})
 	_G.grug_xp = permissive({})

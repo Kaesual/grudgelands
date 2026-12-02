@@ -158,6 +158,12 @@ local EXPECTED_KIND = {
 	potion_cooldown = "neutral",
 	-- Round 89.2: a boss's mark on a player (grug_expeditions boss_skills.lua).
 	expedition_mark = "debuff",
+	-- Round 91 BOSS: Yokehorn's debt and pour mark, the sealed arena and the payment.
+	nether_debt = "debuff", nether_pour = "debuff",
+	nether_sealed = "neutral", nether_paying = "neutral",
+	-- Round 91 PLACES: the Nether's places' boons (grug_nether places.lua).
+	["grug_nether:stone_ward"] = "buff", ["grug_nether:voice_ward"] = "buff",
+	["grug_nether:sulphur_cured"] = "buff",
 }
 
 -- A picture may be a texture modifier over a shipped emblem (Round 72.1, the

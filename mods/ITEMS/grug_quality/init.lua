@@ -90,13 +90,16 @@ grug_items.DROP_CHANCES = {
 -- Bosses: the Kings, the dragons and the rift boss (Round 36) through their
 -- reward ledger, a fortress General on every enemy player's kill of him
 -- (Round 31: he has no ledger). Always `count` items, each gold at `gold`
--- percent, else blue, at a fixed item level. Their other loot (Fallen Crown,
--- Scaled Hide, war trophies) comes from their own code. `locked`: what a kill
--- inside the character's 24-hour loot lockout gives instead, by boss kind --
--- the rift boss an elite's roll at its level (round36-plan.md §2.1), every
--- other boss nothing.
+-- percent (`gold_of` by boss kind), else blue, at a fixed item level. Their
+-- other loot (Fallen Crown, Scaled Hide, war trophies) comes from their own
+-- code. `locked`: what a kill inside the character's 24-hour loot lockout
+-- gives instead, by boss kind -- the rift boss an elite's roll at its level
+-- (round36-plan.md §2.1), every other boss nothing. Round 91 ALTAR: the Tithe
+-- Altar's boss ("nether"), always gold at item level 70 (round91-plan.md
+-- ruling 2.3.6).
 grug_items.BOSS_DROPS = {count = 2, gold = 50,
-	ilvl = {king = 70, general = 65, dragon = 70, rift = 60},
+	ilvl = {king = 70, general = 65, dragon = 70, rift = 60, nether = 70},
+	gold_of = {nether = 100},
 	locked = {rift = "elite"}}
 
 -- A bag from any mob, independent of the gear roll: `chance` percent per
@@ -1029,14 +1032,18 @@ local function gear_stack(itemname, ilvl, quality, rng, seed)
 	return stack
 end
 
--- "king", "dragon", "general" or "rift" for a boss that rolls BOSS_DROPS,
--- else nil. The General leads a "general:" encounter; his bodyguards share
--- the id but are no leader, and a King's royal guards share his.
+-- "king", "dragon", "general", "rift" or "nether" for a boss that rolls
+-- BOSS_DROPS, else nil. The General leads a "general:" encounter; his
+-- bodyguards share the id but are no leader, and a King's royal guards share
+-- his. "nether" is the Tithe Altar's boss alone (grug_mobs nether_altar.lua
+-- BOSS_ID): the Cradleback's "nether:<record>:<site>" settles with a credit
+-- id and pays her own reward.
 local function boss_kind(self)
 	local id = self._grug_boss_id
 	if type(id) ~= "string" then return nil end
 	if id:match("^dragon:") then return "dragon" end
 	if id:match("^rift:") then return "rift" end
+	if id == "nether:yokehorn" then return "nether" end
 	if not self._grug_royal_king then return nil end
 	if id:match("^king:") then return "king" end
 	if id:match("^general:") then return "general" end
@@ -1089,8 +1096,9 @@ function grug_items.roll_mob_gear(self, seed, locked)
 			used_seed + #out * 104729)
 	end
 	if boss then
+		local gold = grug_items.BOSS_DROPS.gold_of[boss] or grug_items.BOSS_DROPS.gold
 		for _ = 1, grug_items.BOSS_DROPS.count do
-			add(random_chance(rng, grug_items.BOSS_DROPS.gold) and 3 or 2)
+			add(random_chance(rng, gold) and 3 or 2)
 		end
 	elseif tier ~= "critter" then
 		local row = named_leader(self) and grug_items.DROP_CHANCES.elite or

@@ -2,9 +2,9 @@
 
 The record of the design discussion of 2026-11-29 between the user and the coordinator.
 It replaces the direction of 2026-08-06 (island crossings as a travel layer) for the first
-version. Round 90 built the first part; what is built is described in
+version. Rounds 90 and 91 built the first two parts; what is built is described in
 [world.md §10](../design/world.md#10-the-nether), which outranks this file where they
-differ. For Rounds 91 and 92 this file stays the plans' source.
+differ. For Round 92 this file stays the plan's source.
 
 Lines marked **Ruling** are the user's decisions of 2026-11-29. Lines marked **Proposal**
 are the coordinator's and stand until the user rules otherwise. §11 lists what is open.
@@ -50,8 +50,10 @@ regrouping, not as walking time.
 - The entrance is at the rift, the main line's finale site where Isquarre the Tithe-Eater
   falls ([world.md §4b](../design/world.md)): a **portal** close to his spawn point, far
   enough from it that nobody has to defeat him each time to pass.
-- A player must have finished the Isquarre quest. To anyone else the portal shows a hint
-  that the quest has to be finished first. Level 60 is required as well (§1).
+- A player must have defeated Isquarre the Tithe-Eater at least once (the user's ruling
+  of 2026-12-02, replacing "the Isquarre quest finished": "Level 60 + Isquarre defeated
+  once; that is better than the full quest line"). To anyone else the portal shows a hint
+  naming what is missing. Level 60 is required as well (§1).
 - A death in the Nether respawns in the arrival hall. The hall is protected: friendly
   territory for both factions, and no mob spawns there.
 

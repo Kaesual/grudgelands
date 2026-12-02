@@ -285,6 +285,17 @@ check(R.has_cloak(book, meta_b, "dragonslayer_1"), "B Dragonslayer's cloak for b
 -- Round 81 (DEAD, P2-10): no achievement asks for boss:dragon, so it is not written.
 eq(R.count(meta_b, "boss:dragon"), 0, "B no boss:dragon counter nothing asks for")
 check(not R.has_cloak(book, meta_b, "kingslayer_1"), "B bert killed no King")
+-- Round 91 GATE: the rift boss's credited kill ("rift:<site key>") is the count of
+-- Isquarre's defeats the Nether portal's gate reads (grug_nether_portal/rules.lua DEFEATS),
+-- per character.
+do
+	local meta_c = new_meta()
+	local cora = new_player("cora", meta_c)
+	boss_kill(cora, "rift:r20_anchor_077")
+	eq(R.count(meta_c, "boss:rift"), 1, "B Isquarre's kill counts boss:rift")
+	check(R.has_cloak(book, meta_c, "broken_due"), "B ...and earns The Last Claim Denied")
+	eq(R.count(meta_a, "boss:rift") + R.count(meta_b, "boss:rift"), 0, "B ...for that character alone")
+end
 
 -- P: grug_pvp's guard counter.
 pvp_stats.bert = {guards = 49}

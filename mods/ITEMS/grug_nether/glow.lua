@@ -12,8 +12,10 @@
 -- damage that names nobody, so a kill an enemy prepared stays the enemy's; the client shows
 -- its hurt flash as for any loss of health). A player who steps off loses that once;
 -- standing on it, a pool lasts 20 s. The generator keeps it out of the floors where people
--- must stand (the arrival hall, a way's mouth, a stairwell, a bridge, a place or a
--- creature's spot). Creatures take nothing: the node has no damage_per_second (mobs_redo
+-- must pass or wait (the arrival hall, a way's mouth, a stairwell, a bridge, a place or a
+-- creature's spot); the altar hall's plateau holds a few by the user's ruling (Round 91: the
+-- crown read light 0), none where the path meets the rim or beside the altar
+-- (grug_mapgen nether/raster.lua arena_glow). Creatures take nothing: the node has no damage_per_second (mobs_redo
 -- hurts a mob only in such a node) and the visit walks players only.
 local G = {}
 grug_nether.glow = G

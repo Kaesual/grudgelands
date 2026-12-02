@@ -56,6 +56,14 @@ C.OTHERS = set({
 	"duewarden", "land_guard",
 	-- Round 90: the Nether's cast (grug_mobs nether_mobs.lua), demons, not animals.
 	"nether_worm", "nether_imp", "nether_worm_boss",
+	-- Round 91: the next three (nether_families.lua), demons and a gargoyle.
+	"nether_gargoyle", "nether_demon", "nether_succubus",
+	-- Round 91 MINIBOSS: the three mini-bosses (nether_minibosses.lua) and the Worm Nest's
+	-- brood sac, demons, gargoyles and a demon's brood.
+	"nether_gargoyle_boss_pale", "nether_gargoyle_boss_ember", "nether_succubus_boss",
+	"nether_demon_boss", "nether_sac",
+	-- Round 91 BOSS: Yokehorn and his Bailiffs (yokehorn.lua).
+	"nether_boss", "nether_bailiff",
 })
 
 -- Families an achievement counts, by base role (a sub-type joins its base's

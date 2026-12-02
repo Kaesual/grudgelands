@@ -207,7 +207,11 @@ do
 			-- Round 89.2 KIT: a boss charge's line on the floor glows like the warning rings.
 			"boss_charge_line",
 			-- Round 89.2 DUE: the press's eyes flare and its heat glows like a fire.
-			"boss_press_flare", "boss_press_heat"}) do
+			"boss_press_flare", "boss_press_heat",
+			-- Round 91 BOSS: Yokehorn's lava and fire (the arc, the column, the heave, the
+			-- breach, a Bailiff's climb, a pour's fall) glow like the press's heat.
+			"yokehorn_sweep_arc", "yokehorn_column", "yokehorn_heave", "yokehorn_breach",
+			"yokehorn_bailiff_climb", "yokehorn_pour", "yokehorn_furrow"}) do
 		LIT[id] = true
 	end
 	-- Round 81 MOBRUN: the rift's dark motes joined the catalogue with their look.
