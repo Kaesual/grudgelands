@@ -205,7 +205,8 @@ local FAKE_TEMPLATE = {EXTENSION=".exp", resolve=function() end,
  end}
 local SISTERS = {["encounters.lua"]=true, ["guard.lua"]=true, ["registrar.lua"]=true,
  ["chest.lua"]=true, ["loot.lua"]=true, ["traps.lua"]=true, -- traps.lua: r72_traps
- ["navigation.lua"]=true} -- navigation.lua needs mobs: r74_nav
+ ["navigation.lua"]=true, -- navigation.lua needs mobs: r74_nav
+ ["boss_skills.lua"]=true} -- Round 89.2: needs traps.lua and packs.lua (r892_room)
 local load_file = dofile
 _G.dofile = function(file)
  local base = file:match("[^/]+$")

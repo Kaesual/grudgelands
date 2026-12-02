@@ -149,7 +149,7 @@ local function one_run(lib, player, level, picks)
 	shot(lib, "board")
 
 	-- The rooms in order: counts, levels, HP and names; a, b and c killed, d kept.
-	local want_hp = {normal = hp(level, 1), elite = hp(level, 3), boss = math.floor(hp(level, 3) * 14 + 0.5)} -- Nemm x14 since Round 73 BOSSHP (was x20)
+	local want_hp = {normal = hp(level, 1), elite = hp(level, 3), boss = math.floor(hp(level, 3) * 9 + 0.5)} -- Nemm x9 since Round 89.2 (x14 from Round 73 BOSSHP, x20 before)
 	local tally, names = {normal = 0, elite = 0}, {}
 	local packd = {}
 	for _, row in ipairs(ROOMS) do

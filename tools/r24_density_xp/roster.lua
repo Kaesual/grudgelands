@@ -60,7 +60,7 @@ return function(repo)
 	_G.mobs = permissive({mob_class = permissive({}), spawning_mobs = {}, grug_nav = {},
 		spawn = function(_, def) rows[#rows + 1] = def end})
 	_G.grug_mobs = permissive({})
-	-- Luanti's builtin deep copy (land_guard.lua copies the Sentinel for Duewarden).
+	-- Luanti's builtin deep copy (duewarden.lua copies the body table's fields).
 	if not table.copy then
 		local function copy(t)
 			if type(t) ~= "table" then return t end

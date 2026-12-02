@@ -21,7 +21,7 @@ once a second, the raw hit before armour, dodge, absorbs and heals. On top of it
   * the traps' hits come on top and are not modelled (45 % of a pool each, a ring to step
     out of, a shot to wait for).
 
-The roster and Duewarden's HP factor are read from the shipped template and land_guard.lua;
+The roster and Duewarden's HP factor are read from the shipped template and duewarden.lua;
 the rule for setting them (the brief): one normal more per pack before more HP.
 
 Round 73: the ambush (concept section 4.5), two candidates with one armed per run, each
@@ -56,8 +56,8 @@ n = load(ROOT / "tools/r36_r/numbers.py", "r36_numbers")
 sys.path.insert(0, str(ROOT / "tools/r29_e4"))
 income = load(ROOT / "tools/r29_e4/income.py", "income")
 
-sentinel = (ROOT / "mods/ENTITIES/grug_mobs/land_guard.lua").read_text()
-HP_SCALE = int(re.search(r"duewarden\._grug_hp_scale = (\d+)", sentinel).group(1))
+boss_file = (ROOT / "mods/ENTITIES/grug_mobs/duewarden.lua").read_text()
+HP_SCALE = int(re.search(r"local HP_SCALE = (\d+)", boss_file).group(1))
 loot = (ROOT / "mods/PLAYER/grug_expeditions/loot.lua").read_text()
 mint_loot = loot[loot.index("last_mint = {"):]
 COIN_FACTOR = int(re.search(r"coin_bags = \{\{factor = (\d+)\}\}", mint_loot).group(1))

@@ -88,6 +88,10 @@ ENVELOPES = {"desk": (48, 8, 80, 40), "marking": (8, 8, 32, 40), "wage": (8, 64,
 SCREEN = (8, 88, 24, 96)
 # Nemm's range (BOSSRESET): the court's envelope, two opposite corners.
 COURT_ENVELOPE = (48, 88, 80, 120)
+# Round 89.2 NEMM: where the two Buried Miners of his shift change join the fight, on
+# the auditors' galleries (the west one's upper level, the south one), each a walk down
+# its steps to the court floor (grug_mobs/auditor_nemm.lua reads the names).
+MINER_PLACES = {"shift_miner_west": (49, 104), "shift_miner_south": (63, 117)}
 # The ambush candidates (group a1, pick 1 of 2): zone x0, z0, x1, z1 (both included).
 AMBUSH_GRAIN = (25, 50, 30, 52)  # the grain drift, from the marking floor to the wage hall
 AMBUSH_PAY = (36, 92, 41, 94)    # the pay drift, from the wage hall towards the court
@@ -412,6 +416,8 @@ def places(t, lay):
     x0, z0, x1, z1 = COURT_ENVELOPE
     t.place("boss_room_min", x0, FEET, z0)
     t.place("boss_room_max", x1 - 1, FEET, z1 - 1)
+    for name, (x, z) in sorted(MINER_PLACES.items()):
+        t.place(name, x, lay.floor[x, z], z)
     for node, x, z in ORES:
         ore(t, lay, node, x, z)
     t.dig(ORE)

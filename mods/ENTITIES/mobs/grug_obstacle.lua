@@ -333,7 +333,10 @@ function obstacle.melee_measure(self, pos, target_pos, dist)
 	end
 	local edge, gap = obstacle.edge_distance(self, pos, target_pos, self.attack)
 	local reach = obstacle.edge_reach(self)
-	return edge, gap, reach, math.min(obstacle.STOP_GAP, reach * 0.6)
+	-- GRUG PATCH (Round 89.2 FLINT): a body whose front reaches past its square
+	-- box (Flintback's snout) stops farther off: `_grug_stop_gap` on its
+	-- prototype replaces the rule (its file shows the swings still land).
+	return edge, gap, reach, self._grug_stop_gap or math.min(obstacle.STOP_GAP, reach * 0.6)
 end
 
 -- The contact run: on while the target is hidden or the gap is wider than

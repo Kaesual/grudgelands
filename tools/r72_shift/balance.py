@@ -16,14 +16,18 @@ shooting once a second, the raw hit before armour, dodge, absorbs and heals. On 
     party deals PARTY of four benchmarks (the Priest's Smite a third of one, half its
     time on heals), and UPTIME of that while it moves, swaps targets and steps out of
     trap rings;
-  * Auditor Nemm is an elite raider with the HP factor of its definition
-    (skeleton_raider.lua `nemm._grug_hp_scale`); every MARK_S his marked spot makes the
-    tank and the healer step aside once (MARK_STEP_S of their time), its hit avoided;
+  * Auditor Nemm is an elite with the HP factor of its definition (auditor_nemm.lua
+    `_grug_hp_scale`); every MARK_S his marked spot makes the tank and the healer step
+    aside once (MARK_STEP_S of their time), its hit avoided; Round 89.2: every WAGE_S his
+    wage brand's carrier leaves the others (WAGE_STEP_S of one player's time), and at
+    half health his shift change's two Buried Miners (normal) are killed first, as a
+    pack of two normals;
   * RECOVERY_S after a pack, to eat; WALK_NPS walking; WALL_WAIT_S at the wall trap;
   * the counts come from the shipped template's encounter lines. The plan's rule:
     add one normal per pack before raising HP (round72-plan.md §4 SHIFT); then the
     boss's HP factor brings the run at 40 into 10-20 minutes. Round 73 BOSSHP: the user
-    set the factor from 20 to 14 (2026-11-10), the run at 40 is now about 9 minutes.
+    set the factor from 20 to 14 (2026-11-10), the run at 40 is now about 9 minutes;
+    Round 89.2 sets 9 (round89.2-plan.md §3), the skills carrying the fight.
 
 Ore and gem against mining is an ESTIMATE, the Seam's: the template's places shared by
 the four, against the same minutes of a 1 x 2 tunnel in the tier's own rock.
@@ -52,9 +56,11 @@ n = load(ROOT / "tools/r36_r/numbers.py", "r36_numbers")
 seam = load(ROOT / "tools/r71_l20/balance.py", "r71_l20_balance")
 income = seam.income
 
-raider = (ROOT / "mods/ENTITIES/grug_mobs/skeleton_raider.lua").read_text()
-HP_SCALE = int(re.search(r"nemm\._grug_hp_scale = (\d+)", raider).group(1))
-MARK_S = int(re.search(r"local MARK_EVERY = (\d+)", raider).group(1))
+nemm = (ROOT / "mods/ENTITIES/grug_mobs/auditor_nemm.lua").read_text()
+HP_SCALE = int(re.search(r"_grug_hp_scale = (\d+)", nemm).group(1))
+MARK_S = int(re.search(r"local MARK_EVERY = (\d+)", nemm).group(1))
+WAGE_S = int(re.search(r"local WAGE_EVERY, WAGE_FIRST = (\d+)", nemm).group(1))
+SHIFT_MINERS = len(re.search(r"local SHIFT_PLACES = \{([^}]*)\}", nemm).group(1).split(","))
 loot = (ROOT / "mods/PLAYER/grug_expeditions/loot.lua").read_text()
 shift_loot = loot[loot.index("second_shift = {"):]
 COIN_FACTOR = int(re.search(r"coin_bags = \{\{factor = (\d+)\}\}", shift_loot).group(1))
@@ -64,6 +70,7 @@ PLAYERS = 4
 PARTY = (1 + 1 + 1 + 1 / 3) / 4  # Warrior, two damage dealers, a Priest healing half its time
 UPTIME = 0.85
 MARK_STEP_S = 1
+WAGE_STEP_S = 2  # the carrier's walk out of the others' 3 nodes and back
 RECOVERY_S = 30
 WALK_STEPS = 284  # tools/r72_shift/portable_test.lua prints it: start to chest (Round 73: the drifts)
 WALK_NPS = 4
@@ -147,10 +154,11 @@ def ambush_table():
 def boss(level):
     hp = n.mob_hp(level, "elite", HP_SCALE)
     dps = PLAYERS * one_dps(level) * ELITE_ARMOR
-    real = dps * PARTY * UPTIME * (1 - MARK_STEP_S / MARK_S)
+    real = dps * PARTY * UPTIME * (1 - MARK_STEP_S / MARK_S) * (1 - WAGE_STEP_S / WAGE_S / PLAYERS)
     hit = n.mob_hit(level, "elite")
     ttk, tank, _ = n.fight(hp, real, 1, hit, True, False)
-    return hp, hit, ttk, tank
+    adds, _ = pack_fight(level, SHIFT_MINERS, 0)
+    return hp, hit, ttk + adds / (PARTY * UPTIME), tank
 
 
 def main():
@@ -185,9 +193,10 @@ def main():
             level, n.mob_hp(level, "normal"), n.mob_hit(level, "normal"),
             n.mob_hp(level, "elite"), hit, hp, ttk, tank / pool(level)))
     print()
-    print("Nemm: the elite's HP x %d, a mark every %d s. A Priest's Heal alone is 25 %% of a pool every"
-          " 5 s: %.1f pools in the fight at 40, %.1f at 69." % (HP_SCALE, MARK_S, 0.05 * boss_s[40],
-                                                               0.05 * boss_s[69]))
+    print("Nemm: the elite's HP x %d, a mark every %d s, a wage brand every %d s, %d miners at half health"
+          " (their fight in his time). A Priest's Heal alone is 25 %% of a pool every 5 s: %.1f pools in"
+          " the fight at 40, %.1f at 69." % (HP_SCALE, MARK_S, WAGE_S, SHIFT_MINERS, 0.05 * boss_s[40],
+                                            0.05 * boss_s[69]))
     print()
     print("| Level | Packs, fighting | Packs, with %d s recovery each | Nemm | Walk and wall | Rewards | Run |"
           " Packs / boss / tank vs 40 |" % RECOVERY_S)

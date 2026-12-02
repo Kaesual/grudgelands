@@ -203,7 +203,11 @@ do
 	for _, id in ipairs({"crit", "absorb", "level_up", "area_fall", "area_impact", "king_cleave_windup",
 			"king_cleave", "king_aura", "king_resolve", "elite_windup", "elite_cone", "breath_windup",
 			"breath_burst_scorch", "breath_trail", "dragon_patch_scorch", "lightning_ring", "lightning_strike", "dive_windup", "dive_slam", "enrage",
-			"dragon_return", "depth_windup", "depth_burst", "oerkki_blink", "wisp_blink", "hex_bottle"}) do
+			"dragon_return", "depth_windup", "depth_burst", "oerkki_blink", "wisp_blink", "hex_bottle",
+			-- Round 89.2 KIT: a boss charge's line on the floor glows like the warning rings.
+			"boss_charge_line",
+			-- Round 89.2 DUE: the press's eyes flare and its heat glows like a fire.
+			"boss_press_flare", "boss_press_heat"}) do
 		LIT[id] = true
 	end
 	-- Round 81 MOBRUN: the rift's dark motes joined the catalogue with their look.

@@ -1,0 +1,275 @@
+{
+  "fps": 18,
+  "units_per_node": 10,
+  "engine_frames": {
+    "mantle": {
+      "Stand": [
+        0,
+        27
+      ],
+      "Walk": [
+        28,
+        47
+      ],
+      "Attack": [
+        48,
+        63
+      ],
+      "Die": [
+        64,
+        83
+      ],
+      "Stamp": [
+        84,
+        105
+      ],
+      "Curl": [
+        106,
+        123
+      ],
+      "Roll": [
+        124,
+        148
+      ],
+      "Dazed": [
+        149,
+        176
+      ]
+    },
+    "mill": {
+      "Stand": [
+        0,
+        27
+      ],
+      "Walk": [
+        28,
+        47
+      ],
+      "Attack": [
+        48,
+        63
+      ],
+      "Die": [
+        64,
+        83
+      ],
+      "Stamp": [
+        84,
+        105
+      ],
+      "Curl": [
+        106,
+        123
+      ],
+      "Roll": [
+        124,
+        148
+      ],
+      "Dazed": [
+        149,
+        176
+      ]
+    },
+    "ledger": {
+      "Stand": [
+        0,
+        27
+      ],
+      "Walk": [
+        28,
+        47
+      ],
+      "Attack": [
+        48,
+        63
+      ],
+      "Die": [
+        64,
+        83
+      ],
+      "Marked spot": [
+        84,
+        105
+      ],
+      "Shift change": [
+        106,
+        127
+      ],
+      "Wage brand": [
+        128,
+        149
+      ]
+    },
+    "sexton": {
+      "Stand": [
+        0,
+        27
+      ],
+      "Walk": [
+        28,
+        47
+      ],
+      "Attack": [
+        48,
+        63
+      ],
+      "Die": [
+        64,
+        83
+      ],
+      "Marked spot": [
+        84,
+        105
+      ],
+      "Shift change": [
+        106,
+        127
+      ],
+      "Wage brand": [
+        128,
+        149
+      ]
+    },
+    "die": {
+      "Stand": [
+        0,
+        27
+      ],
+      "Walk": [
+        28,
+        47
+      ],
+      "Attack": [
+        48,
+        63
+      ],
+      "Die": [
+        64,
+        83
+      ],
+      "Die strike": [
+        84,
+        105
+      ],
+      "Press call": [
+        106,
+        127
+      ],
+      "Dues": [
+        128,
+        149
+      ]
+    },
+    "balance": {
+      "Stand": [
+        0,
+        27
+      ],
+      "Walk": [
+        28,
+        47
+      ],
+      "Attack": [
+        48,
+        63
+      ],
+      "Die": [
+        64,
+        83
+      ],
+      "Die strike": [
+        84,
+        105
+      ],
+      "Press call": [
+        106,
+        127
+      ],
+      "Dues": [
+        128,
+        149
+      ]
+    }
+  },
+  "room_measurements": {
+    "seam": {
+      "marker": [
+        68,
+        4,
+        108
+      ],
+      "roof": 17,
+      "overhead": 16,
+      "section": [
+        3,
+        5
+      ]
+    },
+    "shift": {
+      "marker": [
+        63,
+        7,
+        104
+      ],
+      "roof": 16,
+      "overhead": 16
+    },
+    "mint": {
+      "marker": [
+        64,
+        30,
+        23
+      ],
+      "roof": 18,
+      "overhead": 5
+    }
+  },
+  "dimensions_in_nodes": {
+    "mantle": {
+      "height": "2.06",
+      "box": "1.98 × 2.06 × 3.74",
+      "reach": "2.69",
+      "joints": 9,
+      "tris": 810,
+      "rolled": "1.80 × 1.97 × 1.90",
+      "line": "1.80"
+    },
+    "mill": {
+      "height": "2.64",
+      "box": "1.62 × 2.64 × 2.69",
+      "reach": "2.93",
+      "joints": 6,
+      "tris": 788,
+      "rolled": "1.44 × 2.43 × 2.38",
+      "line": "1.44"
+    },
+    "ledger": {
+      "height": "2.80",
+      "box": "1.93 × 2.80 × 1.50",
+      "reach": "3.05",
+      "joints": 8,
+      "tris": 1076
+    },
+    "sexton": {
+      "height": "3.06",
+      "box": "2.13 × 3.06 × 1.27",
+      "reach": "3.13",
+      "joints": 9,
+      "tris": 1340
+    },
+    "die": {
+      "height": "3.23",
+      "box": "2.68 × 3.23 × 1.08",
+      "reach": "3.61",
+      "joints": 5,
+      "tris": 824
+    },
+    "balance": {
+      "height": "3.34",
+      "box": "3.25 × 3.34 × 1.02",
+      "reach": "4.02",
+      "joints": 7,
+      "tris": 900
+    }
+  }
+}

@@ -394,6 +394,12 @@ Rules: [expeditions.md](docs/design/expeditions.md).
   ([Round 71](docs/planning/round71-plan.md#carry-overs),
   [Round 72](docs/planning/round72-plan.md#carry-overs),
   [Round 73](docs/planning/round73-plan.md#carry-overs)).
+- **A boss spawned outside an Expedition** (an admin's) shows Nemm's shift-change or
+  Duewarden's dues line without adds: their `start` tests only that `expedition_add` exists
+  (`auditor_nemm.lua`, `duewarden.lua`) ([Round 89.2](docs/planning/round89.2-plan.md#carry-overs)).
+- **A boss's thresholds after an unload:** the kit ends the attempt (`gone`) and re-arms
+  them at the saved health, so a boss below half (Nemm) or 70 %/40 % (Duewarden) calls his
+  shift change or dues again ([Round 89.2](docs/planning/round89.2-plan.md#carry-overs)).
 
 ## UI, map and HUD
 
@@ -697,9 +703,10 @@ the plans with longer names for
 [27](docs/planning/round27-minimap-plan.md#carry-overs),
 [28](docs/planning/round28-questing-leveling-plan.md#carry-overs),
 [38](docs/planning/round38-mob-names-plan.md#carry-overs),
-[39](docs/planning/round39-web-data-plan.md#carry-overs) and
-[0.53.1](docs/planning/round53-fix-plan.md#carry-overs), and
-[80.1](docs/planning/round80.1-plan.md#carry-overs). Rounds 50, 63, 64, 75, 75.2 and 75.5
+[39](docs/planning/round39-web-data-plan.md#carry-overs),
+[0.53.1](docs/planning/round53-fix-plan.md#carry-overs),
+[80.1](docs/planning/round80.1-plan.md#carry-overs) and
+[89.2](docs/planning/round89.2-plan.md#carry-overs). Rounds 50, 63, 64, 75, 75.2 and 75.5
 left none. Releases without a plan (0.66.1, the UI modernization 0.60.1 and the UI dialogs
 0.61.1) keep theirs in the
 [archive](docs/archive/backlog-through-round-79.md#0661--performance-log-lines-carry-overs).

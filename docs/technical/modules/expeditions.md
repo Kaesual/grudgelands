@@ -48,7 +48,7 @@ in the [mod map](../mod-map.md); **the public interface is the header of `init.l
   clock is one `core.after` per empty stretch; a closing run (Finish or Cancel, Round 72.1)
   one `core.after` a second for its minute, the countdown through `grug_core.banner` to those
   inside; `encounters.lua`'s one-second pass runs only
-  while a player is inside and a room waits, `packs.lua`'s tick only while a pack is pulled; `traps.lua`'s pass (5 a second) only while a run with traps has a player inside (since Round 73 it also tests an armed ambush: a segment from each player's last position against the zone, nothing once it fired), and its fireballs are entities that are never saved; `particles.lua` (Round 73) adds one endless spawner per `particles` line and player inside, sent to that player alone, deleted when they leave and at the end;
+  while a player is inside and a room waits, `packs.lua`'s tick only while a pack is pulled; `traps.lua`'s pass (5 a second) only while a run with traps has a player inside (since Round 73 it also tests an armed ambush: a segment from each player's last position against the zone, nothing once it fired), and its fireballs are entities that are never saved; `particles.lua` (Round 73) adds one endless spawner per `particles` line and player inside, sent to that player alone, deleted when they leave and at the end; `boss_skills.lua` (Round 89.2) one pass five times a second only while a run holds a boss's mark on a player or a floor brand;
   preparation's `core.after(0)` chain only while one is under way; the respawn lock (Round
   78, `respawn_lock.lua`) one `core.after` a second per locked dead player, stopped by the
   lock's end and the logout. An admin `/teleport` out
@@ -97,7 +97,8 @@ in the [mod map](../mod-map.md); **the public interface is the header of `init.l
 
 - **Mobs** spawn through `core.add_entity` (`packs.lua`), not `mobs:add_mob`, which the
   active-mob limit can refuse. Everything sits in the first staticdata (`encounters.lua`'s header):
-  `_grug_spawn_level`, `_grug_expedition`, `_grug_authored`, `_grug_pack`, and a lifetimer
+  `_grug_spawn_level`, `_grug_expedition`, `_grug_authored`, `_grug_pack` (and `_grug_add` on
+  a boss's add, Round 89.2), and a lifetimer
   above 20000 so `remove_far_mobs` leaves a skipped pack alone. Not `static_save = false`:
   such a mob goes with its block. `add_entity` skips a definition's `on_spawn`: spider
   and golem have none, but bear, ape, zombie and weevil set state there, so check them
@@ -128,6 +129,100 @@ in the [mod map](../mod-map.md); **the public interface is the header of `init.l
   pack's hit pushes like any mob's (`grug_core/knockback.lua`: level with one small lift,
   and a pack swinging as one pushes once per window). Jumps stand on the feet's cell,
   `floor(y + 0.5)`: `math.round` takes a floor below y 0 into the floor's own cell.
+
+### Boss skills (Round 89.2)
+
+- **What a boss's skill asks of its Expedition** (`boss_skills.lua`; the adds in
+  `packs.lua`): `grug_mobs.expedition_*` calls, so `grug_mobs` and its boss kit hold no
+  Expedition code. Each takes the boss's entity `self` first; for a mob that is no member
+  of an Expedition pack (a boss outside every Expedition) they answer `nil`, `false` or
+  `0` and do nothing, and when `grug_expeditions` is not loaded they are absent, so a
+  caller guards with `if grug_mobs.expedition_hit then`. A hit is a `share` of the run
+  level's neutral pool (`grug_core.base_pool(run.level)`) on the traps' damage path
+  (armour, dodge, absorbs; `traps.lua` `hurt`), the amount that reaches that path
+  whatever the global mob damage scale; one that had a player in its area is an attack
+  of the boss for the 15 s rule (`grug_mobs.boss_attacked`). A place's hit keeps the
+  traps' rule: every living player of the run inside, within the radius of the body and
+  in sight. Whatever a call puts into the world belongs to the boss's attempt: the wipe
+  (every reset), the boss's death and the run's end take it all back.
+  - `expedition_fight_players(self)` -> `{player, ...}`, sorted by name: the living
+    players on the boss's list (his pack's) who stand in his room (the envelope of
+    `expedition_boss_room`, else the run's box); `nil` outside an Expedition.
+  - `expedition_hit(self, player, share[, use])` -> `true` when dealt (a dodge counts),
+    else `false` (dead, not inside the boss's run, or already in `use`). `use` is a
+    table the caller makes once per skill use (`{}`): a player in it is not hit again,
+    so one skill hits a player once however many of its parts reach them.
+  - `expedition_strikes(self, spots[, opts])` -> `handle` or `nil`: one skill of
+    several marked spots (floor positions, as `expedition_mark`): the trap's ring at each
+    now, one hit each `delay` later, a player in two rings hit once. `opts`: `share`
+    (`traps.DAMAGE_SHARE`, 0.45), `radius` (`traps.RADIUS`, 2), `delay`
+    (`traps.WARNING`, 1.5), `effect` (a registered particle id played at each spot at
+    the hit instead of the trap's hit ring), `still()` (false at the hit takes it
+    back), `landed(count)` (the players hit). Taken back too when the boss is gone,
+    dead or evading by then.
+  - `expedition_mark_player(self, player, opts)` -> `handle` or `nil` (the player is no
+    player of the fight, or carries a mark already): a mark the others see (a flat
+    glowing ring of the burst's radius at the carrier's feet, an object attached to
+    them, hidden from the carrier in first person) and the carrier's own cue (the status
+    `expedition_mark` with its countdown, `opts.label` its name). After `opts.time` it
+    bursts at the carrier's feet on every player within `opts.radius`: `opts.share`
+    each, the carrier `opts.alone_share` (default `share`) when nobody else was in the
+    radius. Dropped without a burst when the carrier dies, logs out or leaves the
+    room, or the boss is gone, dead or evading. `opts.landed(count)` after a burst.
+    `time`, `radius` and `share` are required.
+  - `expedition_brand(self, pos, opts)` -> `handle` or `nil`: the floor brand, flat
+    glowing nodes (`grug_expeditions:floor_brand`) in the air cells over the floor
+    within `opts.radius` of `pos` (a floor position), up or down a single step and in
+    sight of its middle, for `opts.time` seconds. Only air is written, so a fired
+    floor trap's mark is never covered or removed; an unfired trap's cell is covered
+    like any other, and a trap that first fires under a brand gets its mark when the
+    brand goes (`traps.lua` `T.fired_at`). A player standing on one or several brands
+    takes `opts.share` once a second (the highest share of the brands under them).
+    `radius`, `time` and `share` are required. **Sight toward a branded cell:** the
+    brand is a node, and the engine's `core.line_of_sight` stops at any node that is
+    not air; in a box (below y 0) `feet + 1` of a player on a whole floor rounds into
+    the feet's own cell, so that test fails for a player standing on a brand (or a
+    trap's mark). Test a boss skill's sight with `expedition_in_sight` (walkable nodes
+    only), never with `core.line_of_sight` toward such a cell; `packs.lua`'s
+    `can_strike` tests from 1.1 over the feet for this reason.
+  - `expedition_cancel(handle)`: takes a strike, a mark or a brand back now (nil-safe);
+    `expedition_unmark` is the same call.
+  - `expedition_add(self, mob, place[, tier])` -> the add's entity or `nil`: a mob of
+    one attempt at the template's named place `place` (a `place` line), at the run's
+    level, tier `normal` (default) or `elite`, set on the boss's target (else the
+    nearest player of his list). It joins the boss's pack without being a member: its
+    contacts put players on the boss's list, the pack's tick keeps it hunting, it
+    gives no experience, no loot and no quest credit and changes nobody's credit for
+    the boss. A wipe, a reset, the boss's death and the run's end remove it; a lost
+    body is not replaced and a wipe does not bring it back. `nil` without a fight.
+  - `expedition_add_count(self)` -> the number of living adds of the boss's attempt.
+  - `expedition_clear(self)`: takes back everything of the boss's attempt now: pending
+    strikes, marks, brands and adds (Nemm's marked spot keeps its own handle).
+  - `expedition_in_sight(a, b)` -> `true` when no walkable node lies between the
+    points `a` and `b` (the traps' sight rule, `traps.lua` `clear_between`: 0.25-node
+    steps, a node not loaded blocks).
+  - `expedition_place(self, name)` -> the map position of the template's named place
+    `name` (a `place` line) in the boss's run, a copy, or `nil` outside an Expedition
+    or for an unknown name.
+  - Unchanged: `expedition_mark(self, pos)` and `expedition_unmark(handle)` (Nemm's
+    marked spot, `traps.lua`), `expedition_boss_room(self)` (`encounters.lua`).
+  - **The bosses' named places** (`place` lines, read through `expedition_add` and
+    `expedition_place`): The Second Shift's `shift_miner_west` (49, 10, 104) and
+    `shift_miner_south` (63, 9, 117), where Nemm's shift change brings its miners in on
+    the auditors' galleries (`second_shift.py` `MINER_PLACES`; each a walk down to the
+    court on the walk grid, `tools/r892_nemm`); The Last Mint's `press_eye_west`
+    (61, 34, 12) and `press_eye_east` (66, 34, 12), the open cells before the press's two
+    eyes where its sight lines start, and `dues_west` (52, 32, 14) and `dues_east`
+    (76, 32, 14) at the press's flanks, where the dues' Ember Wisps join
+    (`last_mint.py` `EYES`, `DUES`). Template cells; the two sources changed by these
+    lines only, their cells and walk grids unchanged.
+  - **The press** lives in `grug_mobs/duewarden.lua` (no file here): it reads the two
+    eye points with `expedition_place` and hits each living player in his room
+    (`expedition_boss_room`) whom either point sees at feet + 1.2 by
+    `expedition_in_sight`, through `expedition_hit` with one `use`, so once. The same
+    test (`grug_mobs.duewarden.press_sees`) draws the cover map in `tools/r892_due`.
+    Its heat in the client is the particle effect `boss_press_heat` with the emitter
+    flag `collide` (`grug_core/particles.lua`), so it stops at the columns.
 
 ### The walk grid
 
@@ -161,7 +256,7 @@ in the [mod map](../mod-map.md); **the public interface is the header of `init.l
   in the catalogue row's `signs` (place name -> text, written on ready by `encounters.lua`;
   The Second Shift's shift board). A boss's marked spot goes through
   `grug_mobs.expedition_mark(self, pos)` and `expedition_unmark(handle)` (`traps.lua`, the
-  strike helper; Auditor Nemm in `skeleton_raider.lua`). Sight counts as a pull,
+  strike helper; Auditor Nemm in `auditor_nemm.lua`). Sight counts as a pull,
   so keep a template's arrival beyond a pack's view range + 8. On a slab floor a jump lands
   on the player's own cell. Lava a template writes stays put: every box holds it
   (`grug_core/lava_guard.lua`), and a template's lava has nothing beside or below it to

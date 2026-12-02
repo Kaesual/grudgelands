@@ -337,16 +337,18 @@ check(walk(nil, 0, 2, start, {face.pos.x, face.pos.z}), "E the cleared walk reac
 
 -- F. The roster and where it stands.
 local SPREAD = {{0, 0}, {3, 0}, {-3, 0}, {0, 3}, {0, -3}, {3, 3}, {-3, 3}, {3, -3}, {-3, -3}} -- encounters.lua
--- The view ranges from the mob files; Flintback is a golem's body (golem_def).
+-- The view ranges from the mob files; Flintback has his own file since Round 89.2.
 local golem_text = read_text("mods/ENTITIES/grug_mobs/golem.lua")
-check(golem_text:find('local flintback = golem_def(', 1, true), "F Flintback is a golem")
+local flintback_text = read_text("mods/ENTITIES/grug_mobs/flintback.lua")
 local VIEW = {["grug_mobs:giant_spider"] = tonumber(read_text("mods/ENTITIES/grug_mobs/spider.lua"):match("view_range = (%d+)")),
-	["grug_mobs:stone_golem"] = tonumber(golem_text:match("view_range = (%d+)"))}
-VIEW["grug_mobs:flintback"] = VIEW["grug_mobs:stone_golem"]
-check(VIEW["grug_mobs:giant_spider"] == 12 and VIEW["grug_mobs:stone_golem"] == 16, "F view ranges read")
+	["grug_mobs:stone_golem"] = tonumber(golem_text:match("view_range = (%d+)")),
+	["grug_mobs:flintback"] = tonumber(flintback_text:match("view_range = (%d+)"))}
+check(VIEW["grug_mobs:giant_spider"] == 12 and VIEW["grug_mobs:stone_golem"] == 16 and
+	VIEW["grug_mobs:flintback"] == 16, "F view ranges read")
 -- A mob's look starts at its object's place + 1: its feet less the collision box's floor
--- (spider.lua -0.75; golem.lua -1, times 1.4 for an elite and the boss: levels.lua).
-local EYE = {["grug_mobs:giant_spider"] = 1.75, ["grug_mobs:stone_golem"] = 2.4, ["grug_mobs:flintback"] = 2.4}
+-- (spider.lua -0.75; golem.lua -1, times 1.4 for an elite: levels.lua; Flintback's
+-- body has its feet at its origin, boss_bodies.lua).
+local EYE = {["grug_mobs:giant_spider"] = 1.75, ["grug_mobs:stone_golem"] = 2.4, ["grug_mobs:flintback"] = 1}
 local count = {normal = 0, elite = 0, boss = 0}
 local by_family = {}
 local packs, spots = {}, {}
@@ -529,9 +531,9 @@ local lua_rule = read_file("mods/PLAYER/grug_quests/validate.lua"):match("V%.EXP
 local py_rule = read_file("tools/r28_design/validate.py"):match('EXPEDITION_TARGETS = {"flintback": (%d+)}')
 eq(tonumber(lua_rule), row.level, "I the game's validator")
 eq(tonumber(py_rule), row.level, "I the design validator")
--- The boss: a golem's body, its name fixed over 20-69.
-local golem = read_file("mods/ENTITIES/grug_mobs/golem.lua")
-check(golem:find('register_mob("grug_mobs:flintback", flintback)', 1, true), "I Flintback is registered")
+-- The boss: his own file (Round 89.2), his name fixed over 20-69.
+local flintback_file = read_file("mods/ENTITIES/grug_mobs/flintback.lua")
+check(flintback_file:find('register_mob("grug_mobs:flintback", flintback)', 1, true), "I Flintback is registered")
 local names_text = read_file("mods/ENTITIES/grug_mobs/data/names.json")
 check(names_text:find('"world/flintback/L20-69": "Flintback"', 1, true), "I the name's slot")
 -- Every mob of the Seam is named at every level, the boss by its one name (names_core).

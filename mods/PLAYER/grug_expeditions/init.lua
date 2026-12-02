@@ -94,6 +94,9 @@
 --   open_registrar(player, entity)  the registrar's window; false for a player it
 --                              does not serve
 --
+-- A boss's skills (Round 89.2, boss_skills.lua and packs.lua): grug_mobs.expedition_*
+-- calls, listed in the module guide's "Boss skills".
+--
 -- Hooks:
 --   register_on_ready(function(run))           the box is written; set meta here
 --   register_on_end(function(run, reason))     "empty" (10 minutes), "joined_party"
@@ -143,6 +146,7 @@ assert(loadfile(path .. "/runs.lua"))(catalogue, preparation)
 dofile(path .. "/encounters.lua")
 dofile(path .. "/navigation.lua")
 dofile(path .. "/traps.lua")
+dofile(path .. "/boss_skills.lua")
 dofile(path .. "/particles.lua")
 dofile(path .. "/guard.lua")
 dofile(path .. "/respawn_lock.lua")

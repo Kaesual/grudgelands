@@ -40,10 +40,10 @@ import walkgrid  # noqa: E402
 NAMES = ("stilled_seam", "second_shift", "last_mint")
 SPREAD = ((0, 0), (3, 0), (-3, 0), (0, 3), (0, -3), (3, 3), (-3, 3), (3, -3), (-3, -3))
 # tools/r74_nav/portable_test.lua WIDTH: the larger side of each roster mob's box.
-WIDTH = {"grug_mobs:giant_spider": 2.1, "grug_mobs:stone_golem": 0.6, "grug_mobs:flintback": 0.6,
+WIDTH = {"grug_mobs:giant_spider": 2.1, "grug_mobs:stone_golem": 0.6, "grug_mobs:flintback": 1.357,
          "grug_mobs:lava_flan": 1.0, "grug_mobs:ember_wisp": 0.4, "grug_mobs:land_guard": 1.0,
-         "grug_mobs:duewarden": 1.0, "grug_mobs:zombie": 0.6, "grug_mobs:skeleton_raider": 0.6,
-         "grug_mobs:auditor_nemm": 0.6}
+         "grug_mobs:duewarden": 1.179, "grug_mobs:zombie": 0.6, "grug_mobs:skeleton_raider": 0.6,
+         "grug_mobs:auditor_nemm": 0.657}
 
 
 def class_of(width):

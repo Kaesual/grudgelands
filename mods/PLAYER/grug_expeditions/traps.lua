@@ -603,11 +603,34 @@ function T.strike(run, pos, opts)
 	return handle
 end
 
+-- Takes back a strike (this file) or a boss skill's handle (boss_skills.lua, whose
+-- handles carry their own `stop`).
 function T.cancel(handle)
-	if handle then handle.cancelled = true end
+	if not handle then return end
+	handle.cancelled = true
+	if handle.stop then handle.stop() end
 end
 
--- Auditor Nemm's marked spot (The Second Shift; grug_mobs skeleton_raider.lua asks these
+-- The traps' own rules for a boss's skill (boss_skills.lua, Round 89.2), not copies.
+T.hurt = hurt
+T.clear_between = clear_between
+T.body_distance = body_distance
+T.play = play
+T.cell_of = cell_of
+
+-- Whether `cell` is the cell of a floor trap of `run` that has fired: its mark belongs
+-- there. A brand that lay over it when it first fired (the mark is written only into
+-- air) gives the cell back as the mark (boss_skills.lua).
+function T.fired_at(run, cell)
+	local state = states[run]
+	for _, trap in ipairs(state and state.floors or {}) do
+		if trap.revealed and vector.equals(trap.cell, cell) then return true end
+	end
+	return false
+end
+T.MARK = MARK
+
+-- Auditor Nemm's marked spot (The Second Shift; grug_mobs auditor_nemm.lua asks these
 -- two): a strike in the boss's own run at `pos`, or nil outside it. The hit is taken
 -- back when the boss is gone, dead or evading home by then; one that had a player in
 -- its area is an attack of the boss for the bosses' 15 s rule (grug_mobs.boss_attacked,

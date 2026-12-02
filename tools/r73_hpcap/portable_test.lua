@@ -8,7 +8,7 @@
 -- of grug_core/tag_carrier.lua refresh_hp_bar, out of grug_core/combat.lua format_k
 -- and out of grug_abilities/kits_warrior.lua health_share; the fake object clamps
 -- `hp_max` as the engine does. Checks:
---   A  Auditor Nemm at level 60 (113,232 HP): the property is written as 65,535, a
+--   A  Auditor Nemm at level 60 (72,792 HP): the property is written as 65,535, a
 --      hit leaves design minus the hit, the nametag, infotext and health bar show it;
 --   H  the leash reset (also idle regen's path) and feeding heal to the design max;
 --   L  a level change keeps the wounded fraction above the engine limit;
@@ -106,9 +106,9 @@ dofile(repo .. "/mods/ENTITIES/grug_mobs/levels.lua")
 grug_mobs.ensure_tag_carrier = function(self) return self.object end
 local NEMM = "grug_mobs:auditor_nemm"
 local BOAR = "grug_mobs:boar"
--- Round 73 BOSSHP: Nemm x14 (it was x20), the dragons 100,000 (it was 30,000); the
--- numbers below follow (the user, 2026-11-10).
-grug_mobs.register_level_cfg(NEMM, {_grug_tier = "elite", _grug_hp_scale = 14})
+-- Round 73 BOSSHP: the dragons 100,000 (it was 30,000; the user, 2026-11-10); Round
+-- 89.2: Nemm x9 (x14 since Round 73, x20 before); the numbers below follow.
+grug_mobs.register_level_cfg(NEMM, {_grug_tier = "elite", _grug_hp_scale = 9})
 grug_mobs.register_level_cfg(BOAR, {})
 local DRAGON = "grug_mobs:ice_dragon"
 grug_mobs.register_level_cfg(DRAGON, {_grug_tier = "boss", _grug_fixed_level = 70})
@@ -220,20 +220,22 @@ end
 local function boss_hp(level, scale)
 	return math.floor((grug_mobs.stats_for(level, "elite")) * scale + 0.5)
 end
-eq(boss_hp(60, 14), 113232, "D Nemm at 60")
-eq(boss_hp(69, 14), 147308, "D Nemm at 69")
-eq(boss_hp(40, 14), 53592, "D Nemm at 40, its lowest level, is below the limit")
-check(boss_hp(44, 14) <= U16_MAX and boss_hp(45, 14) > U16_MAX, "D Nemm crosses it at 45")
-eq(boss_hp(60, 14), 113232, "D the Duewarden at 60")
-eq(boss_hp(69, 14), 147308, "D the Duewarden at 69")
-check(boss_hp(60, 8) <= U16_MAX and boss_hp(61, 8) > U16_MAX, "D Flintback crosses it at 61")
+eq(boss_hp(60, 9), 72792, "D Nemm at 60")
+eq(boss_hp(69, 9), 94698, "D Nemm at 69")
+eq(boss_hp(40, 9), 34452, "D Nemm at 40, its lowest level, is below the limit")
+check(boss_hp(56, 9) <= U16_MAX and boss_hp(57, 9) > U16_MAX, "D Nemm crosses it at 57")
+-- Round 89.2 DUE: 9 elites' HP (was 14), still above the limit at every level.
+eq(boss_hp(60, 9), 72792, "D the Duewarden at 60")
+eq(boss_hp(69, 9), 94698, "D the Duewarden at 69")
+-- Round 89.2 FLINT: Flintback x8 -> x6 (his skills carry the fight): below it through 69.
+check(boss_hp(69, 6) <= U16_MAX, "D Flintback stays below it through his top level 69")
 eq((grug_mobs.stats_for(70, "boss")), 100000, "D a dragon is above it")
 check(boss_hp(70, 3) == 32436 and boss_hp(65, 3) == 28203 and
 	(grug_mobs.stats_for(70, "elite")) * 1.5 <= U16_MAX,
 	"D no King (x3), General (x3), leader or rift boss reaches it")
-for file, scale in pairs({["skeleton_raider.lua"] = "nemm._grug_hp_scale = 14",
-		["land_guard.lua"] = "duewarden._grug_hp_scale = 14",
-		["golem.lua"] = "flintback._grug_hp_scale = 8"}) do
+for file, scale in pairs({["auditor_nemm.lua"] = "_grug_hp_scale = 9",
+		["duewarden.lua"] = "local HP_SCALE = 9",
+		["flintback.lua"] = "local HP_SCALE = 6"}) do
 	check(read("mods/ENTITIES/grug_mobs/" .. file):find(scale, 1, true) ~= nil,
 		"D " .. file .. " keeps " .. scale)
 end
@@ -243,71 +245,71 @@ end
 -- ---------------------------------------------------------------------------
 local nemm = activate(NEMM, nil, {_grug_spawn_level = 60})
 grug_mobs.ensure_init(nemm)
-eq(nemm.hp_max, 113232, "A1 the game's max is the design HP")
-eq(nemm.health, 113232, "A1 full health")
+eq(nemm.hp_max, 72792, "A1 the game's max is the design HP")
+eq(nemm.health, 72792, "A1 full health")
 eq(nemm.object.hp_writes[#nemm.object.hp_writes], U16_MAX,
 	"A2 the property is written as the engine's limit, never above it")
 eq(nemm.object.props.hp_max, U16_MAX, "A2 the engine property")
 hit(nemm, 1234)
-eq(nemm.health, 113232 - 1234, "A3 a hit leaves design minus the hit (it was 65,535)")
-eq(tags[nemm.object], "Elite Auditor Nemm [Lv 60] 112k/113k", "A4 the nametag shows both numbers")
-check(infotext(nemm):find("Health: 111998 / 113232", 1, true) ~= nil, "A5 the infotext's max")
-eq(bar_percent(nemm), 99, "A6 the health bar after the first hit")
-hit(nemm, 55382)
-eq(nemm.health, 56616, "A7 a second hit")
+eq(nemm.health, 72792 - 1234, "A3 a hit leaves design minus the hit (it was 65,535)")
+eq(tags[nemm.object], "Elite Auditor Nemm [Lv 60] 72k/73k", "A4 the nametag shows both numbers")
+check(infotext(nemm):find("Health: 71558 / 72792", 1, true) ~= nil, "A5 the infotext's max")
+eq(bar_percent(nemm), 98, "A6 the health bar after the first hit")
+hit(nemm, 35162)
+eq(nemm.health, 36396, "A7 a second hit")
 eq(bar_percent(nemm), 50, "A7 the bar at half")
-eq(tags[nemm.object], "Elite Auditor Nemm [Lv 60] 57k/113k", "A7 the nametag at half")
+eq(tags[nemm.object], "Elite Auditor Nemm [Lv 60] 36k/73k", "A7 the nametag at half")
 nemm.health = nemm.hp_max + 5000
 nemm:check_for_death("heal")
-eq(nemm.health, 113232, "A8 health above the game's max is clamped to it")
+eq(nemm.health, 72792, "A8 health above the game's max is clamped to it")
 
 -- ---------------------------------------------------------------------------
 -- H  heals: the leash reset (and idle regen through it) and feeding.
 -- ---------------------------------------------------------------------------
-hit(nemm, 100000)
+hit(nemm, 60000)
 leash_heal(nemm)
-eq(nemm.health, 113232, "H1 the reset heals to the design max")
+eq(nemm.health, 72792, "H1 the reset heals to the design max")
 hit(nemm, 1)
-eq(nemm.health, 113231, "H1 and the next hit does not clamp it to 65,535")
+eq(nemm.health, 72791, "H1 and the next hit does not clamp it to 65,535")
 nemm.child = true -- feed_tame's shortest path: heal, then return
 check(feed_tame(api_env.mobs, nemm, {get_player_name = function() return "p" end}, 8) == true,
 	"H2 feeding runs")
-eq(nemm.health, 113232, "H2 feeding heals to the design max, not above")
+eq(nemm.health, 72792, "H2 feeding heals to the design max, not above")
 eq(nemm.object.hp, U16_MAX, "H2 the engine's own HP stays at its limit")
 nemm.child = nil
 
 -- ---------------------------------------------------------------------------
 -- L  a level change keeps the wounded fraction.
 -- ---------------------------------------------------------------------------
-hit(nemm, 113232 - 56616) -- exactly half
+hit(nemm, 72792 - 36396) -- exactly half
 grug_mobs.relevel(nemm, 69)
-eq(nemm.hp_max, 147308, "L1 the new max")
-eq(nemm.health, 73654, "L1 half of the new max (the old max was read, not 65,535)")
+eq(nemm.hp_max, 94698, "L1 the new max")
+eq(nemm.health, 47349, "L1 half of the new max (the old max was read, not 65,535)")
 eq(nemm.object.props.hp_max, U16_MAX, "L1 the property still at the limit")
-eq(tags[nemm.object], "Elite Auditor Nemm [Lv 69] 74k/147k", "L1 the nametag")
+eq(tags[nemm.object], "Elite Auditor Nemm [Lv 69] 47k/95k", "L1 the nametag")
 
 -- ---------------------------------------------------------------------------
 -- S  save and reload.
 -- ---------------------------------------------------------------------------
-hit(nemm, 3654) -- 70000 left
+hit(nemm, 2349) -- 45000 left
 local saved = nemm:mob_staticdata()
-eq(saved.hp_max, 147308, "S1 the save carries the game's max")
-eq(saved.health, 70000, "S1 and the health")
+eq(saved.hp_max, 94698, "S1 the save carries the game's max")
+eq(saved.health, 45000, "S1 and the health")
 local back = activate(NEMM, saved)
-eq(back.hp_max, 147308, "S2 the max is back on the mob before its first tick")
+eq(back.hp_max, 94698, "S2 the max is back on the mob before its first tick")
 eq(back.object.props.hp_max, U16_MAX, "S2 the property at the limit")
-eq(back.health, 70000, "S2 a wounded boss stays wounded")
+eq(back.health, 45000, "S2 a wounded boss stays wounded")
 hit(back, 500) -- e.g. an environment tick before the first do_custom
-eq(back.health, 69500, "S3 a hit before the first tick keeps the health")
+eq(back.health, 44500, "S3 a hit before the first tick keeps the health")
 local writes = #back.object.hp_writes
 grug_mobs.ensure_init(back)
-eq(back.health, 69500, "S4 the first tick changes nothing")
-eq(back.hp_max, 147308, "S4 the max")
+eq(back.health, 44500, "S4 the first tick changes nothing")
+eq(back.hp_max, 94698, "S4 the max")
 eq(#back.object.hp_writes, writes, "S4 steady state: no property write")
 saved = back:mob_staticdata()
 saved.health = 0
 local rolled = activate(NEMM, saved)
-eq(rolled.health, 147308, "S5 a saved boss at 0 rolls hp_min..hp_max without an error")
+eq(rolled.health, 94698, "S5 a saved boss at 0 rolls hp_min..hp_max without an error")
 -- A save from before the game kept the max on the mob (0.72.2, two reload cycles):
 -- no hp_max at all; the first tick re-derives it.
 saved = back:mob_staticdata()
@@ -315,15 +317,15 @@ saved.hp_max = nil
 local old = activate(NEMM, saved)
 eq(old.hp_max, nil, "S6 an old save without the max")
 grug_mobs.ensure_init(old)
-eq(old.hp_max, 147308, "S6 the first tick re-derives it")
-eq(old.health, 69500, "S6 and keeps the health")
+eq(old.hp_max, 94698, "S6 the first tick re-derives it")
+eq(old.health, 44500, "S6 and keeps the health")
 
 -- ---------------------------------------------------------------------------
 -- W  the warrior's below-30 % test.
 -- ---------------------------------------------------------------------------
-back.health = 40000
-check(math.abs(health_share(back.object) - 40000 / 147308) < 1e-12,
-	"W1 the share of the game's max (27.2 %, it read 61 %)")
+back.health = 25000
+check(math.abs(health_share(back.object) - 25000 / 94698) < 1e-12,
+	"W1 the share of the game's max (26.4 %, it read 38 %)")
 
 -- ---------------------------------------------------------------------------
 -- G  a dragon: the flat boss tier above the limit, and the enrage line it reads

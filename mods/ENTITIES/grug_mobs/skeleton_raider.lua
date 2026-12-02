@@ -11,7 +11,7 @@
 -- stamp are REUSED from skeleton_archer.lua (which registers them and which
 -- init.lua loads first) — the two archers must not have two projectiles.
 
--- A fresh definition each call: Auditor Nemm (below) is built on the same body.
+-- The definition (Auditor Nemm was built on it until Round 89.2: auditor_nemm.lua).
 local function raider_def(description)
 	return {
 		description = description,
@@ -97,49 +97,3 @@ local function raider_def(description)
 end
 
 grug_mobs.register_mob("grug_mobs:skeleton_raider", raider_def("Skeleton Raider"))
-
---
--- Auditor Nemm (Round 72): the boss of The Second Shift, the level 40-69 Expedition
--- (docs/planning/round72-second-shift.md), on the Skeleton Raider's body, bow and
--- attacks: no adds, no phases, no new look, no spawn row. grug_expeditions places it by
--- its template's boss marker, as an elite at the run's level (the elite's wind-up comes
--- with the tier); the HP factor (tools/r72_shift/balance.py) and one signature set it
--- apart. Every MARK_EVERY seconds of a fight it marks its current target's floor
--- position once, and the floor trap's ring and hit fall there (grug_expeditions
--- traps.lua through grug_mobs.expedition_mark): one position, one delayed hit. Its reset
--- or death takes a pending hit back. It stands in its court until someone comes, sees
--- the whole court, and drops nothing: the reward room pays.
---
-local nemm = raider_def("Auditor Nemm")
-nemm.clock = "any"
--- x14 since Round 73 BOSSHP (the user, 2026-11-10; it was x20).
-nemm._grug_hp_scale = 14
-nemm.walk_chance = 0
-nemm.view_range = 20
-nemm.drops = {}
-
-local MARK_EVERY = 12
-
--- The signature's clock, while it fights a player: a reset (no target, the evade home)
--- or a death cancels a hit still pending.
-nemm.do_custom = function(self, dtime)
-	local t = self.temp
-	local target = self.attack
-	local fighting = t and not t.grug_evading and self.state == "attack" and (self.health or 0) > 0
-		and target and core.is_player(target) and target:get_hp() > 0
-	if not fighting then
-		if t and t.grug_nemm_mark and grug_mobs.expedition_unmark then
-			grug_mobs.expedition_unmark(t.grug_nemm_mark)
-		end
-		if t then t.grug_nemm_mark, t.grug_nemm_clock = nil, nil end
-		return
-	end
-	t.grug_nemm_clock = (t.grug_nemm_clock or MARK_EVERY) - dtime
-	if t.grug_nemm_clock > 0 then return end
-	t.grug_nemm_clock = MARK_EVERY
-	if grug_mobs.expedition_mark then
-		t.grug_nemm_mark = grug_mobs.expedition_mark(self, target:get_pos())
-	end
-end
-
-grug_mobs.register_mob("grug_mobs:auditor_nemm", nemm)

@@ -331,12 +331,41 @@ Expedition's name. An arrival hides the unloaded room behind one second of black
   `boss_room_min` and `boss_room_max`), so it pursues nobody into a passage and a ledge is
   no safe spot. A player who leaves the room leaves its list; alone they reset it at once,
   otherwise only a Taunt within 3 s keeps the fight. **15 s without an attack** reset it
-  too; a trap's hit is no attack, the boss's own marked spot with a player in its area is.
+  too; a trap's hit is no attack, a skill of the boss's with a player in its area is, and
+  so is the end of a roll Flintback travelled, hit or not.
   Its reset is the wipe
   ([full rules](combat_stats.md), §4 "Kings and bosses"). Its death gives
   **credit only**: no 24-hour lockout, no direct reward and no drops at all, coin bag
   included; the chest pays. There is no other lockout timer: the run's length is the
   limiter ([world.md](world.md) R4). Credit counts per Expedition, at any of its levels.
+- **Boss skills** (Round 89.2, the user, 2026-11-29; [plan](../planning/round89.2-plan.md)
+  §2 and §3; the mechanics in [combat_stats](combat_stats.md) §3 "Boss skills"): each
+  boss has a body of his own and skills the party answers by moving: leave a ring, step
+  off a line, walk a marked player out of the group, take cover, move him off his brand.
+  Each boss's skills are in his section (§13–§15).
+  - **Mistakes are expensive, never an instant death.** A skill's hit is a share of the
+    run level's neutral pool on the traps' damage path (dodge, armour, absorbs): 45 % for
+    a rock, a marked spot and a wage brand, 50 % for the press, 60 % for the roll, 15 %
+    a second on a floor brand. One skill hits a player once however many of its areas
+    reach them. An ungeared Priest (0.8 of the pool) survives any one skill from full
+    health; two in a row without a heal between can kill one.
+  - **One skill at a time:** a skill winds up or runs while the next waits, 2 s after the
+    end of the one before; a wind-up pauses his ordinary swings and shots. What a skill
+    leaves in the world (a brand, living adds) does not hold the next one back.
+  - **The warning line:** a skill the party must answer is announced by one line in the
+    middle of the screen for about 3 s, with the dragons' wind-up growl, to the players
+    of his fight only (the living players on his list who stand in his room). Nemm's marked
+    spot and Duewarden's die strike have none: their ring and wind-up are the warning.
+    With particles off the rings and the roll's line are not drawn; the line and the
+    body's clip stay, and a brand and a mark are no particles.
+  - **Adds are allowed and belong to one attempt.** They join his fight at the
+    template's named places, at the run's level, give no experience, drop nothing and
+    change nobody's credit for the boss; a lost one is not replaced, and a wipe, a reset
+    and his death remove them. The next attempt calls its own.
+  - **A reset and a death take back** what his skills left: pending rings and rocks,
+    marks, brands, adds and Duewarden's heated look. The next attempt fights from full
+    health with its skill clocks anew. The room as his range, the one-way window, the
+    Taunt and the 15 s rule (above) are unchanged and run through every skill.
 
 ### Traps
 
@@ -469,7 +498,39 @@ story, the floor plan and the texts.
   most).
 - **Mobs:** 12 spiders, 3 elite golems and the boss, and the armed ambush's 2 spiders.
   Spiders have 384 HP at 20, 2,696 at 60 and 3,507 at 69; elites 1,152, 8,088 and 10,522;
-  Flintback 8 × an elite's: 9,216, 64,704 and 84,176. Every mob keeps its name at every level; Flintback's is one fixed name.
+  Flintback 6 × an elite's (8 before Round 89.2): 6,912, 48,528 and 63,132. Every mob keeps its name at every level; Flintback's is one fixed name.
+- **Flintback (Round 89.2, `grug_mobs/flintback.lua`):** the living back wall on a body of
+  his own, the Seam Mantle, without the elite's gold tint. Between his skills he fights as
+  the golems do: rocks at range, melee when close; his contact run stops 1.5 nodes off,
+  so his snout stays short of the tank. Two skills, one at a time (the boss kit,
+  [combat_stats](combat_stats.md) §3 "Boss skills"), each announced by a line in the
+  middle of the screen to the players of his fight; no elite wind-up.
+  - *Rockfall*, every 18 s: "The dome groans above Flintback." He stamps (1 s); a ring
+    lies under each player of his fight and one on a random cell of his floor, and 1.5 s
+    later a rock falls into each: 45 % of the run level's neutral pool on the traps'
+    damage path, once per player however many rings they stand in. He holds still until
+    the rocks have fallen.
+  - *The roll*, first after 12 s, then every 25 s: "Flintback curls up and turns toward
+    <name>." (the player of his fight farthest from him). He curls up for 2 s facing
+    them; the straight line he will travel lies on the floor meanwhile (two glowing rails
+    at the rolled body's edges, 1.8 nodes apart) and does not follow anyone. Then he rolls
+    it at 10 nodes a second, over floor and single steps, until a wall, a drop, lava or
+    his court's edge stops the whole body. Every player the body passes is hit once for
+    60 % and thrown aside. Then he is dazed for 1.5 s: no attack, no turning, damage as
+    always. With no room to roll (a wall or a step beside him) he is dazed at once,
+    without the line.
+  - A missed skill costs nothing; a skill that had a player in its area, and the end of
+    every roll he travelled (a roll of no length is no attack), is his attack for the
+    15 s rule. A wipe, a reset and his death take back every
+    pending ring. An ungeared Priest survives either hit from full health (75 % of their
+    health for the roll, 56 % for a rock); a roll and a rock in a row without a heal
+    between would not be survived (131 %), and one skill always waits 2 s after the other.
+  - *The court for the roll* (`tools/r892_flint`, on the built template): his floor is
+    506 cells for his 1.9-node body. From his marker the lines run 6.5 to 13.5 nodes
+    toward the eight sides. Of about 2,000 lines between two cells of his floor at least
+    6 nodes apart, the median is 10 nodes, half reach the target's place and a third stop
+    within 3 nodes (the uneven floor's drops and the rim's walls). Standing against a
+    wall or in a corner he cannot roll at all. No line crosses lava or leaves his floor.
 - **Ore:** eight shared places per run, five ore and three gem, of the run's tier (§1).
 - **Chest, per player:** 1 Uncommon (blue) item, at 25 % a Rare (yellow) item, both at the
   run's level as item level, and a bag of 10 × a kill's coin bag at the run's level. The
@@ -477,9 +538,11 @@ story, the floor plan and the texts.
   Glands at every level; 1–2 Coarse Spider Silk at 21–30, Layered Spider Web at 31–40, Glass
   Spider Silk at 51–69; 1–2 Venom Sacs at 50 % at 31–40 and always at 41–50.
 - **Balance** (`tools/r71_l20/balance.py`, modelled): up to 60 every level plays as 20 does,
-  a run about 9.3 minutes with the ambush. At 61–69 the level malus stretches packs and
-  boss: at 69 a run is about 14.4 minutes, the boss about 4.8, and the tank takes about 2.9
-  times the damage of level 20 in pools. The ambush's two spiders take half the time of
+  a run about 8.8 minutes with the ambush, Flintback about 1.5 (2.0 at 8 × before Round
+  89.2). At 61–69 the level malus stretches packs and boss: at 69 a run is about 13.2
+  minutes, the boss about 3.6 (4.8 before), and the tank takes about 2.9 times the damage
+  of level 20 in pools. The model knows no skill: the time the party spends leaving rings
+  and lines is in its uptime, not measured. The ambush's two spiders take half the time of
   pack a (a third of a mean room pack) and deal 30 % of its damage.
 - **Quest:** "Party: The Stilled Seam", from the six guild leaders
   ([quests](quests.md)): kill Flintback once, at any of its levels. The Expedition stays
@@ -505,7 +568,7 @@ its books, order gone sour.
 | 1 Timekeeper's office | square and flat on purpose, plank floor and wainscot; the timekeeper's desk under shelves with the shift board, three rows of clerks' desks with candles, a sunken cart siding along the south wall, cobwebs; pack a: 3 raiders, 2 miners; 1 ore |
 | 2 Marking floor | terraces stepping down west in three levels, tally benches, a lava fall in the west wall; pack b: 3 raiders, 1 elite miner; 2 of 4 floor traps; 1 gem |
 | 3 Wage hall | bay c steps down a level from the entry, lit pay tables on the east wall; bay d's sunken pay floor two levels deep round the rock screen's south; bones; packs c and d, 3 raiders and 1 elite miner each; the bypass and 1 of 2 floor traps per bay |
-| 4 Audit court | a sunken audit floor round Nemm under a high ribbed canopy, the auditors' galleries west (two levels) and south; a lava fall in the north wall; Auditor Nemm, alone; 2 of 4 floor traps |
+| 4 Audit court | a sunken audit floor round Nemm under a high ribbed canopy, the auditors' galleries west (two levels) and south, where his shift change's two miners come in; a lava fall in the north wall; Auditor Nemm, alone; 2 of 4 floor traps |
 | 5 Store | flat and square on purpose: plank floor, lamp niches, coffers; chest, end waystone; 4 ore, 2 gem |
 
 - **Passages:** the arrival's cut bends over a hump with a niche; the trap gallery between
@@ -536,20 +599,37 @@ its books, order gone sour.
   (raider 16, miner 14, Nemm 20) and in sight, over the relief. No pack sees another; only
   cells of room 3's bypass are seen by both of its packs, so the party clears bay c before it
   walks there.
-- **Auditor Nemm:** an elite on the raider's body, bow and attacks, with 14 × an elite's HP
-  (20 × until Round 73, the user, 2026-11-10): 53,592 at 40, 113,232 at 60, 147,308 at 69. Every 12 s of a fight he marks his target's
-  spot: the floor trap's ring and hit there 1.5 s later. He sees the whole court and drops
-  nothing.
+- **Auditor Nemm** (Round 89.2, [plan](../planning/round89.2-plan.md) §3; `grug_mobs/auditor_nemm.lua`):
+  an elite on a body of his own, the Ledger Clerk (no elite tint), with 9 × an elite's HP (14 × from
+  Round 73, 20 × before): 34,452 at 40, 72,792 at 60, 94,698 at 69. He fights at range with the
+  raider's numbers, hurling glowing brands from his iron instead of arrows, sees the whole court and
+  drops nothing. His skills run one at a time (the boss kit, [combat_stats.md](combat_stats.md) §3):
+  - **Marked spot**, every 12 s of a fight: his target's spot, the floor trap's ring and its hit there
+    1.5 s later (45 % of the run level's pool); no warning line, the ring is the warning; he shoots on,
+    his shot clock untouched.
+  - **Wage brand**, every 20 s: a player of his fight who is not his current target carries a gold
+    ring and the status "Wage brand" for 4 s, named in the warning line "Auditor Nemm stares intensely
+    at <name>."; then it bursts at the carrier's feet on everyone within 3 nodes and in sight, 45 %
+    each, 25 % for a carrier with nobody else in it. He holds 1.2 s with his iron raised, then shoots
+    on; no marked spot falls into the 4 s. Skipped with nobody but his target in the fight; a carrier
+    who dies, logs out or leaves the court loses it without a burst.
+  - **Shift change**, once an attempt at half health: "Auditor Nemm rings the shift bell.", and 2 s
+    later two Buried Miners (normal, the run's level) join his fight from the auditors' galleries
+    (the template's places `shift_miner_west` and `shift_miner_south`, each a walk down to the court
+    floor). They give no experience and no loot and go at a wipe, a reset and his death.
+  - His elite wind-up stays with its numbers, under the same one-at-a-time rule.
+  A reset or his death takes back the pending spot, the brand and the miners.
 - **Ore:** eight shared places, five ore and three gem, of the run's tier (§1).
 - **Chest, per player:** 1 Uncommon item, at 25 % a Rare item, a bag of 10 × a kill's coin
   bag at the run's level, 3–5 of the tier's bone and 1–2 of its flesh: Drilled Bone and
   Leathery Flesh at 40–49, Siege Bone and Scorched Flesh at 50–59, Unquiet Bone and
   Salt-Cured Flesh at 60–69.
 - **Balance** (`tools/r72_shift/balance.py`, modelled): one normal per pack was added to the
-  plan's roster, then Nemm's HP set the run. At 14 × (Round 73): about 9 minutes at every
-  level up to 60, the boss about 2.7 of them; at 69 about 14 minutes, Nemm about 6.4, and the
-  tank takes about 2.9 times the damage of level 40 in pools (at 20 × it was about 10
-  minutes with a 3.9-minute boss, and 17 with 9.1 at 69). Round 73's longer drifts add about 8 s of walk.
+  plan's roster, then Nemm's HP set the run. At 9 × (Round 89.2, the skills' step-outs and the two
+  miners counted in his time): about 8.3 minutes at every level up to 60, the boss about 1.9 of them;
+  at 69 about 12.4 minutes, Nemm about 4.4 (at 14 × it was about 9 minutes with a 2.7-minute boss,
+  and 14.4 with 6.4 at 69; at 20 × about 10 minutes with a 3.9-minute boss, and 17 with 9.1 at 69).
+  Round 73's longer drifts add about 8 s of walk.
 - **Quest:** "Party: The Second Shift", level 40, from the six guild leaders: kill Auditor
   Nemm once, at any of its levels. The Expedition stays repeatable after the turn-in.
 
@@ -567,7 +647,7 @@ route, the packs, the boss, the lake, the press, the traps, the ore, the door an
 - **Size:** 128 × 64 × 128, The Stilled Seam's envelope mirrored on z. The floor is a
   height map from y 29 to 35 (the first air row), every change a stair (normal, inner,
   outer); the lake's tops and landings stand at 32, 24 nodes over its lava. Every walking
-  cell keeps 5 nodes of air (the tallest mob, an elite Sentinel or Duewarden at 3.66, plus
+  cell keeps 5 nodes of air (the tallest mob, an elite Sentinel at 3.66, plus
   one), the wisp rooms 5 to 7. Eight rooms in a line, no room type next to its own:
 
 | Room | Holds |
@@ -624,15 +704,39 @@ route, the packs, the boss, the lake, the press, the traps, the ore, the door an
   the wisp rooms' seven nodes of air. The Seeps' Emberglass, the Wisps' Emberglass and the
   Sentinel's Rough Diamond go through the Expedition's drop filter: Slime Gel and Heavy
   Leather stay.
-- **Duewarden:** the Bedrock Sentinel's body, melee and signalled frontal slam (the elite
-  tier's), 14 × an elite's HP: 113,232 at 60, 147,308 at 69. No adds, no phases. His hall
-  inside the envelope (48, 8)–(79, 39) is his range; traps never hurt him and never count
-  as his attack. One fixed name over 60–69.
+- **Duewarden** (Round 89.2, `grug_mobs/duewarden.lua`): the Walking Die, a slab 3.2
+  nodes tall and 2.7 wide with furnace slits ([round89.2-plan.md](../planning/round89.2-plan.md)
+  §3), melee, 9 × an elite's HP: 72,792 at 60, 94,698 at 69. His skills, one at a time:
+  - *Die strike:* the elite tier's signalled frontal hit (2 s wind-up, the x3 hit, the
+    next 10 s after it, only with a target in melee reach). Where it lands a glowing
+    brand of 2.5 nodes lies on the floor for 20 s and costs 15 % of the run level's
+    neutral pool a second to whoever stands on it, so about two lie at a time and the
+    tank moves him. No brand shields a player from the next die strike (its sight test
+    is the traps' rule).
+  - *The press,* first after 20 s of fight, then every 30 s: the line "The eyes of the
+    press flare up.", the two emberglass eyes in the press's face flare, and 4 s later
+    heat sweeps the hall: every player of the run in it whom either eye sees takes 50 %,
+    once. The sight runs from the open cell before each eye (template places
+    `press_eye_west`, `press_eye_east`) to the player's feet + 1.2. The four columns are
+    the cover: of 730 floor cells 66 are hidden from both eyes, a patch of 10 to 15
+    behind each column (55 cells, 13 to 14 nodes from the arena's middle) and 8 under
+    the arena's north rim round his marker, one a node from it, besides two cells in the
+    west passage's mouth and one at (71, 25) (`tools/r892_due` draws the map). The heat
+    in the client is a fan of hot motes from each eye that stops where it meets a node.
+  - *Dues* at 70 % and 40 % of his health: the line "Duewarden calls in what he is
+    owed.", then Ember Wisps (normal, the run's level) join his fight from the places
+    `dues_west` and `dues_east` at the press's flanks until two are alive. Each living
+    one heats him: his melee and die strike deal 20 % more and one more furnace slit
+    glows.
+  A wipe, a reset and his death take back the brands and the adds and cool his body.
+  His hall inside the envelope (48, 8)–(79, 39) is his range; traps never hurt him and
+  never count as his attack. One fixed name over 60–69.
 - **Ore:** eight shared places, five ore and three gems: Abyssal Crystal and Diamond at T6.
 - **Chest, per player:** 1 Uncommon item, at 25 % a Rare item, both at the run's level, a
   bag of 10 × a kill's coin bag, 3–5 Stone Core, 1–2 Slime Gel.
-- **Balance** (`tools/r72_mint/balance.py`, modelled): a run at 60 about 11 minutes, at 69
-  about 16, the ambush under a minute, Duewarden about 2.5 and 6 minutes; traps and deaths
+- **Balance** (`tools/r72_mint/balance.py`, modelled): a run at 60 about 10 minutes, at 69
+  about 14, the ambush under a minute, Duewarden about 1.6 and 3.8 minutes (Round 89.2;
+  his skills' hold, the press's wind-up and the adds are not modelled); traps and deaths
   come on top.
 - **Quest:** "Party: The Last Mint" at level 60, from the six guild leaders: kill Duewarden
   once, at any of its levels.

@@ -590,8 +590,11 @@ grug_abilities.register_ability({
 							grug_core.mark_nova_root(obj, root_time)
 						end
 					elseif ent and (ent.health or 0) > 0 and obj:get_pos() then
-						grug_mobs.root(ent, root_time)
-						ent._grug_nova_left = math.max(ent._grug_nova_left or 0, root_time)
+						-- A boss refuses the root (init.lua), and then the
+						-- frost look too.
+						if grug_mobs.root(ent, root_time) then
+							ent._grug_nova_left = math.max(ent._grug_nova_left or 0, root_time)
+						end
 					end
 					if shock > 0 and not readied then
 						readied = grug_classes.open_window(user, "cold_shock",

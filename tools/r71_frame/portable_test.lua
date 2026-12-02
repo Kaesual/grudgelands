@@ -389,7 +389,9 @@ end
 local load_file = dofile
 local SISTERS = {["guard.lua"] = true, ["registrar.lua"] = true, ["encounters.lua"] = true,
 	["chest.lua"] = true, ["loot.lua"] = true, ["traps.lua"] = true, ["particles.lua"] = true,
-	["navigation.lua"] = true, ["respawn_lock.lua"] = true}
+	["navigation.lua"] = true, ["respawn_lock.lua"] = true,
+	-- Round 89.2: boss_skills.lua needs traps.lua and packs.lua (r892_room).
+	["boss_skills.lua"] = true}
 _G.dofile = function(file)
 	if not SISTERS[file:match("[^/]+$")] then return load_file(file) end
 end

@@ -116,6 +116,10 @@ BRAND = [
     "....##.#....",
 ]
 BRAND_TOP = 44
+# Round 89.2 DUE: the named places of Duewarden's skills (press() writes them): the press's
+# eyes, west and east, and where the dues' Ember Wisps join his fight.
+EYES = ("press_eye_west", "press_eye_east")
+DUES = {"dues_west": (52, 14), "dues_east": (76, 14)}
 # Ore and gem: one ore after pack a, one gem after pack c, four ore and two gems in the
 # store; each on a rock plinth at the wall, hull behind.
 ROUTE_ORE, ROUTE_GEM = (76, 98), (119, 11)
@@ -388,6 +392,13 @@ def press(t, floor):
         t.box(cx0, 28, cz0, cx1 - 1, 47, cz1 - 1, BASALT)
     t.place("boss_room_min", 48, FEET, 8)
     t.place("boss_room_max", 79, FEET, 39)
+    # Round 89.2 DUE: the press's two sight points, the open cell before each eye (the
+    # heat's sight line starts there, grug_mobs/duewarden.lua), and the two places the
+    # dues' Ember Wisps join his fight from, the floor at the press's flanks.
+    for name, x in zip(EYES, (x0 + 3, x1 - 4)):
+        t.place(name, x, FEET + 2, z1)
+    for name, (x, z) in DUES.items():
+        t.place(name, x, floor[x, z], z)
 
 
 def ore(t, floor, node, x, z):

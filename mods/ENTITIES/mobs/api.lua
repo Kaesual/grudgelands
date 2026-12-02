@@ -600,6 +600,11 @@ function mob_class:set_animation(anim, force)
 		temp.grug_punch_until = nil
 	end
 
+	-- GRUG PATCH (Round 89.2 KIT): a boss skill's clip (grug_mobs/boss_kit.lua
+	-- `temp.grug_kit_clip`) plays to the skill's end; nothing but the death
+	-- clip replaces it (a hit's "walk"/"injured" and the AI's writes wait).
+	if temp and temp.grug_kit_clip and anim ~= "die" then return end
+
 	local current = self.animation_current or ""
 	local anims = self.animation
 

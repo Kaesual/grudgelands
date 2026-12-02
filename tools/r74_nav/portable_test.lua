@@ -70,10 +70,10 @@ local NONE = W.NONE
 -- by the elite scale 1.4 (levels.lua; a boss spawns as an elite, packs.lua spawn). From
 -- the definitions' collisionbox (grug_mobs/*.lua).
 local WIDTH = {
-	["grug_mobs:giant_spider"] = 2.1, ["grug_mobs:stone_golem"] = 0.6, ["grug_mobs:flintback"] = 0.6,
+	["grug_mobs:giant_spider"] = 2.1, ["grug_mobs:stone_golem"] = 0.6, ["grug_mobs:flintback"] = 1.357,
 	["grug_mobs:lava_flan"] = 1.0, ["grug_mobs:ember_wisp"] = 0.4, ["grug_mobs:land_guard"] = 1.0,
-	["grug_mobs:duewarden"] = 1.0, ["grug_mobs:zombie"] = 0.6, ["grug_mobs:skeleton_raider"] = 0.6,
-	["grug_mobs:auditor_nemm"] = 0.6, ["grug_mobs:cave_bat"] = 0.5, ["grug_mobs:cave_crawler"] = 0.8,
+	["grug_mobs:duewarden"] = 1.179, ["grug_mobs:zombie"] = 0.6, ["grug_mobs:skeleton_raider"] = 0.6,
+	["grug_mobs:auditor_nemm"] = 0.657, ["grug_mobs:cave_bat"] = 0.5, ["grug_mobs:cave_crawler"] = 0.8,
 	["grug_mobs:bone_weevil"] = 0.8,
 }
 local function width_of(row)

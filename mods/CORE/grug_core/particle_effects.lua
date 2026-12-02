@@ -951,3 +951,61 @@ register("breach_hearth_smoke", {
 		shape = {"box", {-0.13, 0, -0.13}, {0.13, 0, 0.13}},
 		vel = {{0.46, 2.6, 0.06}, {0.64, 3.2, 0.24}}, exp = {3, 3}, size = {9, 24}})),
 })
+
+-- A boss's charge line (Round 89.2, grug_mobs/boss_kit.lua kit_charge): the
+-- line the body will travel, on the floor for the curl (frame.time, at most
+-- 3 s). One call per rail and per stretch of one floor height
+-- (frame.from..frame.to, world positions a little above the floor), frame.n
+-- motes evenly along it, at most 128 (the kit spaces them 0.6 nodes apart:
+-- two rails of a 40-node line are about 140 motes, alive for the curl only).
+register("boss_charge_line", function(frame)
+	local life = math.max(0.1, math.min(3, frame.time or 2))
+	return {single(math.max(1, math.min(128, frame.n or 2)), lit({color = "#ff6a1a",
+		fade = false, shape = {"line", "frame"}, exp = {life, life}, size = {3, 3}}))}
+end, {time = 2, n = 8, from = {x = 0, y = 0, z = 0}, to = {x = 4, y = 0, z = 0}})
+
+-- Flintback's rockfall (Round 89.2 FLINT, grug_mobs/flintback.lua): a rock from
+-- frame.height (at most 6 m) over a marked spot, falling straight for
+-- frame.time (the last part of the ring's warning) so that it lands with the
+-- ring's hit, then a few chips on the floor. One call per ring, three or four
+-- rings a skill: 9 particles each.
+register("flintback_rockfall", function(frame)
+	local life = math.max(0.1, math.min(1, frame.time or 0.4))
+	local height = math.min(frame.height or 5, 6)
+	return {
+		single(1, plain({at = "target", tex = "grug_mobs_rock.png",
+			shape = {"box", {0, height, 0}, {0, height, 0}},
+			vel = {{0, -height / life, 0}, {0, -height / life, 0}}, exp = {life, life},
+			size = {9, 11}, glow = 0})),
+		spawner(8, 0.05, plain({at = "target", tex = "grug_mobs_rock.png", after = life,
+			shape = {"disc", {0, 0.2, 0}, 0.4, false}, vel = {{-2, 2, -2}, {2, 4, 2}},
+			acc = {0, -12, 0}, exp = {0.4, 0.6}, size = {2.5, 3.5}, glow = 0})),
+	}
+end, {time = 0.4, height = 5})
+
+-- Duewarden's press (Round 89.2 DUE, grug_mobs/duewarden.lua), at each of the
+-- press's two eyes (caster = the eye's sight point, the open cell before the
+-- lamp). The flare for the 4 s of the call: a 1 s spawner whose motes stay
+-- up to 3 s. The heat at its end: a fan of hot motes thrown from the eye
+-- into the hall along frame.dir (the press's facing, an axis; the fan's
+-- side spread on the other axis), removed where they meet a node, so the
+-- columns throw a shadow (`collide`). 24 + 96 per eye, 240 for the press,
+-- over about 5 s, never two presses at once.
+register("boss_press_flare", {
+	spawner(24, 1, lit({color = "#ffb040", shape = {"sphere", {0, 0, 0}, 0.3},
+		vel = {{-0.15, -0.1, -0.15}, {0.15, 0.25, 0.15}}, exp = {2.5, 3}, size = {5, 8}})),
+})
+register("boss_press_heat", function(frame)
+	local d = frame.dir or {x = 0, z = 1}
+	-- Forward 8..13 nodes/s, sideways up to 10: the world box of that fan.
+	local f0, f1, side = 8, 13, 10
+	local function range(forward, across)
+		local a, b = forward * f0, forward * f1
+		local s = math.abs(across) * side
+		return math.min(a, b) - s, math.max(a, b) + s
+	end
+	local x0, x1 = range(d.x, d.z)
+	local z0, z1 = range(d.z, d.x)
+	return {spawner(96, 0.6, lit({color = "#ff6a24", shape = {"box", {-0.2, -0.3, -0.2}, {0.2, 0.3, 0.2}},
+		vel = {{x0, -0.6, z0}, {x1, 0.6, z1}}, exp = {1.4, 2.2}, size = {4, 7}, collide = true}))}
+end, {dir = {x = 0, y = 0, z = 1}})

@@ -156,6 +156,8 @@ local EXPECTED_KIND = {
 	deserter_mark = "debuff",
 	-- Round 78 ruling 2: the shared potion cooldown (grug_traders).
 	potion_cooldown = "neutral",
+	-- Round 89.2: a boss's mark on a player (grug_expeditions boss_skills.lua).
+	expedition_mark = "debuff",
 }
 
 -- A picture may be a texture modifier over a shipped emblem (Round 72.1, the

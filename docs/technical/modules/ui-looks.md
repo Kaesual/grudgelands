@@ -27,6 +27,9 @@ Sections: [UI and formspecs](#ui-and-formspecs), [Key presses](#key-presses), [T
   personal notice goes there too. Chat keeps deaths, rare sightings, boss
   and dragon warnings and the one-time no-weapon hint
   ([inventory_equipment.md](../../design/inventory_equipment.md) "Message feed").
+  A boss skill's warning to the players of its fight is neither: one line
+  below the flash line, `grug_core.warning_line(players, text)` (`feed.lua`,
+  the anchor `warning`, Round 89.2; [Boss skills](mobs.md#boss-skills)).
 - **Raw form fields are cut first (Round 81, audit X6-01):** the engine
   accepts up to 640 KiB of field data in one submit, and `string:trim()`
   (also inside `core.explode_textlist_event` and its kin) takes time that

@@ -5,7 +5,7 @@
 -- places and envelopes on a floor that is a height map (Round 73), the ore, the route for
 -- a player and a mob over the stairs, the packs, the ambush's size and the critters, the
 -- sight between packs, the traps and Auditor Nemm's marked spot on a fake engine whose
--- map is this template; Nemm's definition and clock; the quest and the names; then the
+-- map is this template (his definition and skills: tools/r892_nemm); the quest and the names; then the
 -- shared proof (tools/expedition_templates/proofs.lua) with every rule on. The engine
 -- half is tools/r72_shift/run.sh, the numbers tools/r72_shift/balance.py.
 -- Prints "R72 SHIFT PORTABLE PASS checks=<n>".
@@ -382,7 +382,8 @@ local RAIDER, MINER, BOSS = "grug_mobs:skeleton_raider", "grug_mobs:zombie", "gr
 local raider_text = read_file("mods/ENTITIES/grug_mobs/skeleton_raider.lua")
 local VIEW = {[RAIDER] = tonumber(raider_text:match("view_range = (%d+), %-%- it shoots")),
 	[MINER] = tonumber(read_file("mods/ENTITIES/grug_mobs/zombie.lua"):match("view_range = (%d+)")),
-	[BOSS] = tonumber(raider_text:match("nemm%.view_range = (%d+)"))}
+	[BOSS] = tonumber(read_file("mods/ENTITIES/grug_mobs/auditor_nemm.lua")
+		:match("view_range = (%d+), %-%- he sees the whole court"))}
 check(VIEW[RAIDER] == 16 and VIEW[MINER] == 14 and VIEW[BOSS] == 20, "F view ranges read")
 local waits = {}
 for _, row in ipairs(tpl.ambushes) do waits[row.room] = row end
@@ -802,60 +803,8 @@ do
 end
 core, grug_core, grug_expeditions, vector = nil, nil, nil, nil
 
--- K. Nemm's definition and clock, from skeleton_raider.lua on stubs.
-do
-	local defs = {}
-	grug_mobs = {register_mob = function(name, def) defs[name] = def end, stamp_arrow_damage = function() end}
-	mobs = {spawn = function() end}
-	local marks, unmarks = {}, {}
-	core = {is_player = function(o) return o and o.is_a_player end}
-	dofile(repo .. "/mods/ENTITIES/grug_mobs/skeleton_raider.lua")
-	local def = assert(defs[BOSS], "Nemm is registered")
-	local base = defs[RAIDER]
-	eq(def.mesh, base.mesh, "K the raider's body")
-	eq(def.arrow, base.arrow, "K the raider's bow")
-	eq(def.attack_type, base.attack_type, "K the raider's attacks")
-	eq(def.view_range, 20, "K sees the whole court")
-	eq(next(def.drops), nil, "K drops nothing")
-	eq(def.walk_chance, 0, "K stands in its court")
-	eq(def.clock, "any", "K no clock")
-	eq(def._grug_spawn_domains, nil, "K no spawn row")
-	check(base.do_custom == nil and base._grug_hp_scale == nil, "K the raider keeps its own")
-	eq(def._grug_hp_scale, tonumber(balance:match("HP_SCALE") and raider_text:match("nemm%._grug_hp_scale = (%d+)")),
-		"K the balance model reads the HP factor")
-	grug_mobs.expedition_mark = function(self, pos)
-		marks[#marks + 1] = {at = self._clock, pos = pos}
-		return {n = #marks}
-	end
-	grug_mobs.expedition_unmark = function(handle) unmarks[#unmarks + 1] = handle end
-	local target = {is_a_player = true, get_hp = function() return 10 end,
-		get_pos = function() return {x = 1, y = 2, z = 3} end}
-	local self = {temp = {}, state = "attack", attack = target, health = 100, _clock = 0}
-	for i = 1, 300 do -- 30 s of a fight in 0.1 s steps
-		self._clock = i / 10
-		def.do_custom(self, 0.1)
-	end
-	eq(#marks, 2, "K a mark every 12 s of a fight")
-	check(math.abs(marks[1].at - 12) < 0.25 and math.abs(marks[2].at - 24) < 0.25,
-		("K at 12 and 24 s: %.2f, %.2f"):format(marks[1].at, marks[2].at))
-	eq(marks[1].pos.x, 1, "K at the target's position")
-	self.temp.grug_evading = true -- the reset: home, evading
-	def.do_custom(self, 0.1)
-	eq(#unmarks, 1, "K a reset takes the pending hit back")
-	eq(self.temp.grug_nemm_clock, nil, "K and the clock starts over")
-	self.temp.grug_evading = nil
-	for _ = 1, 119 do def.do_custom(self, 0.1) end
-	eq(#marks, 2, "K a fresh fight waits its 12 s")
-	for _ = 1, 2 do def.do_custom(self, 0.1) end
-	eq(#marks, 3, "K then marks")
-	self.health = 0
-	def.do_custom(self, 0.1)
-	eq(#unmarks, 2, "K a death takes it back")
-	self.health, self.state = 100, "stand"
-	for _ = 1, 200 do def.do_custom(self, 0.1) end
-	eq(#marks, 3, "K no fight, no mark")
-	grug_mobs, mobs, core = nil, nil, nil
-end
+-- K. Nemm's definition, clock and skills: his own file since Round 89.2
+-- (grug_mobs/auditor_nemm.lua on the boss kit), proved by tools/r892_nemm.
 
 -- J. The quest: its shape and the four picked texts; the names.
 local json = dofile(repo .. "/tools/r28_b4_quests/json.lua")

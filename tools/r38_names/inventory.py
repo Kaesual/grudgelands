@@ -792,45 +792,48 @@ class Model:
 
         # The Expedition boss (Round 71): an entity of its own, its name fixed over
         # the Expedition's levels, placed off the map, so a world slot.
-        golem = MOBS + "/golem.lua"
+        flintback = MOBS + "/flintback.lua"  # his own file since Round 89.2
         self.add_slot({"key": "world/flintback/L20-69", "zone": None, "source": "boss",
                        "name": self.file_name("world/flintback/L20-69", "flintback"),
-                       "name_source": "names.json (golem.lua)",
-                       "name_where": r.cite(golem, r'register_mob\("grug_mobs:flintback"'),
+                       "name_source": "names.json (flintback.lua)",
+                       "name_where": r.cite(flintback, r'register_mob\("grug_mobs:flintback"'),
                        "entity": "grug_mobs:flintback", "role": "flintback", "family": "flintback",
-                       "base": "grug_mobs:stone_golem", "tier": "boss", "authored_tier": "elite",
+                       "base": "grug_mobs:flintback", "tier": "boss", "authored_tier": "elite",
                        "leader": False, "disposition": "aggressive", "size": 1.0, "drops": None,
                        "role_levels": [20, 69], "levels": [20, 69], "clocks": ["any"],
                        "notes": ["The Stilled Seam's boss: an elite at the run's level 20-69, boss ledger"]})
-        self.source("expedition_boss", "the Expedition boss's name", r.cite(golem,
+        self.source("expedition_boss", "the Expedition boss's name", r.cite(flintback,
                     r'register_mob\("grug_mobs:flintback"'))
-        # The Last Mint's boss (Round 72): the Sentinel's body, its name fixed over 60-69.
-        sentinel = MOBS + "/land_guard.lua"
+        # The Last Mint's boss (Round 72; his own file and body since Round 89.2 DUE), its
+        # name fixed over 60-69.
+        sentinel = MOBS + "/duewarden.lua"
         self.add_slot({"key": "world/duewarden/L60-69", "zone": None, "source": "boss",
                        "name": self.file_name("world/duewarden/L60-69", "duewarden"),
-                       "name_source": "names.json (land_guard.lua)",
-                       "name_where": r.cite(sentinel, r'register_mob\("grug_mobs:duewarden"'),
+                       "name_source": "names.json (duewarden.lua)",
+                       "name_where": r.cite(sentinel, r'local NAME = "grug_mobs:duewarden"'),
                        "entity": "grug_mobs:duewarden", "role": "duewarden", "family": "duewarden",
-                       "base": "grug_mobs:land_guard", "tier": "boss", "authored_tier": "elite",
+                       "base": "grug_mobs:duewarden", "tier": "boss", "authored_tier": "elite",
                        "leader": False, "disposition": "aggressive", "size": 1.0, "drops": None,
                        "role_levels": [60, 69], "levels": [60, 69], "clocks": ["any"],
                        "notes": ["The Last Mint's boss: an elite at the run's level 60-69, boss ledger"]})
         self.source("expedition_boss_mint", "The Last Mint's boss's name", r.cite(sentinel,
-                    r'register_mob\("grug_mobs:duewarden"'))
+                    r'local NAME = "grug_mobs:duewarden"'))
 
         # The Second Shift (Round 72): Auditor Nemm, its boss, one fixed name like
         # Flintback's; its raiders by band, and its miners through 69, as world slots: an
         # Expedition's mob stands off the map, in no zone (names_core: the world slots).
-        raider = MOBS + "/skeleton_raider.lua"
+        # Round 89.2: his own file and body (auditor_nemm.lua).
+        nemm = MOBS + "/auditor_nemm.lua"
         self.add_slot({"key": "world/auditor_nemm/L40-69", "zone": None, "source": "boss",
                        "name": self.file_name("world/auditor_nemm/L40-69", "Auditor Nemm"),
-                       "name_source": "names.json (skeleton_raider.lua)",
-                       "name_where": r.cite(raider, r'register_mob\("grug_mobs:auditor_nemm"'),
+                       "name_source": "names.json (auditor_nemm.lua)",
+                       "name_where": r.cite(nemm, r'register_mob\("grug_mobs:auditor_nemm"'),
                        "entity": "grug_mobs:auditor_nemm", "role": "auditor_nemm", "family": "auditor_nemm",
-                       "base": "grug_mobs:skeleton_raider", "tier": "boss", "authored_tier": "elite",
+                       "base": "grug_mobs:auditor_nemm", "tier": "boss", "authored_tier": "elite",
                        "leader": False, "disposition": "aggressive", "size": 1.0, "drops": None,
                        "role_levels": [40, 69], "levels": [40, 69], "clocks": ["any"],
                        "notes": ["The Second Shift's boss: an elite at the run's level 40-69, boss ledger"]})
+        raider = MOBS + "/skeleton_raider.lua"
         for lo, hi, fallback in ((40, 49, "Shift Raider"), (50, 59, "Tallied Raider"), (60, 69, "Overdue Raider")):
             key = "world/skeleton_raider/L%d-%d" % (lo, hi)
             self.add_slot({"key": key, "zone": None, "source": "expedition",
@@ -850,7 +853,7 @@ class Model:
                        "levels": [61, 69], "clocks": ["any"],
                        "notes": ["The Second Shift's miners above 60 (the underground slot ends at 60)"]})
         self.source("expedition", "Expedition mobs above the world's levels (The Second Shift)",
-                    r.cite(raider, r'register_mob\("grug_mobs:auditor_nemm"'))
+                    r.cite(nemm, r'register_mob\("grug_mobs:auditor_nemm"'))
 
         # Guards: settlements and outposts (one name per faction everywhere).
         gtext = r.text(MOBS + "/guard.lua")

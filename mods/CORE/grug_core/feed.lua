@@ -22,6 +22,9 @@
 --     same item are summed while its line is still shown.
 --   grug_core.banner(player, text, color)
 --     The large centre announcement (level-up). Not a feed line.
+--   grug_core.warning_line(players, text)
+--     A boss skill's warning line to the players of a fight (below the
+--     flash line, its own element; Round 89.2). Not a feed line.
 --
 -- Behaviour: at most FEED_LINES lines, the newest at the bottom; each line
 -- lives FEED_SECONDS and is drawn darker for its last FEED_DARK seconds (HUD
@@ -208,6 +211,55 @@ function grug_core.banner(player, text, color)
 		end
 	end)
 	return true
+end
+
+-- The warning line of a boss's skill (Round 89.2, round89.2-plan.md §3
+-- ruling 5): `text` for WARNING_SECONDS to each player of `players` (a list
+-- of player ObjectRefs, each counted once), at hud_layout.anchors.warning in
+-- an element of its own (added at a player's first warning), with the
+-- shipped wind-up sound once to each ("boss_warning": personal, no interval,
+-- so every line reaches every listed player). A newer line replaces the
+-- older one. Returns how many players saw it.
+local WARNING_SECONDS = 3
+grug_core.WARNING_COLOR = 0xffa030
+
+local function place_warning(player, rec)
+	local layout = grug_core.hud_layout
+	local offset = layout.warning_offset(window_of(player:get_player_name()))
+	if not rec.warning_id then
+		local def = layout.text_element("warning", {number = grug_core.WARNING_COLOR,
+			text = "", size = {x = layout.WARNING_SIZE, y = 0}, style = 1, z_index = 2})
+		def.offset = offset
+		rec.warning_id, rec.warning_token, rec.warning_y = player:hud_add(def), 0, offset.y
+	elseif rec.warning_y ~= offset.y then
+		rec.warning_y = offset.y
+		player:hud_change(rec.warning_id, "offset", offset)
+	end
+end
+
+function grug_core.warning_line(players, text)
+	if type(players) ~= "table" or type(text) ~= "string" or text == "" then return 0 end
+	local shown, seen = 0, {}
+	for _, player in ipairs(players) do
+		local rec, name = record_of(player)
+		if rec and not seen[name] then
+			seen[name] = true
+			place_warning(player, rec)
+			rec.warning_token = rec.warning_token + 1
+			local token = rec.warning_token
+			player:hud_change(rec.warning_id, "text", text)
+			grug_sounds.play("boss_warning", player)
+			core.after(WARNING_SECONDS, function()
+				local p = core.get_player_by_name(name)
+				local r = feeds[name]
+				if p and r and r.warning_token == token then
+					p:hud_change(r.warning_id, "text", "")
+				end
+			end)
+			shown = shown + 1
+		end
+	end
+	return shown
 end
 
 core.register_on_joinplayer(function(player)

@@ -576,3 +576,78 @@ Sections: [Mobs](#mobs), [Mob sub-types, loot and spawn regions](#mob-sub-types-
   Tortoise (`tortoise.lua`) uses it (1.25) and is a neutral `dogshoot` mob
   with `_grug_shot_range` 33 and its own homing mud ball, whose hit slows
   through `grug_mobs.slow_player`. Fixture `tools/r84_water`.
+
+## Boss skills
+
+- **The boss kit (Round 89.2, round89.2-plan.md §3; rule:
+  [combat_stats.md](../../design/combat_stats.md) §3 "Boss skills"):**
+  `grug_mobs/boss_kit.lua`, whose header lists every public call with its
+  signature. A boss file declares its skills with
+  `grug_mobs.boss_kit(name, def, kit)` before `register_mob`; the kit wraps
+  `def.do_custom` and counts every clock in `temp.grug_kit` in the mob's own
+  step. One use at a time, a 2 s gap (`KIT_GAP`), health thresholds first; a
+  use that winds up or holds makes the wrapped `do_custom` return false, so
+  mobs_redo's AI step (swing, shot, turn, walk, target search) is skipped
+  while the boss's own `do_custom`, the leash, the boss floor and the 15 s
+  rule run on. A skill's clip is `kit_clip` (`temp.grug_kit_clip`, the one
+  `GRUG PATCH` in `set_animation`). A use ends at `grug_mobs.leash_reset`
+  (wrapped), an evade, `settle_mob_death` (wrapped) and the class-level
+  `on_deactivate` (wrapped), its `undo` once, then the kit's `clear`. The
+  automatic elite wind-up of a kit boss starts only when
+  `kit_elite_may_start` agrees (`telegraph.lua`; off when the kit's `elite`
+  is false; its cone's sight test runs 1.1 over both ends instead of 1, so a
+  floor brand in a foot cell below y 0 does not block it, and `kit.elite.sight`
+  may replace the engine's test: Duewarden's is the traps' rule, which no brand
+  stops on his arena's stairs, Round 89.2 DUE). The charge (`kit_charge`, `kit_line`) finds its line with
+  `nav.cell` at the curl's start and moves the body with `move_to` along it.
+  The warning line is `grug_core.warning_line` (`feed.lua`; the anchor
+  `warning` in `hud_layout.lua`; the sound event `boss_warning`). The kit
+  knows no Expedition: the players of a fight, the room and a skill's hit on
+  a player come from the boss's declaration (grug_expeditions offers them as
+  `grug_mobs.expedition_*` calls). A new boss skill is a kit skill, never a
+  second clock in a boss's `do_custom`. Fixture `tools/r892_kit`.
+- **The Expedition bosses' bodies (Round 89.2 MODELS):**
+  `grug_mobs/boss_bodies.lua`, data only, loaded before the mob files:
+  `grug_mobs.boss_bodies[flintback | auditor_nemm | duewarden]` (its header
+  is the reference) with the mesh, the shared atlas (Duewarden also
+  `heat_textures`, indexed by living adds + 1), the visual size, the square
+  feet-origin collision box, the turning selection box, the mobs_redo
+  `animation` table, the named skill `clips` (`{frames = {x, y}, speed,
+  loop}`; a boss file turns them into the kit's `{x, y, speed, loop}`), the
+  rolled body (Flintback) and `no_tint`. Every length is the normal tier's;
+  the elite tier scales the live body by `_grug_visual_scale` (1.4 unless
+  the room check keeps it smaller), so a skill sizes from the live scale.
+  mobs_redo copies a field whitelist, so a boss file sets `_grug_no_tint`
+  (and Flintback `_grug_stop_gap`) on the registered prototype; Duewarden's
+  heat goes through `grug_mobs.set_base_texture` (`levels.lua`), never a bare
+  `set_properties`, which a tier change would overwrite. The meshes and
+  textures are written by `tools/r892_models/build.py` (`--check`); a body's
+  die clip makes mobs_redo play the death before the body goes (only without
+  `on_die`/`on_death`), after the credit and the door. Fixture
+  `tools/r892_models`; `tools/r78_boss` reads a boss's boxes from the table
+  once his file names `boss_bodies`.
+- **The three Expedition bosses** have a file each since Round 89.2, loaded
+  after the file whose pieces they use: `flintback.lua` (after `golem.lua`,
+  whose rock he throws; rockfall through `expedition_strikes`, the roll
+  through `kit_charge`, elite wind-up off), `auditor_nemm.lua` (after
+  `skeleton_raider.lua`, which keeps only the raider; his projectile
+  `grug_mobs:nemm_brand`; the marked spot, the wage brand, the shift change,
+  the elite wind-up kept; his `do_custom` gives back the shot and swing
+  clocks the kit restarted after the marked spot) and `duewarden.lua` (after
+  `land_guard.lua`, which keeps only the Bedrock Sentinel; the die strike as
+  the elite wind-up with a `landed` brand and the traps' sight rule
+  (`kit.elite.sight`), the press, the dues and the heat; `grug_mobs.duewarden`
+  exposes his numbers and `press_sees` to `tools/r892_due`'s cover map). Each
+  keeps his entity name, display name, ledger and credit, holds his first
+  numbers as constants at the top, and plugs the kit into the Expedition:
+  `players` is `expedition_fight_players`, a hit `expedition_hit`, `clear`
+  `expedition_clear` ([Boss skills](expeditions.md#boss-skills-round-892)).
+  Outside an Expedition those calls are absent or answer nothing, and each
+  boss guards them. Fixtures `tools/r892_flint`, `tools/r892_nemm`,
+  `tools/r892_due`.
+- **A stop gap of the body's own (Round 89.2 FLINT):** `grug_obstacle.lua`
+  `melee_measure` (a `GRUG PATCH`, [VENDOR.md](../../../VENDOR.md)) takes the
+  prototype's `_grug_stop_gap` as the contact run's stop gap when it has one,
+  else the rule (a node, at most 60 % of the edge reach); Flintback sets 1.5,
+  since his snout reaches about 1.1 nodes past his square box. `tools/r78_boss`
+  part C shows his swings still land.

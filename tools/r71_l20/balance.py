@@ -54,8 +54,8 @@ n = load(ROOT / "tools/r36_r/numbers.py", "r36_numbers")
 sys.path.insert(0, str(ROOT / "tools/r29_e4"))
 income = load(ROOT / "tools/r29_e4/income.py", "income")
 
-golem = (ROOT / "mods/ENTITIES/grug_mobs/golem.lua").read_text()
-HP_SCALE = int(re.search(r"flintback\._grug_hp_scale = (\d+)", golem).group(1))
+flintback = (ROOT / "mods/ENTITIES/grug_mobs/flintback.lua").read_text()
+HP_SCALE = int(re.search(r"local HP_SCALE = (\d+)", flintback).group(1))
 loot = (ROOT / "mods/PLAYER/grug_expeditions/loot.lua").read_text()
 stilled = loot[loot.index("stilled_seam = {"):]
 COIN_FACTOR = int(re.search(r"coin_bags = \{\{factor = (\d+)\}\}", stilled).group(1))

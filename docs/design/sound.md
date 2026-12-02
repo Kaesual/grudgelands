@@ -219,7 +219,11 @@ hits) and the wind-up growl at most every 10 s; the return warning (Round
 as far as its chat line (160 nodes). Wyrmglass thin ice: one
 breaking sound per break, at most one a second while a run keeps breaking ice.
 Kings and the General: the signature attack. The Kraken has its own voice
-family.
+family. A boss skill's warning line (Round 89.2, `grug_core.warning_line`)
+plays the dragons' wind-up growl (the event `boss_warning`, the same file)
+once to each player of the fight with each line, personal and with no
+interval, so a party hears one copy each and a second line soon after the
+first sounds too.
 
 ## 4. Ambience beds (`grug_ambience`)
 

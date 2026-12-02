@@ -98,14 +98,15 @@ Warmaster's main line carries it across the front to the finale at 60.
 
 ## Current state
 
-**0.89.0** shows how long an effect still runs: its icon darkens clockwise as its time
-passes. A player with an active shield is wrapped in a veined, half-transparent bubble in
-the colour of the shield cast last, and the Waystones list calls your home by its name.
-Each hall of the arena **Breach Road** (since 0.85.0 on the middle road near the centre of
-the map) has a stair up to a roofed balcony, your faction's ground, from which you watch
-the field behind an invisible wall. **0.88.0** made knockback follow the attacker's
-weight, never its damage, and added the Character page's stat list and a bottle for every
-potion family.
+**0.89.2** reworks the three Expedition bosses. Each has a body of his own and skills
+the party answers by moving, announced by a warning line in the middle of the screen:
+Flintback drops rocks into rings under the party and rolls along a line shown on the
+floor, Auditor Nemm marks a player whose brand bursts on everyone near them and calls two
+miners at half health, and Duewarden leaves glowing brands where he strikes, sweeps his
+hall with heat you escape behind its columns and calls Ember Wisps that heat him up. A
+missed skill costs much health but never kills a healthy player alone. **0.89.0** shows
+how long an effect still runs on its icon, wraps a shielded player in a veined bubble and
+gives each hall of the arena **Breach Road** a balcony from which you watch the field.
 Since **0.86.0** a Claim Stone claims one map square of 80 × 80 nodes in your faction's
 level 11–30 or capital zones, and a character linked to an account on the realm's website
 (grudgelands.com/play) may choose the **Account Claim Stone**: one named home that the

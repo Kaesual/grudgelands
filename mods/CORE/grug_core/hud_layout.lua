@@ -449,6 +449,28 @@ end
 layout.anchors.flight_warning = {position = {x = 0.5, y = 0},
 	offset = layout.flight_warning_offset(nil)}
 
+-- A boss skill's warning line (Round 89.2, grug_core.warning_line in
+-- feed.lua): one bold line of WARNING_SIZE times the default font, its own
+-- element, WARNING_GAP HUD px below the flash line (0.35 H), so neither
+-- replaces or covers the other, and above the reticle at the centre. Both
+-- lines are text, sized by GUI scaling, so their heights are converted to
+-- HUD units (as for the zone banner). At scale 1 its centre sits 31 HUD px
+-- below the flash line's and its bottom 46 px below it, so it clears a
+-- 32 px reticle at the centre while 0.15 H >= 46 + 16: a window at least
+-- 414 px high.
+layout.WARNING_SIZE = 1.5
+layout.WARNING_GAP = 6
+
+function layout.warning_offset(window)
+	local hud, gui = scales(window)
+	local flash = math.ceil(layout.FEED_LINE * gui / hud)
+	local line = math.ceil(layout.FEED_LINE * layout.WARNING_SIZE * gui / hud)
+	return {x = 0, y = flash / 2 + layout.WARNING_GAP + line / 2}
+end
+
+layout.anchors.warning = {position = {x = 0.5, y = 0.35},
+	offset = layout.warning_offset(nil)}
+
 -- The minimap's box (grug_map, Round 27 ruling 6), in real screen pixels:
 -- the builtin minimap's square of MINIMAP_PERCENT of the window height, its
 -- top-right corner MINIMAP_EDGE HUD px from the top and right edges. The

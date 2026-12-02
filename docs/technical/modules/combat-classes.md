@@ -223,7 +223,8 @@ Sections: [Factions and character creation](#factions-and-character-creation), [
   table in the grug_classes race registry (`grug_classes.get_race_perk`,
   stub-mirrored as `grug_core.get_race_perk`; elf range via per-stack
   meta `range` override) and mob slows (`grug_mobs.slow`, staticdata-safe
-  countdown shared with root). NB a lethal ability punch removes
+  countdown shared with root; the boss himself refuses a slow, a root and a
+  stun, `grug_mobs.is_boss`, Round 89.2). NB a lethal ability punch removes
   animation-less mobs synchronously — capture mob pos/luaentity BEFORE
   `deal_ability_damage`. **mobs_redo `do_punch` gotcha**: any truthy
   return cancels the punch (api.lua comment claims the opposite) — hook
@@ -595,10 +596,15 @@ Sections: [Factions and character creation](#factions-and-character-creation), [
   documents the emitter fields; since the look pass after Round 54 also
   `mote`, the white mote `grug_core_mote.png` under the tint, `blend =
   "add"` and `after`, an emitter deferred through `core.after`, which
-  Meteor's and Censure's falls use): every skill and proc effect, crits,
-  absorb soaks, the level-up burst and the boss and mob-special effects
+  Meteor's and Censure's falls use; since Round 89.2 `collide`, a particle
+  removed where it meets a node, whose cost is the client's collision test
+  per particle and frame, used by Duewarden's press heat): every skill and
+  proc effect, crits, absorb soaks, the level-up burst and the boss and
+  mob-special effects
   (Round 40 PM: `grug_mobs` plays them from the kings' signature, the
   elite telegraph, the dragons, the Kraken, the mob verbs and families;
+  Round 89.2: the Expedition bosses' skills, `boss_charge_line`,
+  `flintback_rockfall`, `boss_press_flare` and `boss_press_heat`;
   mob projectiles name their impact tint as `impact` in
   `register_simple_arrow`). Still direct engine calls: the stun cross and
   root crystals (`movement.lua`, sized from the object's box), the food

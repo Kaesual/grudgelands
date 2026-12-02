@@ -421,6 +421,20 @@ end
 -- prototype again, so staticdata does not freeze the speed and a later
 -- retune reaches it; a different base (the Kraken's deep-sea run) is written.
 --
+-- Bosses refuse control (Round 89.2 ruling 10; combat_stats.md "Control and
+-- threat expiry"); the refused call does nothing and answers false. The
+-- rule lives here, in the three verbs, so no ability carries a copy; the
+-- mob's own hold (an elite or a boss winding up, telegraph.lua and rift.lua)
+-- passes `own` to root and is never refused.
+-- A root, a slow and a stun are refused by the boss himself only
+-- (`is_boss`): a king or a General (`_grug_royal_king`, written when
+-- start_npcs.lua places him and on every tick of his), or whoever carries an
+-- encounter's ledger id that is not a royal group's (an Expedition's boss, a
+-- dragon, the rift's boss). A king's and a General's guards share his id
+-- ("king:<race>", "general:<faction>") and never carry `_grug_royal_king`,
+-- so they are rooted, slowed and stunned like any mob; adds, summons and
+-- whelps carry no ledger id.
+--
 
 local function save_speed_base(ent)
 	if not ent._grug_speed_base then
@@ -428,7 +442,19 @@ local function save_speed_base(ent)
 	end
 end
 
-function grug_mobs.root(ent, duration)
+local function is_boss(ent)
+	if ent == nil then return false end
+	if ent._grug_royal_king == true then return true end
+	local id = ent._grug_boss_id
+	if id == nil then return false end
+	return not (type(id) == "string" and (id:find("^king:") or id:find("^general:")))
+end
+grug_mobs.is_boss = is_boss
+
+-- A root for `duration` seconds; `own` is the mob holding itself (a wind-up).
+-- True when it took hold, false when a boss refused it.
+function grug_mobs.root(ent, duration, own)
+	if not own and is_boss(ent) then return false end
 	save_speed_base(ent)
 	ent.walk_velocity = 0
 	ent.run_velocity = 0
@@ -438,11 +464,12 @@ function grug_mobs.root(ent, duration)
 	if v then
 		obj:set_velocity(vector.new(0, v.y, 0))
 	end
+	return true
 end
 
 -- Stun is independent of root, and blocks the complete custom/native AI pass.
 function grug_mobs.stun(ent, duration)
-	if not ent or ent._grug_boss_id or ent._grug_royal_king
+	if not ent or is_boss(ent)
 			or ent.state == "die" or (ent.health or 0) <= 0 then return false end
 	save_speed_base(ent)
 	ent._grug_stun_left = math.max(ent._grug_stun_left or 0, duration)
@@ -462,7 +489,9 @@ end
 -- a root is active the slow is queued and its duration starts afterwards.
 -- Overlapping slows: the stronger factor and the longer remaining
 -- duration win (a weaker re-application must not lift a stronger snare).
+-- True when it took hold, false when a boss refused it.
 function grug_mobs.slow(ent, duration, factor)
+	if is_boss(ent) then return false end
 	save_speed_base(ent)
 	ent._grug_slow_factor = math.min(ent._grug_slow_factor or factor, factor)
 	factor = ent._grug_slow_factor
@@ -471,6 +500,7 @@ function grug_mobs.slow(ent, duration, factor)
 		ent.walk_velocity = ent._grug_speed_base.walk * factor
 		ent.run_velocity = ent._grug_speed_base.run * factor
 	end
+	return true
 end
 
 function grug_mobs.tick_speed_effects(self, dtime)
@@ -1124,6 +1154,8 @@ dofile(modpath .. "/verbs.lua")
 dofile(modpath .. "/voices.lua")
 dofile(modpath .. "/disposition.lua")
 dofile(modpath .. "/telegraph.lua")
+-- Round 89.2 KIT: the bosses' skill clock, warning line and charge.
+dofile(modpath .. "/boss_kit.lua")
 -- Round 37 MP: liveness of the named rares and the dragons (MOC-01, MOC-03).
 dofile(modpath .. "/liveness.lua")
 -- Round 84 ELITE: the actors the map never saves (leaders, the rift boss).
@@ -1136,6 +1168,8 @@ dofile(modpath .. "/patrol.lua")
 -- Round 42 NV3: the settlement route cache on the fixed walks.
 dofile(modpath .. "/routes.lua")
 dofile(modpath .. "/target_frame.lua")
+-- Round 89.2 MODELS: the Expedition bosses' bodies (data; before the mob files).
+dofile(modpath .. "/boss_bodies.lua")
 dofile(modpath .. "/items.lua")
 dofile(modpath .. "/boar.lua")
 dofile(modpath .. "/zombie.lua")
@@ -1151,6 +1185,8 @@ dofile(modpath .. "/skeleton_archer.lua")
 -- WP6/T6).
 dofile(modpath .. "/eagle.lua")
 dofile(modpath .. "/golem.lua")
+-- Round 89.2 FLINT: Flintback on his own body (after golem.lua: its rock).
+dofile(modpath .. "/flintback.lua")
 dofile(modpath .. "/ram.lua")
 dofile(modpath .. "/hyena.lua")
 dofile(modpath .. "/zebra.lua")
@@ -1178,6 +1214,8 @@ dofile(modpath .. "/bog_ooze.lua")
 dofile(modpath .. "/gull.lua")
 dofile(modpath .. "/carrion_crow.lua")
 dofile(modpath .. "/skeleton_raider.lua")
+-- Round 89.2 NEMM: The Second Shift's boss on his own body and kit.
+dofile(modpath .. "/auditor_nemm.lua")
 dofile(modpath .. "/bandit.lua")
 dofile(modpath .. "/bandit_archer.lua")
 dofile(modpath .. "/mirefolk.lua")
@@ -1225,6 +1263,8 @@ dofile(modpath .. "/dungeon_master.lua")
 dofile(modpath .. "/lava_flan.lua")
 dofile(modpath .. "/ember_wisp.lua")
 dofile(modpath .. "/land_guard.lua")
+-- Round 89.2 DUE: The Last Mint's boss on his own body (after boss_kit.lua and boss_bodies.lua).
+dofile(modpath .. "/duewarden.lua")
 dofile(modpath .. "/rift_spawn.lua")
 -- Round 46 lane DP: the depth pulse (its roster names the mobs above).
 dofile(modpath .. "/depth_pulse.lua")

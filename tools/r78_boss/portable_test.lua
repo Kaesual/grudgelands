@@ -14,7 +14,8 @@
 --      about a node off, never inside, and every hit lands there; a target
 --      one node up on a step is struck; a target walking backwards stays
 --      in reach at every swing; a body inside the target is pushed out to
---      the column gap;
+--      the column gap; Flintback (Round 89.2) at his own stop gap: his snout
+--      short of the player, every swing landing, walking backwards and up a step;
 --   M  the mode choice with hysteresis (no flip at either line), the blind
 --      approach and its 1 s re-check (sight back outside the melee line
 --      shoots, inside it melees), the unreachable target shot at and melee
@@ -105,6 +106,36 @@ local RAIDER_BOX, RAIDER_REACH = def_box("mods/ENTITIES/grug_mobs/skeleton_raide
 	"local function raider_def")
 local GUARD_BOX, GUARD_REACH = def_box("mods/ENTITIES/grug_mobs/land_guard.lua", "local guard = {")
 check(GOLEM_REACH == 3 and RAIDER_REACH == 3 and GUARD_REACH == 3, "E0 the three bosses' reach is 3")
+-- Round 89.2 MODELS: each boss's box is its own body's. Until a boss's own file
+-- (grug_mobs/<boss>.lua, wave 2) applies grug_mobs.boss_bodies, that is its old
+-- family's box (origin a node above the feet for the golem and the sentinel);
+-- once it does, the body table's (feet at the origin). `dy` is the origin's
+-- height over the feet at the elite size.
+local BOSS = {}
+do
+	local saved = grug_mobs
+	grug_mobs = {}
+	dofile(repo .. "/mods/ENTITIES/grug_mobs/boss_bodies.lua")
+	local bodies = grug_mobs.boss_bodies
+	grug_mobs = saved
+	for boss, family in pairs({flintback = GOLEM_BOX, auditor_nemm = RAIDER_BOX, duewarden = GUARD_BOX}) do
+		local own = io.open(repo .. "/mods/ENTITIES/grug_mobs/" .. boss .. ".lua", "rb")
+		local applied = own and own:read("*a"):find("boss_bodies", 1, true) ~= nil
+		if own then own:close() end
+		local box = applied and bodies[boss].collisionbox or family
+		BOSS[boss] = {box = box, dy = -box[2] * 1.4, body = applied and "its body" or "old family",
+			sel = applied and bodies[boss].selectionbox or nil}
+	end
+end
+-- Round 89.2 FLINT: Flintback's contact run stops at a gap of his own
+-- (`_grug_stop_gap`, grug_obstacle.melee_measure), so his snout, which reaches past
+-- his square box, stops short of the player.
+do
+	local own = io.open(repo .. "/mods/ENTITIES/grug_mobs/flintback.lua", "rb")
+	local text = own and own:read("*a") or ""
+	if own then own:close() end
+	BOSS.flintback.stop = tonumber(text:match("local STOP_GAP = ([%d%.]+)"))
+end
 local PLAYER_BOX = {-0.3, 0, -0.3, 0.3, 1.7, 0.3}
 
 -- A player-like target object.
@@ -254,17 +285,27 @@ end
 local report = {}
 do
 	local bosses = {
-		{name = "Flintback (elite golem)", box = GOLEM_BOX, scale = 1.4, dy = 1.4, run = 4.6},
-		{name = "Auditor Nemm (elite raider)", box = RAIDER_BOX, scale = 1.4, dy = 0.014, run = 4.0},
-		{name = "Duewarden (elite sentinel)", box = GUARD_BOX, scale = 1.4, dy = 1.414, run = 4.6},
+		{name = "Flintback (elite, " .. BOSS.flintback.body .. ")", box = BOSS.flintback.box,
+			scale = 1.4, dy = BOSS.flintback.dy, run = 4.6, stop = BOSS.flintback.stop,
+			sel = BOSS.flintback.sel},
+		{name = "Auditor Nemm (elite, " .. BOSS.auditor_nemm.body .. ")", box = BOSS.auditor_nemm.box,
+			scale = 1.4, dy = BOSS.auditor_nemm.dy, run = 4.0},
+		{name = "Duewarden (elite, " .. BOSS.duewarden.body .. ")", box = BOSS.duewarden.box,
+			scale = 1.4, dy = BOSS.duewarden.dy, run = 4.6},
 		{name = "Stone Golem (normal)", box = GOLEM_BOX, scale = 1, dy = 1, run = 4.6},
 	}
 	for _, b in ipairs(bosses) do
-		local m = new_mob(b.box, 3, b.scale, {run_velocity = b.run})
+		local m = new_mob(b.box, 3, b.scale, {run_velocity = b.run, _grug_stop_gap = b.stop})
 		local target = new_target({x = 12, y = 0.5, z = 0})
 		local out = fight(m, 0, target, 6, 0, b.dy)
-		check(out.gap >= 0.5 and out.gap <= O.STOP_GAP + 1e-9,
+		check(out.gap >= 0.5 and out.gap <= (b.stop or O.STOP_GAP) + 1e-9,
 			"C1 " .. b.name .. " stops about a node off (" .. string.format("%.2f", out.gap) .. ")")
+		if b.stop then
+			-- the body's front past the collision box at the elite size, against the gap
+			local front = (b.sel[6] - b.box[6]) * b.scale
+			check(b.stop > O.STOP_GAP and out.gap > front,
+				"C1 " .. b.name .. "'s front (" .. string.format("%.2f", front) .. " past his box) stops short of the player")
+		end
 		check(out.min_gap > 0, "C2 " .. b.name .. " never overlaps its target")
 		check(out.hits >= 3 and out.misses_due == 0, "C3 " .. b.name .. " lands every swing there ("
 			.. out.hits .. " hits)")
@@ -272,9 +313,9 @@ do
 			b.name, out.gap, out.reach, out.hits)
 	end
 	-- A step: the target one node up.
-	local m = new_mob(GOLEM_BOX, 3, 1.4, {run_velocity = 4.6})
+	local m = new_mob(BOSS.flintback.box, 3, 1.4, {run_velocity = 4.6})
 	local target = new_target({x = 8, y = 1.5, z = 0})
-	local out = fight(m, 0, target, 4, 0, 1.4)
+	local out = fight(m, 0, target, 4, 0, BOSS.flintback.dy)
 	check(out.hits >= 2 and out.misses_due == 0 and out.gap > 0, "C4 a target one node up on a step is struck")
 	-- A target walking backwards at 4.0 from a 4.6 chaser: in reach at every swing.
 	m = new_mob(RAIDER_BOX, 3, 1, {run_velocity = 4.6})
@@ -282,6 +323,16 @@ do
 	out = fight(m, 0, target, 10, 4.0, 0)
 	check(out.hits >= 9 and out.misses_due == 0, "C5 a target walking backwards is hit at every swing ("
 		.. out.hits .. ")")
+	-- Round 89.2 FLINT: the same for Flintback at his own stop gap, and on a step.
+	m = new_mob(BOSS.flintback.box, 3, 1.4, {run_velocity = 4.6, _grug_stop_gap = BOSS.flintback.stop})
+	target = new_target({x = 2.8, y = 0.5, z = 0}) -- at his stop gap
+	out = fight(m, 0, target, 10, 4.0, BOSS.flintback.dy)
+	check(out.hits >= 9 and out.misses_due == 0, "C5 Flintback hits a target walking backwards at every swing ("
+		.. out.hits .. ")")
+	m = new_mob(BOSS.flintback.box, 3, 1.4, {run_velocity = 4.6, _grug_stop_gap = BOSS.flintback.stop})
+	target = new_target({x = 8, y = 1.5, z = 0})
+	out = fight(m, 0, target, 4, 0, BOSS.flintback.dy)
+	check(out.hits >= 2 and out.misses_due == 0, "C4 Flintback strikes a target one node up from his stop")
 end
 
 -- The column push (separation.lua): a target that walks into the mob.
@@ -293,8 +344,10 @@ do
 	dofile(repo .. "/mods/ENTITIES/grug_mobs/separation.lua")
 	O.begin_server_step()
 	local box = {}
-	for i = 1, 6 do box[i] = GUARD_BOX[i] * 1.4 end
-	local obj = {pos = {x = 0.3, y = 1.914, z = 0}}
+	for i = 1, 6 do box[i] = BOSS.duewarden.box[i] * 1.4 end
+	-- the column gap's end: the body's grown radius, the player's 0.3 and the gap 0.5
+	local out_at = box[4] + 0.3 + 0.5
+	local obj = {pos = {x = 0.3, y = 0.5 + BOSS.duewarden.dy, z = 0}}
 	function obj:get_pos() return {x = self.pos.x, y = self.pos.y, z = self.pos.z} end
 	function obj:get_yaw() return 0 end
 	function obj:move_to(p) self.pos = p end
@@ -310,9 +363,9 @@ do
 	check(near(obj.pos.x, 1.3), "C7 ... 0.5 m a second ...")
 	grug_mobs.separation_step(m, 1.0, obj:get_pos(), target.pos)
 	_, gap = O.edge_distance(m, obj.pos, target.pos, target)
-	check(near(obj.pos.x, 1.5) and near(gap, 0.5), "C8 ... out to the column gap of 0.5")
+	check(near(obj.pos.x, out_at, 1e-6) and near(gap, 0.5, 1e-6), "C8 ... out to the column gap of 0.5")
 	grug_mobs.separation_step(m, 1.0, obj:get_pos(), target.pos)
-	check(near(obj.pos.x, 1.5), "C8b ... where the push leaves it (the contact run stops at 1)")
+	check(near(obj.pos.x, out_at, 1e-6), "C8b ... where the push leaves it (the contact run stops at 1)")
 	check(grug_mobs.holds_column == nil, "C9 the old column hold is gone (the stop gap owns it)")
 end
 

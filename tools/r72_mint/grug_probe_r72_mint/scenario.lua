@@ -10,7 +10,7 @@
 -- `BURST <name>` line is run.sh's cue for a screenshot.
 local E = grug_expeditions
 local QUEST, GIVER = "capital_last_mint", "r58_guild_leader_highcourt"
-local HP = {normal = 2696, elite = 8088, boss = 113232}
+local HP = {normal = 2696, elite = 8088} -- Duewarden's own (9 x an elite since Round 89.2) is read nowhere here
 -- Yaw: 0 looks toward +z, pi / 2 toward -x (the GAME probe's convention).
 local PLUS_Z, MINUS_X, MINUS_Z, PLUS_X = 0, math.pi / 2, math.pi, 3 * math.pi / 2
 -- The rooms the probe wakes and clears after the bins, in route order: where it stands.

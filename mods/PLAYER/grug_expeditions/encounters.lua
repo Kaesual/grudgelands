@@ -260,12 +260,13 @@ function grug_mobs.settle_mob_death(self)
 end
 
 -- Ores and gems come from nodes only, and the boss pays through the chest: it
--- drops nothing, the coin bag included. Nor does a critter (Round 73).
+-- drops nothing, the coin bag included. Nor does a critter (Round 73) or a boss's add
+-- (Round 89.2, packs.lua).
 local ores = loot.ore_items(grug_materials.RESOURCES)
 local item_drop_filter = grug_mobs._item_drop_filter
 function grug_mobs._item_drop_filter(self, drops)
 	if not self._grug_expedition then return item_drop_filter(self, drops) end
-	if self._grug_boss_id or self._grug_scenery then return nil end
+	if self._grug_boss_id or self._grug_scenery or self._grug_add then return nil end
 	local rows = item_drop_filter(self, drops)
 	if not rows then return nil end
 	local kept = {}

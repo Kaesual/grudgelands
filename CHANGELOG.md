@@ -13,6 +13,82 @@ The development record behind each round (lanes, reviews, tests) is in its
 round plan, section "Completion", linked from the
 [project status](docs/STATUS.md).
 
+## 0.89.2 — the Expedition bosses reworked (2026-11-29)
+
+Compatible with 0.89.1: no map reset, no new world, nothing for the host to
+do. The three Expedition bosses were large health pools on borrowed bodies;
+each now has a body of his own and a fight whose skills ask the party to move.
+
+- **Bodies of their own:** Flintback is the Seam Mantle, the seam's last face
+  on four feet with flint slabs across its back and a streak of gold down its
+  flank, which folds into a shell to roll; Auditor Nemm the Ledger Clerk, a
+  dead clerk reading the payroll book in his palm; Duewarden the Walking Die,
+  a walking coining press with a square jaw and furnace slits. They keep their
+  painted colours, without the elite's gold tint.
+- **A warning in the middle of the screen:** a skill the party must answer is
+  announced by one line near the middle of the screen, just under the red
+  notice line, for about 3 seconds, with the dragons' wind-up growl, to the
+  players of the fight only, for example "Auditor Nemm stares intensely at
+  <name>." A boss uses one skill at a time, at least 2 seconds apart, and
+  stands still while he winds one up.
+- **Mistakes are expensive, never an instant death:** a skill that hits costs
+  a large share of a player's health (dodge, armour and shields count) and
+  hits each player once however many of its areas they stand in. A healthy
+  player without gear survives any one skill; two in a row without a heal
+  can kill a Priest without gear.
+- **Flintback** (The Stilled Seam) throws rocks and fights in melee as
+  before, and his stop leaves room for his snout. *Rockfall*, every 18 s:
+  "The dome groans above Flintback.", he stamps, a ring lies under each
+  player and one more on his floor, and 1.5 s later a rock falls into each.
+  *The roll*, after 12 s and then every 25 s: "Flintback curls up and turns
+  toward <name>." (the player farthest from him); for 2 s his straight line
+  glows on the floor, then he rolls it fast until a wall, a drop, lava or his
+  court's edge stops him. Whoever is in his way is hit hard and thrown
+  aside; then he stands dazed for 1.5 s. He no longer has the elite's frontal
+  wind-up. Health: 6 times an elite's (was 8).
+- **Auditor Nemm** (The Second Shift) still fights at range with the same
+  numbers, but hurls glowing brands instead of arrows, and his marked spot
+  every 12 s stays as it was. *Wage brand*, every 20 s: a player other than
+  his current target carries a gold ring and the "Wage brand" icon for 4 s,
+  named in the warning line; then it bursts on everyone within 3 nodes. A
+  carrier who walks away from the others takes much less. *Shift change*, once
+  at half health: "Auditor Nemm rings the shift bell.", and two Buried Miners
+  come down from the galleries. Health: 9 times an elite's (was 14).
+- **Duewarden** (The Last Mint) keeps his frontal slam, now the *die strike*:
+  where it lands a glowing brand lies on the floor for 20 s and burns whoever
+  stands on it, so the tank moves him. *The press*, after 20 s and then every
+  30 s: "The eyes of the press flare up.", and 4 s later heat sweeps the hall
+  and hits everyone either eye of the press can see: the four columns are the
+  cover. *Dues*, at 70 % and 40 % health: "Duewarden calls in what he is
+  owed.", and Ember Wisps join until two are alive; each living one makes his
+  blows 20 % harder and lights one more furnace slit. Health: 9 times an
+  elite's (was 14).
+- **No root, slow or stun on a boss:** a root, a slow or a stun from a player
+  (Ice Nova, Ice Wave, Cold Spark, Winter Field, Hamstring, Halt, Snare Shot,
+  Charge) no longer holds, slows or stuns any boss: the Expeditions' bosses,
+  the kings and Generals, the dragons and the rift's boss. The hit still deals
+  its damage and every other effect. The kings' royal guards and the Generals'
+  bodyguards can now be stunned by Charge, and every other mob, adds and
+  elites included, is rooted, slowed and stunned as before.
+- **Adds belong to one attempt:** the miners and wisps give no experience,
+  drop nothing and change nobody's credit; a wipe, a reset and the boss's
+  death remove them, and the next attempt calls its own. A reset also takes
+  back every pending ring, mark and brand and cools Duewarden.
+- **Fight lengths** (modelled, at the Expedition's own level / at 69):
+  Flintback about 1.5 / 3.6 minutes, Nemm about 1.9 / 4.4, Duewarden about
+  1.6 / 3.8; the time spent dodging is not in Flintback's and Duewarden's
+  models, and in Nemm's only as his skills' step-outs. The numbers are first
+  values for testing.
+- Internal: the skill clock, the warning line and the charge in
+  `grug_mobs/boss_kit.lua` (the line in `grug_core.warning_line`, the sound
+  event `boss_warning`), what a skill asks of its Expedition in
+  `grug_expeditions/boss_skills.lua` (fight players, hits, strikes, the
+  player mark, the floor brand node `grug_expeditions:floor_brand`, adds,
+  sight, named places), the bodies in `grug_mobs/boss_bodies.lua`, each boss
+  in a file of his own (`flintback.lua`, `auditor_nemm.lua`,
+  `duewarden.lua`), a `collide` flag for particles, and new named places in
+  The Second Shift's and The Last Mint's templates.
+
 ## 0.89.1 — no more pockets beside the arena halls' stairs (2026-11-29)
 
 **Migration** needed: the server's host runs the migration tool once on the

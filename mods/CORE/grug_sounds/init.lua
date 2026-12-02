@@ -109,6 +109,8 @@ grug_sounds.HOOKS = {
 	-- Round 37 (lane SN): the dragon's return warning at its lair and the
 	-- Rift Spawn's fuse (its mobs_redo fuse sound) and burst.
 	"dragon_return", "rift_fuse", "rift_burst",
+	-- Round 89.2: a boss skill's warning line (grug_core.warning_line).
+	"boss_warning",
 }
 -- Silent by the user's choice (plan §2.2a), so without a call site: quest
 -- accept and progress, talent, achievement, drops, mount summon and dismount,
@@ -276,6 +278,11 @@ local EVENTS = {
 	-- Bosses. The dragon's wind-up growl at most every 10 s (a breath or
 	-- lightning wind-up comes every 6-8 s); enrage is the 11.1 roar again.
 	telegraph = {name = "grug_sounds_telegraph", gain = 0.8, distance = 48, interval = 10},
+	-- Round 89.2: the same growl with a boss skill's warning line, to each
+	-- player of the fight once per line (grug_core.warning_line): personal,
+	-- so a party hears one copy each, and no interval, so a second line soon
+	-- after the first sounds too. No new file (the approval gate).
+	boss_warning = {name = "grug_sounds_telegraph", gain = 0.8, personal = true, interval = 0},
 	dragon_breath_frost = {name = "grug_sounds_dragon_breath_frost", gain = 0.8, distance = 40},
 	dragon_breath_fire = {name = "grug_sounds_dragon_breath_fire", gain = 0.8, distance = 40},
 	dragon_lightning = {name = "grug_sounds_dragon_lightning", gain = 0.9, distance = 48},

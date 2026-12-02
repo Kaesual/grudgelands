@@ -146,6 +146,11 @@ icons.STATUS = {
 	-- muted, until the user picks a drawn icon.
 	deserter_mark = def("debuff", "Deserter's Mark", "Cannot open or enter Expeditions",
 		art("pvp_contested") .. "^[transformFY^[hsl:0:-40:0"),
+	-- Round 89.2: a boss's mark on a player (grug_expeditions boss_skills.lua), which
+	-- bursts on everyone near its carrier when its time runs out; the caller's label
+	-- names the skill. No art of its own: the scorched flame turned gold.
+	expedition_mark = def("debuff", "Marked", "Bursts on everyone near you",
+		art("scorched") .. "^[hsl:30:0:10"),
 
 	-- Neither buff nor debuff. in_combat is drawn next to the health bar by
 	-- combat_hud.lua, not on the status row (ruling 19). The PvP flag

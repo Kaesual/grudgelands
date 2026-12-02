@@ -67,6 +67,11 @@
 --   after   seconds in [0, MAX_AFTER]: the emitter plays that much later
 --           (core.after, one server step of granularity) with the same frame
 --           and facing; it still counts toward the effect's budget
+--   collide true: a particle that meets a node is removed there
+--           (collisiondetection and collision_removal, lua_api.md
+--           "ParticleSpawner definition"; Round 89.2 DUE, the press's heat
+--           stops at the columns). Its cost is the client's: a collision test
+--           per particle and frame; the packet gains two flags
 -- A spawner's ranges (box extents, vel, acc) stay world-aligned; its centre
 -- and line ends turn with the facing. A single particle turns entirely.
 --
@@ -158,6 +163,9 @@ function particles.check(emitters)
 		if e.after ~= nil and (type(e.after) ~= "number" or e.after < 0 or e.after > MAX_AFTER) then
 			return label .. "after must be in [0, " .. MAX_AFTER .. "]"
 		end
+		if e.collide ~= nil and type(e.collide) ~= "boolean" then
+			return label .. "collide must be true or false"
+		end
 	end
 	return nil
 end
@@ -228,6 +236,9 @@ local function spawner(e, frame, dir, anchor, n)
 		glow = e.glow or 0,
 		texture = texture(e, frame),
 	}
+	if e.collide then
+		def.collisiondetection, def.collision_removal = true, true
+	end
 	local shape, centre = e.shape, nil
 	local kind = shape[1]
 	if kind == "box" then
@@ -361,6 +372,8 @@ local function singles(e, frame, dir, anchor, n)
 			size = rand(e.size[1], e.size[2]),
 			glow = e.glow or 0,
 			texture = tex,
+			collisiondetection = e.collide or nil,
+			collision_removal = e.collide or nil,
 		})
 	end
 end

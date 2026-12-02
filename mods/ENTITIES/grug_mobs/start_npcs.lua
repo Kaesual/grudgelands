@@ -1486,6 +1486,9 @@ local function install(entity, row, slot)
 		-- The encounter a royal group shares (bosses.lua); the ticks re-assert
 		-- it, this covers the time before the first tick.
 		entity._grug_boss_id = slot.boss_id
+		-- The king or General himself, so a player's root or slow is refused
+		-- (init.lua is_boss) from his first moment, as his tick asserts later.
+		if slot.leader then entity._grug_royal_king = true end
 	end
 	if slot.role == "guard_post" or slot.role == "captain" or
 			slot.role == "commander" then

@@ -307,7 +307,7 @@ local function boss_tick(self, dtime)
 	t.grug_rift_pulse = (t.grug_rift_pulse or PULSE_FIRST) - dtime
 	if t.grug_rift_pulse > 0 or t.grug_tg_left then return end
 	t.grug_rift_cast = {left = PULSE_WINDUP}
-	grug_mobs.root(self, PULSE_WINDUP)
+	grug_mobs.root(self, PULSE_WINDUP, true) -- his own hold (init.lua's `own`)
 	t.grug_telegraph = true
 	if self.update_tag then self:update_tag() end
 	self:set_animation("punch", true)

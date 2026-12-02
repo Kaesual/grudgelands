@@ -175,21 +175,6 @@ mesa_golem._grug_spawn_check = in_faction_region("throng")
 grug_mobs.register_mob("grug_mobs:mesa_golem", mesa_golem)
 
 --
--- Flintback (Round 71): the boss of The Stilled Seam, the level 20 Expedition
--- (docs/planning/round71-l20-description.md), on the Stone Golem's body and
--- attacks: no adds, no phases, no new look, no spawn row. grug_expeditions places
--- it by its template's boss marker, as an elite at the run's level; only the HP
--- factor sets it apart (tools/r71_l20/balance.py). It stands on the working face
--- until someone comes, and drops nothing: the reward room pays.
---
-
-local flintback = golem_def("Flintback", "grug_mobs_stone_golem.png")
-flintback._grug_hp_scale = 8
-flintback.walk_chance = 0
-flintback.drops = {}
-grug_mobs.register_mob("grug_mobs:flintback", flintback)
-
---
 -- CAVE ROWS (WP6/T7) — §3.1's cave paragraph, §4 zone column "outer, coast,
 -- underground"; the golems' only spawn rows since Round 81 (their surface
 -- rows went with ruling 6). Level, height math, day_toggle and the `default:stone`

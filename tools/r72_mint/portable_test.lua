@@ -572,7 +572,8 @@ local function view_of(file)
 end
 local VIEW = {["grug_mobs:lava_flan"] = view_of("lava_flan.lua"), ["grug_mobs:ember_wisp"] = view_of("ember_wisp.lua"),
 	["grug_mobs:land_guard"] = view_of("land_guard.lua")}
-VIEW["grug_mobs:duewarden"] = VIEW["grug_mobs:land_guard"] -- the Sentinel's body
+VIEW["grug_mobs:duewarden"] = view_of("duewarden.lua") -- his own file since Round 89.2 DUE
+eq(VIEW["grug_mobs:duewarden"], 14, "J Duewarden 14")
 eq(VIEW["grug_mobs:lava_flan"], 10, "J a Seep sees 10")
 eq(VIEW["grug_mobs:ember_wisp"], 16, "J a Wisp 16")
 eq(VIEW["grug_mobs:land_guard"], 14, "J a Sentinel 14")
@@ -595,9 +596,10 @@ local AMBUSH_ROOM = {ambush_drift = true, ambush_flue = true}
 local SPREAD = {{0, 0}, {3, 0}, {-3, 0}, {0, 3}, {0, -3}, {3, 3}, {-3, 3}, {3, -3}, {-3, -3}} -- encounters.lua
 -- A mob's look starts at its object's place + 1: its feet less the collision box's floor
 -- (lava_flan.lua -0.5, ember_wisp.lua 0.2, land_guard.lua -1.01; an elite and the boss at
--- 1.4, levels.lua).
+-- 1.4, levels.lua). Duewarden's body (Round 89.2 DUE, grug_mobs.boss_bodies) has its
+-- feet at the origin: his look starts a node over his feet.
 local MOB_EYE = {["grug_mobs:lava_flan/normal"] = 1.5, ["grug_mobs:lava_flan/elite"] = 1.7,
-	["grug_mobs:ember_wisp/normal"] = 0.8, ["grug_mobs:land_guard/elite"] = 2.41, ["grug_mobs:duewarden/boss"] = 2.41}
+	["grug_mobs:ember_wisp/normal"] = 0.8, ["grug_mobs:land_guard/elite"] = 2.41, ["grug_mobs:duewarden/boss"] = 1}
 local got, packs, spots = {}, {}, {}
 local critters = 0
 for _, row in ipairs(tpl.encounters) do
@@ -1214,13 +1216,17 @@ do
 end
 
 -- ---- P. Duewarden, the names, the quest ----------------------------------------------------
-local land_guard = read_file("mods/ENTITIES/grug_mobs/land_guard.lua")
-check(land_guard:find('register_mob("grug_mobs:duewarden", duewarden)', 1, true), "P Duewarden is registered")
-check(land_guard:find("local duewarden = table.copy(guard)", 1, true), "P on the Sentinel's body")
-check(land_guard:find("duewarden.drops = {}", 1, true) and land_guard:find("duewarden.walk_chance = 0", 1, true),
+-- Round 89.2 DUE: his own file and body (the Walking Die), his skills there
+-- (tools/r892_due); the Sentinel's file holds the Sentinel alone.
+local due_file = read_file("mods/ENTITIES/grug_mobs/duewarden.lua")
+check(due_file:find('local NAME = "grug_mobs:duewarden"', 1, true) and
+	due_file:find("grug_mobs.register_mob(NAME, def)", 1, true), "P Duewarden is registered")
+check(due_file:find("local BODY = grug_mobs.boss_bodies.duewarden", 1, true), "P on his own body")
+check(not read_file("mods/ENTITIES/grug_mobs/land_guard.lua"):find("duewarden", 1, true), "P not in the Sentinel's file")
+check(due_file:find("drops = {},", 1, true) and due_file:find("walk_chance = 0", 1, true),
 	"P he drops nothing and stands")
-local HP_SCALE = tonumber(land_guard:match("duewarden%._grug_hp_scale = (%d+)"))
-eq(HP_SCALE, 14, "P his HP: fourteen elites' (balance.py)")
+local HP_SCALE = tonumber(due_file:match("local HP_SCALE = (%d+)"))
+eq(HP_SCALE, 9, "P his HP: nine elites' (Round 89.2, balance.py)")
 check(read_file("mods/ENTITIES/grug_mobs/disposition.lua"):find('classify("aggressive", {"duewarden"', 1, true),
 	"P aggressive")
 check(read_file("mods/PLAYER/grug_achievements/creatures.lua"):find('"duewarden",', 1, true), "P one of the others")

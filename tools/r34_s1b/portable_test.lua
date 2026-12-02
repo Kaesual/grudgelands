@@ -258,7 +258,9 @@ for _, event in ipairs(lane_hooks) do
 	if spec then
 		played[spec.name] = true
 		check(exists(spec.name), "F spec names an existing file: " .. event .. " -> " .. spec.name)
-		check(spec.personal == nil or event == "dragon_wrath",
+		-- boss_warning goes with the warning line, to the players of the fight only
+		-- (Round 89.2, grug_core/feed.lua).
+		check(spec.personal == nil or event == "dragon_wrath" or event == "boss_warning",
 			"F combat cues are positional: " .. event)
 	end
 end

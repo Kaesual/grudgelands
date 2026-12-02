@@ -810,3 +810,28 @@ python3 tools/r84_water/gen_mud_texture.py mods/ENTITIES/grug_mobs/textures
 | File | Author | License | How it was made |
 |------|--------|---------|-----------------|
 | `textures/grug_mobs_tortoise_mud.png` | Grudgelands project | CC0 1.0 | generator, a brown mud ball with a wet highlight and a drip, transparent background |
+
+## Expedition boss bodies — Round 89.2
+
+Original work of this project, not derived from any vendored or third-party
+asset: the bodies of the three Expedition bosses, modelled, animated and
+painted by GPT-6.2 Astra for Grudgelands (2026-11-29) as code, not as
+generated images, and picked by the user on the draft page
+(`tools/boss_draft/`, its `REPORT.md`): the Seam Mantle for Flintback, the
+Ledger Clerk for Auditor Nemm, the Walking Die for Duewarden. The meshes are
+rigid-jointed B3D files written by the draft's own writer
+(`tools/boss_draft/rig.py` from `sculpts.py` and `motion.py`), the textures
+one 64 × 64 atlas of flat 16-texel material tiles (`materials.py`) and two
+copies of it with more of Duewarden's furnace slits lit. The project
+dedicates any rights it holds in them to CC0-1.0. The files here are written
+by `python3 tools/r892_models/build.py` (`--check` verifies them byte for
+byte; they are byte-equal to the draft's `models/` files).
+
+| File | Author | License | How it was made |
+|------|--------|---------|-----------------|
+| `models/grug_mobs_flintback.b3d` | GPT-6.2 Astra (Grudgelands) | CC0 1.0 | the draft's `mantle.b3d`: the Seam Mantle, 9 joints, 810 triangles, stand/walk/attack/die and stamp/curl/roll/dazed |
+| `models/grug_mobs_auditor_nemm.b3d` | GPT-6.2 Astra (Grudgelands) | CC0 1.0 | the draft's `ledger.b3d`: the Ledger Clerk, 8 joints, 1,076 triangles, stand/walk/attack/die and marked spot/shift change/wage brand |
+| `models/grug_mobs_duewarden.b3d` | GPT-6.2 Astra (Grudgelands) | CC0 1.0 | the draft's `die.b3d`: the Walking Die, 5 joints, 824 triangles, stand/walk/attack/die and die strike/press call/dues |
+| `textures/grug_mobs_boss_bodies.png` | GPT-6.2 Astra (Grudgelands) | CC0 1.0 | the draft's `materials.png`: the shared atlas, one furnace slit lit |
+| `textures/grug_mobs_duewarden_heat1.png` | GPT-6.2 Astra (Grudgelands) | CC0 1.0 | the draft's `materials_heat1.png`: the atlas with two slits lit (one living add) |
+| `textures/grug_mobs_duewarden_heat2.png` | GPT-6.2 Astra (Grudgelands) | CC0 1.0 | the draft's `materials_heat2.png`: the atlas with three slits lit (two living adds) |

@@ -753,8 +753,10 @@ Normal tier at level L:
   archers' clock (10 s ranged, 3 s melee) and the rule that a target within
   `reach` forces melee (`mobs/api.lua` `grug_dogshoot_mode`; the mode is the
   saved `dogshoot_switch`). The Expedition bosses: Flintback (the Stone Golem's
-  body) and Auditor Nemm (the Skeleton Raider's) follow it, the Duewarden
-  (melee only) holds the 1 node gap.
+  attacks on his own body since Round 89.2) and Auditor Nemm (the raider's
+  ranged fight) follow it, the Duewarden (melee only) holds the 1 node gap.
+  Flintback's contact run stops 1.5 nodes off (`_grug_stop_gap`,
+  `grug_obstacle.melee_measure`): his snout reaches past his square box.
 - Pacing (Round 28 ruling 31): a level needs `k(L) = 8 + 0.29·(L − 1)`
   same-level normal kills' worth of XP (8 at level 1, about 25 at level 59;
   82 kill equivalents to level 10, 968 to level 60); quest rewards and
@@ -823,7 +825,39 @@ Normal tier at level L:
   **player** target: the cone hits players only, so an elite fighting a mob
   (an elite guard against a wolf) swings plainly and never winds up (Round 81,
   ruling 7). The same
-  mechanic later scales up to bosses. **One behavior
+  mechanic later scales up to bosses. **Boss skills** (Round 89.2,
+  round89.2-plan.md §3; `grug_mobs/boss_kit.lua`, whose header lists the
+  calls): a boss that declares a kit has skills, each timed (a first use
+  after some seconds of fight, then one every so many seconds after the
+  previous one started) or tied to a health share (once per attempt). **One
+  skill at a time**: a skill winds up or runs while the next waits, with a
+  short gap (2 s) between the end of one and the start of the next; health
+  thresholds go first, then the timed skill that waited longest. During a
+  skill's wind-up, and while it holds after it, the boss does not swing,
+  shoot, turn or move, and he takes damage as always; his next ordinary
+  swing follows one attack interval after it, his next shot one shot
+  interval (a skill that never held him may keep both clocks: Auditor
+  Nemm's marked spot does, so his shots keep their beat). A skill plays the body's
+  named clip, which no walk, stand, attack or shot clip overwrites while it
+  runs. Fight time counts only while the fight has players. For a kit boss
+  the automatic elite wind-up starts only under the same rule: off, or kept
+  with the numbers above as one of his skills, optionally with a clip, a
+  hook where it struck and a sight test of its own (Duewarden's lets no
+  floor brand shield a player). **The warning line** (ruling 5): a skill the party
+  must answer is announced by one line in the middle of the screen for
+  about 3 s, below the flash line in an element of its own, shown only to
+  the players of the boss's fight with the shipped wind-up sound once to
+  each; a newer line replaces the older. **The charge** (Flintback's roll):
+  a straight line worked out at the curl's start from the boss toward a
+  point, as far as the whole rolled body fits over floor and single steps
+  (no wall, no drop of two or more, no lava or damaging node, never out of
+  his room or off his floor); it is shown on the floor during the curl,
+  travelled at a fixed speed without physics, and every player the body
+  passes is hit once and pushed aside by the boss's own push; then he is
+  dazed (no attack, no turning, no movement, damage as always). A line of
+  zero length dazes him at once. A Taunt during it changes his target
+  afterwards, never the line. A player cannot root or slow a boss (below,
+  "Control and threat expiry"), so nothing holds the charge. **One behavior
   verb per mob family** (boars charge, wolves hunt in packs and flee
   low to return with friends, zombies pursue while damage sustains the fight, skeleton archers
   `dogshoot`). **Named rares broadcast** their spawn faction-wide
@@ -1310,6 +1344,16 @@ A core combat pillar — mobs choose targets by **threat**, not proximity:
     projectile it locks on a target in sight. A cast alone is none, and a
     trap is nobody's attack. The rift boss keeps its chase leash and the
     navigation's give-up besides (its ground can change).
+  - **A boss's skills at a reset** (Round 89.2, §3 "Boss skills"): a reset,
+    an evade, a death, the boss's removal or unload ends the skill that runs
+    (its own clean-up runs exactly once, its clip stops) and the attempt:
+    what his skills left in the world goes, and the next attempt starts its
+    skill clocks anew. The boss's reset rules above run on through every
+    phase of a skill, and a skill that had a player in its area is an
+    attack for the 15 s rule. A charge whose body travelled counts as his
+    attack when its travel ends, before the daze, hit or not (the
+    coordinator's ruling of Round 89.2): curl, travel, daze and the walk
+    back come to about 14 s, and a missed charge never resets the fight.
 - **A mob stuck in the rock leaves** (Round 67 ruling 26). A mob counts as
   stuck when its current (scaled) collision box overlaps the collision
   boxes of walkable nodes, not just its origin; a node box whose top is at
@@ -1648,8 +1692,30 @@ current target's threat. Taunt and player threat refuse evading mobs before
 forcing a target or changing the ledger. A suppressed switch remains pending through the forced
 window and is reconsidered after expiry even without a new hit. Invalid current
 targets do not impose hysteresis on valid rivals. Charge stun lasts 0.75 seconds
-on accepted hits, excluding kings and dragons; it cancels pending attacks and
+on accepted hits, excluding bosses; it cancels pending attacks and
 blocks movement and attack execution, preserving gravity.
+
+**Bosses refuse control** (Round 89.2 ruling 10): a player's root, slow or stun
+on the boss himself does nothing: no speed change, no clock, no frost or stun
+look, while
+the ability's damage and every other effect land as on any mob (Ice Nova still
+readies Cold Shock, Hamstring's cut and Snare Shot's ring still show). There is
+no "immune" message, as for the stun. The boss himself is a king or a General,
+or whoever carries an encounter's ledger id that is not a royal group's: the
+Expeditions' bosses (Flintback, Auditor Nemm, Duewarden, the Test Vault's
+golem), the six kings and the two Generals, the dragons and the rift's boss.
+"Royal guards, bodyguards and all adds shall be slowable and rootable. Only the
+bosses themselves are immune" (the user): the kings' royal guards and the
+Generals' bodyguards, an ordinary elite, an Expedition's elite, an add, a
+dragon's whelp and a king's summon are rooted and slowed as before, and
+stunned: "Guards and bodyguards may be stunned too; only the bosses are
+immune" (the user; until then a guard, sharing his king's or General's ledger
+id, refused the stun). A stunned guard stands for the stun, neither follows
+his king nor fights, and follows him again after it. A boss's own hold (the
+elite wind-up, the rift boss's pulse) is not a player's and still holds him.
+The rule lives in the three verbs (`grug_mobs/init.lua` `is_boss` for `root`,
+`slow` and `stun`), so no ability carries a copy; a king and a General carry
+their mark from their placement on (`start_npcs.lua`).
 
 ## Global non-player damage scale
 

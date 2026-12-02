@@ -258,8 +258,8 @@ end
 -- The engine keeps an object's `hp_max` property as u16 (object_properties.h), so
 -- the property is written no higher than this; `self.hp_max` stays the game's max
 -- and every reader asks it first (mobs/api.lua check_for_death, Round 73 HPCAP).
--- Above it: the dragons (the boss tier's 100,000), the Duewarden at every level,
--- Auditor Nemm from level 45 and Flintback from level 61.
+-- Above it: the dragons (the boss tier's 100,000), the Duewarden at every level and
+-- Auditor Nemm from level 57 (x9 since Round 89.2; Flintback, x6, stays below it).
 local ENGINE_HP_MAX = 65535
 
 local function apply_stats(self, keep_fraction)
