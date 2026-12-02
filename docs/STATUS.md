@@ -10,9 +10,8 @@ the table, drops the oldest and replaces the lines that changed. Check the live 
   user's joint test and re-test: 0.89.2 (**compatible**, the Expedition bosses), squash
   commit `87fe969a`, tag `round-89.2`; 0.90.0 (**Nether reset**, the Nether's first
   version), `b04a95e8`, `round-90`; 0.91.0 (**Nether reset**, the places, families,
-  mini-bosses and Yokehorn), `da54094a`, `round-91`; all pushed on 2026-12-02. The user's
-  game still holds the sync of `round91` before the re-test's three fixes (2026-12-02, with
-  both test probes): sync from main when his client is closed.
+  mini-bosses and Yokehorn), `da54094a`, `round-91`; all pushed on 2026-12-02. Synced to the
+  user's game from main on 2026-12-02 (without the test probes; a fresh world is needed).
 - **Production:** 0.87.0 on the map of 0.86.0 (the user, 2026-11-28).
 - **Last change besides rounds:** the code audit of 2026-11
   ([audit](audit-2026-11/README.md)), fixed or carried over in Rounds 81 and 82.
