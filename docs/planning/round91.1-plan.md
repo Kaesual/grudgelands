@@ -1,7 +1,7 @@
 # Round 91.1 — Fixes after the Nether's release
 
-**Planned 2026-12-16**; complete on the branch `round91.1`, awaiting the user's test and
-release. Release 0.91.1, a **Nether reset** over
+**Planned 2026-12-16, built 2026-12-17** (the [Completion](#completion-2026-12-17)).
+Release 0.91.1, a **Nether reset** over
 0.91.0 (the platform of Yokehorn's hall grows); everything else is compatible. A follow-up
 round of Round 91: six reports from the user and the community, each checked read-only
 against the code first (six Opus 5.5 audits, 2026-12-16; the coordinator read the cited
