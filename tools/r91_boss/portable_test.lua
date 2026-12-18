@@ -15,7 +15,7 @@
 --   I  the summoning: the column, the rise to the landing, the surprise (no skill, no
 --      hit), the Sealed status, the fight's start
 --   S  the sweep: warning, hit in the arc, miss behind and beyond reach, its clock
---   P  the pour: marks (two, three, everyone by phase), alone and in a crowd, the lava's
+--   P  the pour: marks (two, three, three by phase), alone and in a crowd, the lava's
 --      flow and its drain; a carrier who dies or logs out drops his mark (no lava); the
 --      design's alternative
 --   Y  the yoke: line, hit, the carrier (never push_player), bounded on the plateau, the
@@ -610,12 +610,12 @@ end
 -- The group: four on the plateau (two of the Throng: either faction), one on the beach.
 local alice = new_player("alice", at(0, 0, 2), "accord")   -- the crown
 local bryn = new_player("bryn", at(7, 3, 1), "throng")      -- the middle ring
-local cara = new_player("cara", at(-11, 0, 0), "throng")    -- the rim, beach side
-local dov = new_player("dov", at(0, 11, 0), "accord")       -- the rim, a side
+local cara = new_player("cara", at(-14, 0, 0), "throng")    -- the rim, beach side (radius 16 since Round 91.1)
+local dov = new_player("dov", at(0, 14, 0), "accord")       -- the rim, a side
 local kai = new_player("kai", BEACH, "accord")              -- the beach
 for _, p in ipairs({alice, bryn, cara, dov, kai}) do join(p) end
 local GROUP = {alice, bryn, cara, dov}
-local START = {alice = at(0, 0, 2), bryn = at(7, 3, 1), cara = at(-11, 0, 0), dov = at(0, 11, 0)}
+local START = {alice = at(0, 0, 2), bryn = at(7, 3, 1), cara = at(-14, 0, 0), dov = at(0, 14, 0)}
 local function regroup()
 	for _, p in ipairs(GROUP) do
 		revive(p, START[p.name])
@@ -762,7 +762,7 @@ do
 	b.object.pos = at(0, 0, 2)
 	b.object.yaw = core.dir_to_yaw({x = 1, y = 0, z = 0})
 	alice.pos, bryn.pos = at(3, 0, 2), at(-3, 0, 2)         -- in front, behind
-	cara.pos, dov.pos = at(0, 9, 0), at(6.5, 0, 1)           -- far, beyond reach
+	cara.pos, dov.pos = at(0, 9, 1), at(7.5, 0, 1)           -- far, beyond reach
 	local f = YK.fight()
 	local since = #lines
 	local h = {alice = #alice.reasons, bryn = #bryn.reasons, cara = #cara.reasons, dov = #dov.reasons}
@@ -803,7 +803,7 @@ do
 	reset_clocks(f, "pour")
 	f.last.pour = nil
 	-- spread out: each alone on the rim's quarters
-	alice.pos, bryn.pos, cara.pos, dov.pos = at(11, 3, 0), at(-3, 11, 0), at(-11, 0, 0), at(3, -11, 0)
+	alice.pos, bryn.pos, cara.pos, dov.pos = at(14, 3, 0), at(-3, 14, 0), at(-14, 0, 0), at(3, -14, 0)
 	b.object.pos = at(0, 0, 2)
 	until_fight(Y.POUR_FIRST)
 	run(0.6)
@@ -860,7 +860,7 @@ do
 	YK.set_pour(nil)
 	-- a carrier who dies or logs out mid-mark: the mark goes, no lava
 	for _, p in ipairs(GROUP) do revive(p) end
-	alice.pos, bryn.pos, cara.pos, dov.pos = at(11, 3, 0), at(-3, 11, 0), at(-11, 0, 0), at(3, -11, 0)
+	alice.pos, bryn.pos, cara.pos, dov.pos = at(14, 3, 0), at(-3, 14, 0), at(-14, 0, 0), at(3, -14, 0)
 	f.last.pour = fight_t() - 100
 	run(0.6)
 	local carriers = {}
@@ -893,11 +893,12 @@ do
 	f.last.yoke = nil
 	-- him on the rim's beach side facing the altar; the farthest player at the far rim,
 	-- one player across the line between
-	b.object.pos = at(-10, 0, 0)
-	alice.pos = at(10, 0, 0)        -- the farthest: the line runs the axis
+	-- (all on the rim of radius 16, 11.5 .. 16: Round 91.1)
+	b.object.pos = at(-13, 0, 0)
+	alice.pos = at(13, 0, 0)        -- the farthest: the line runs the axis
 	bryn.pos = at(0, 0.6, 2)        -- on the line (the crown)
-	cara.pos = at(-6, 8, 0)         -- aside
-	dov.pos = at(-9, -4, 0)
+	cara.pos = at(-8, 11, 0)        -- aside
+	dov.pos = at(-12, -5, 0)
 	until_fight(Y.YOKE_FIRST)
 	run(0.6)
 	eq(grug_mobs.kit_running(b), "yoke", "Y the yoke winds up")
@@ -931,7 +932,7 @@ do
 	eq(lava_count(off_path), 0, "Y the furrow is gone after its life")
 	eq((plays.yokehorn_furrow or 0), 3, "Y the furrow's motes over its life (3 lines, " .. tells .. " at once)")
 	-- a line that would leave the plateau stops at its edge (room and floor)
-	b.object.pos = at(0, -11, 0)
+	b.object.pos = at(0, -14, 0)
 	local line = grug_mobs.kit_line(b, {x = b.object.pos.x, y = P, z = b.object.pos.z - 30},
 		{width = Y.YOKE_WIDTH, height = 4.85, max = 40, room = function() return YK.geo().room end,
 		floor = function() return YK.geo().cells end})
@@ -948,7 +949,7 @@ do
 	f.last.collect = nil
 	f.debt = {alice = 10, bryn = 0, cara = 3}
 	YK.add_debt("dov", 1)
-	b.object.pos = at(-11, 3, 0)
+	b.object.pos = at(-14, 3, 0)
 	until_fight(Y.COLLECT_FIRST)
 	run(0.6)
 	eq(grug_mobs.kit_running(b), "collect", "C the count runs")
@@ -989,13 +990,13 @@ do
 	run(1.5)
 	eq(debt("alice"), 9, "W stepping away before two seconds pays nothing")
 	eq(alice.statuses.nether_paying, nil, "W ... the status goes")
-	-- lava under the feet: no payment
+	-- lava under the feet: no payment (and, since Round 91.1 ruling 11, no debt for the lava)
 	local cell = {x = floor(beside.x + 0.5), y = floor(beside.y + 0.5), z = floor(beside.z + 0.5)}
 	set(cell.x, cell.y, cell.z, NODE_LAVA)
 	bryn.pos = copy(beside)
 	run(2.6)
-	check(debt("bryn") >= 6 and bryn.statuses.nether_paying == nil,
-		"W lava under the feet: no payment, and debt for the lava (" .. debt("bryn") .. ")")
+	check(debt("bryn") == 5 and bryn.statuses.nether_paying == nil,
+		"W lava under the feet: no payment, and no debt for the lava (" .. debt("bryn") .. ")")
 	set(cell.x, cell.y, cell.z, "air")
 	f.debt.bryn = 5
 	-- five stacks: paid, no window
@@ -1137,7 +1138,7 @@ do
 	for _, p in ipairs(GROUP) do if p.statuses.nether_pour then marked = marked + 1 end end
 	eq(marked, 3, "D phase 2 marks three")
 	run(Y.POUR_MARK + L.FLOW_LIFE + 2)
-	-- the second dive: phase 3, no yoke, everyone marked
+	-- the second dive: phase 3, no yoke, three marked
 	for _, p in ipairs(GROUP) do revive(p, START[p.name]) end
 	hurt_boss(0.29)
 	run_until(function() return f.phase == 3 and not f.hidden and grug_mobs.kit_running(b) == nil end, 30)
@@ -1149,7 +1150,7 @@ do
 	run(Y.GAP + 0.6)
 	marked = 0
 	for _, p in ipairs(GROUP) do if p.statuses.nether_pour then marked = marked + 1 end end
-	eq(marked, 4, "D phase 3 marks every roster player")
+	eq(marked, 3, "D phase 3 marks three of four (Round 91.1 ruling 11: at most three)")
 	run(Y.POUR_MARK + 0.3)
 end
 
@@ -1184,7 +1185,7 @@ do
 	eq(A.state(), "idle", "K idle")
 	b.object:remove()
 	-- a stray Bailiff of that attempt removes itself
-	local stray = core.add_entity(at(0, 13, 0), YK.BAILIFF)
+	local stray = core.add_entity(at(0, 16, 0), YK.BAILIFF)
 	stray.ent._yk_attempt = attempt
 	run(0.2)
 	eq(stray.removed, true, "K a Bailiff of an ended attempt removes itself")
@@ -1285,7 +1286,7 @@ do
 	local f = YK.fight()
 	local b = boss()
 	reset_clocks(f, "pour")
-	b.object.pos = at(13, 0, 0)
+	b.object.pos = at(16, 0, 0)
 	-- the design's variant (b): a 4 s mark, 30 % in a crowd too
 	YK.set_pour("b")
 	alice.pos, bryn.pos = at(-5, 0, 1), at(-5, 1, 1)
@@ -1311,7 +1312,7 @@ do
 	run(L.FLOW_LIFE + 2)
 	-- a marked player gone from the arena alive (any teleport, found by the arena's look)
 	for _, p in ipairs(GROUP) do p.reasons, p.hp = {}, POOL end
-	alice.pos, bryn.pos, cara.pos, dov.pos = at(11, 3, 0), at(-3, 11, 0), at(-11, 0, 0), at(3, -11, 0)
+	alice.pos, bryn.pos, cara.pos, dov.pos = at(14, 3, 0), at(-3, 14, 0), at(-14, 0, 0), at(3, -14, 0)
 	YK.add_debt("dov", 5)
 	YK.add_debt("bryn", 5)
 	f.last.pour = fight_t() - 100
@@ -1377,17 +1378,17 @@ do
 	local in_list = false
 	for _, p in ipairs(A.players()) do if p == alice then in_list = true end end
 	check(in_list, "T he is in the fight's players")
-	-- marked by a pour (phase 3 marks everyone), its lava over the altar
+	-- marked by a pour (alone in the fight: phase 3 marks at most three), and its lava keeps
+	-- off the altar's columns (Round 91.1 ruling 11: the altar stays reachable)
+	for _, p in ipairs({bryn, cara, dov}) do die(p) end
 	f.phase = 3
 	f.last.pour = fight_t() - 100
 	run(Y.GAP + 0.6)
 	f.last.pour = 1e9
 	check(alice.statuses.nether_pour ~= nil, "T he can be marked")
 	run(Y.POUR_MARK + 0.3)
-	eq(name_at(D.node.x, D.node.y + 1, D.node.z), NODE_LAVA, "T his pour's lava lies over the altar")
-	run(L.FLOW_LIFE + 1)
-	-- (standing in that lava he took debt and paid it when it drained, which may open a
-	-- window: let it end)
+	eq(name_at(D.node.x, D.node.y + 1, D.node.z), "air", "T no pour's lava over the altar (its kept columns)")
+	run(Y.POUR_FLOW_LIFE + 1)
 	run(Y.WINDOW_TIME + 2)
 	-- the collection takes him
 	for _, p in ipairs(GROUP) do revive(p) end
@@ -1409,9 +1410,9 @@ do
 	run(0.6)
 	run(Y.FORECLOSE_WINDUP + 2 * Y.FORECLOSE_STEP + 0.6)
 	eq(name_at(D.node.x, D.node.y + 1, D.node.z), NODE_LAVA, "T the foreclosure's last wave covers the altar's column")
-	local before = debt("alice")
-	run(1.1)
-	check(debt("alice") > before, "T standing in it there is standing in his lava (debt " .. debt("alice") .. ")")
+	f.debt.alice = 3
+	run(Y.PAY_TIME + 0.6)
+	eq(debt("alice"), 3, "T standing in it there is standing in his lava: no payment")
 	wipe()
 	alice.pos = START.alice
 	eq(A.state(), "idle", "T idle after")

@@ -36,7 +36,7 @@ end
 local function ser(v, out)
 	local t = type(v)
 	if t == "number" then
-		out[#out + 1] = v == floor(v) and tostring(v) or ("%.17g"):format(v)
+		out[#out + 1] = v == 0 and "0" or (v == floor(v) and tostring(v) or ("%.17g"):format(v)) -- (no "-0", Round 91.1)
 	elseif t == "string" then
 		out[#out + 1] = ("%q"):format(v)
 	elseif t == "boolean" then

@@ -460,7 +460,7 @@ end
 
 -- Hall positions (feet, as a body stands: half a node over its floor's top).
 local function at(u, v, dy) local x, z = N.hall_xz(H, u, v) return {x = x, y = P + (dy or 0) - 0.5, z = z} end
-local CROWN, RIM = at(0, 0, 2), at(11, 3, 0)
+local CROWN, RIM = at(0, 0, 2), at(14, 3, 0) -- (the rim at radius 16 since Round 91.1)
 local BEACH = {x = D.beach.x, y = D.beach.y - 0.45, z = D.beach.z}
 local function near_beach(p) return math.abs(p.pos.x - BEACH.x) < 0.01 and math.abs(p.pos.z - BEACH.z) < 0.01 end
 local COIN = "grug_mobs:branded_coin"
@@ -647,7 +647,7 @@ do
 	-- the ledger: alice, cara (dead), dov (gone), eli hit the boss; fen took no part; kai
 	-- (an outsider) is in the ledger but not on the roster
 	local boss_self = {name = "test:boss", _grug_boss_id = A.BOSS_ID, _grug_level = 70,
-		object = {get_pos = function() return at(11, 0, 0) end}}
+		object = {get_pos = function() return at(14, 0, 0) end}}
 	for _, n in ipairs({"alice", "cara", "dov", "eli", "kai"}) do
 		hit_hook(players[n], boss_self)
 	end
@@ -780,7 +780,7 @@ do
 	for _, p in pairs(players) do p.hp = 100 end
 end
 
--- ==== E: the lake's edge (Round 91 fix round: SHAPE's pool outline runs 20.5 .. 26) =====
+-- ==== E: the lake's edge (Round 91 fix round: SHAPE's pool outline, 23.5 .. 29 since 91.1) ==
 do
 	local HI, rg = N.HALL.POOL_HI, N.HALL.ROUGH
 	eq(D.pool_hi, HI, "E the altar data publishes the pool outline's bound")
@@ -1034,7 +1034,7 @@ do
 	eq(A.state(), "fight", "L the attempt fights")
 	clear_raises = true
 	local boss_self = {name = "test:boss", _grug_boss_id = A.BOSS_ID, _grug_level = 70,
-		object = {get_pos = function() return at(11, 0, 0) end}}
+		object = {get_pos = function() return at(14, 0, 0) end}}
 	local ok = pcall(A.boss_died, boss_self)
 	clear_raises = false
 	eq(ok, false, "L the boss's clear fails")
@@ -1066,7 +1066,7 @@ do
 	grug_mapgen.nether.altar = D2
 	A.reset_geometry()
 	local function at2(u, v, dy) local x, z = N.hall_xz(H2, u, v) return {x = x, y = P + (dy or 0) - 0.5, z = z} end
-	check(A.on_plateau(at2(0, 0, 2)) and A.on_plateau(at2(11, -3, 0)), "G the plateau on a turned hall")
+	check(A.on_plateau(at2(0, 0, 2)) and A.on_plateau(at2(14, -3, 0)), "G the plateau on a turned hall")
 	check(A.on_path(at2(-30, 1, 0)) and not A.on_plateau(at2(-30, 1, 0)), "G the path on a turned hall")
 	check(A.inside(at2(18, 0, -2)) and not A.inside(at2(-52, 0, 0)), "G inside: the pool yes, the beach no")
 	local far = at2(0, 0, 2)

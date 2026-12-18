@@ -163,7 +163,7 @@ the platform's migration contract):
   `grug_prepare_full_world` in the new version's CHANGELOG section (the
   server admins' note; §5.9 "Preparation authority"). It runs at every
   round end.
-- Why each release from 0.41.0 to 0.91.0 declared its map reset, step,
+- Why each release from 0.41.0 to 0.91.1 declared its map reset, step,
   Nether reset or neither: the [declared releases](upgrade-contract-history.md).
 - **History:** released commits stay reachable on `origin/main`; its history
   is never rewritten. The platform fetches older released commits to create

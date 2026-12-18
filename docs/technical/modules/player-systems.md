@@ -638,6 +638,15 @@ Sections: [Quests](#quests), [Parties](#parties), [Mail](#mail), [Housing](#hous
   - `interaction.lua` (Lane B): the generic right-click and node-inventory
     guard installed at `register_on_mods_loaded`, and the "<home name> –
     protected" reason with the house icon for `grug_core.protection_hint`.
+    Since Round 91.1 also `locked_chest_rule(pos, owner, name)`, a claim's
+    answer to a locked chest's one ownership question
+    (`default.containers.locked_access`, looked up at run time): nil where
+    no claim decides, else whether `name` may use the chest and whether it
+    takes the chest over now (an activated account claim: its members; an
+    active personal claim: its owner takes over a chest whose owner holds no
+    permission; the caller rewrites the owner field and the hover text and
+    logs it). Nothing is stored for the account rule. Fixture
+    `tools/r911_chest/portable_test.lua`.
   - `interface.lua`, `manager.lua` (Lane C): the stone formspec (set as
     `grug_housing.open_stone_interface`), the Housing Steward (internal socket
     role id `housing_manager`) and the character-page status.
@@ -725,7 +734,15 @@ Sections: [Quests](#quests), [Parties](#parties), [Mail](#mail), [Housing](#hous
   blasts, mobs, growth), a natural renewal guard, and an override of the
   builtin falling node's `try_place` (a node landing there drops as an item).
   Every portal node carries group `nether_keep` (the Nether generator keeps it
-  when a neighbouring chunk is generated). Fixture
+  when a neighbouring chunk is generated). The gate's refusal is up to three
+  feed lines, each under its own key (`rules.lua` `HINT_KEYS`, `STORY_KEY`: a
+  repeated click replaces them) and living `NOTICE_LIFE` (15 s, `grug_core.feed`'s
+  `life`): the requirement, where Isquarre is missing when he rises, then the
+  character's next story quest towards its faction's finale (`rules.lua`
+  `FINALE`), built by `grug_quests.story` (`story.lua`: the pure `chain`,
+  `next` and `line`, and `player_line` over the registry, `quest_held`, the
+  level and `grug_quests.giver_position`, the giver's settlement socket;
+  Round 91.1, fixture `tools/r911_texts`). Fixture
   `tools/r90_entry/portable_test.lua`, engine run `tools/r90_entry/engine.sh`.
 
   Fuel arithmetic is fixed in housing.md §4 (26 160 s per lump; displayed

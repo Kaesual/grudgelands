@@ -101,7 +101,10 @@ local vector = {
 	subtract = function(a, b) return {x = a.x - b.x, y = a.y - b.y, z = a.z - b.z} end,
 }
 
-local grug_mobs = {EVADE_SPEED_FACTOR = 1.5}
+local grug_mobs = {EVADE_SPEED_FACTOR = 1.5,
+	-- Round 91.1 BIRDS: grug_mobs.stun asks flight.lua's stun_vertical, which
+	-- changes only an air flier's vertical speed; no mob here flies.
+	stun_vertical = function(_, vy) return vy end}
 local area_targets = {}
 local talent = {}
 local grug_core = with_any({

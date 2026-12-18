@@ -8,11 +8,14 @@
 -- API (later lanes call these; every one returns false for a player without
 -- a feed, e.g. before join):
 --
---   grug_core.feed(player, kind, text, key)
+--   grug_core.feed(player, kind, text, key, life)
 --     One line. `kind` picks the colour (grug_core.FEED_COLOR: "xp", "loot",
 --     "quest", "fish", "combat"; anything else is the neutral notice colour). `key` is
 --     optional: a new line with the key of a line still shown REPLACES that
---     line (one line per quest: key "quest:<id>").
+--     line (one line per quest: key "quest:<id>"). `life` is optional: the
+--     seconds this line lives instead of FEED_SECONDS (Round 91.1: the Nether
+--     portal's refusal, read before it goes), its last FEED_DARK of them
+--     darker; a line replacing it by key lives its own.
 --   grug_core.feed_xp(player, amount)
 --     "+N XP"; gains within FEED_XP_MERGE seconds of the previous one are
 --     summed into the same line ("+130 XP"). grug_xp.add_xp calls this for
@@ -27,7 +30,7 @@
 --     flash line, its own element; Round 89.2). Not a feed line.
 --
 -- Behaviour: at most FEED_LINES lines, the newest at the bottom; each line
--- lives FEED_SECONDS and is drawn darker for its last FEED_DARK seconds (HUD
+-- lives FEED_SECONDS (or its own `life`) and is drawn darker for its last FEED_DARK seconds (HUD
 -- text has no alpha fade on every client, so the colour is dimmed instead).
 -- A replaced or merged line moves to the bottom and starts its time anew.
 --
@@ -117,7 +120,7 @@ end
 
 -- Appends `line` as the newest line, dropping the oldest beyond the limit.
 local function push(player, rec, name, line, now)
-	line.expires = now + FEED_SECONDS
+	line.expires = now + (line.life or FEED_SECONDS)
 	rec.lines[#rec.lines + 1] = line
 	while #rec.lines > FEED_LINES do table.remove(rec.lines, 1) end
 	active[name] = true
@@ -128,16 +131,17 @@ local function remove_line(rec, index)
 	return table.remove(rec.lines, index)
 end
 
-function grug_core.feed(player, kind, text, key)
+function grug_core.feed(player, kind, text, key, life)
 	local rec, name = record_of(player)
 	if not rec or type(text) ~= "string" or text == "" then return false end
+	if type(life) ~= "number" or life <= 0 then life = nil end
 	local now = now_seconds()
 	if key ~= nil then
 		for index = #rec.lines, 1, -1 do
 			if rec.lines[index].key == key then remove_line(rec, index) end
 		end
 	end
-	push(player, rec, name, {kind = kind, key = key, text = text,
+	push(player, rec, name, {kind = kind, key = key, text = text, life = life,
 		color = grug_core.FEED_COLOR[kind] or grug_core.FEED_COLOR.notice}, now)
 	return true
 end

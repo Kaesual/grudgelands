@@ -179,8 +179,9 @@ stays solid rock with a `[GRUG-SEVERE]` report (key `nether:layout`).
   lanes wide, through both caverns' centres; a pool in each cavern it passes,
   a covered crossing over the trench in each of its caverns. A lake is sunk
   two nodes with a plateau and a causeway; the deepest, at the lava's course's end on the
-  last floor, is the altar's long hall (Round 91 HALL, below; a round lake of radius 26
-  with a plateau of 4 before), so the lava runs from the hall down to the altar and a
+  last floor, is the altar's long hall (Round 91 HALL, below: a pool round a plateau of radius 16, its
+  outline 23.5 to 29 from the plateau's centre since Round 91.1, `POOL` 24; before HALL a
+  round lake of radius 26 with a plateau of 4), so the lava runs from the hall down to the altar and a
   player who follows it down gets there (proofs.lua `lava`). Every lake, pool and channel has ways out (below, "Ways out of
   the liquids").
 - **Types** (never alike side by side): hall, the altar's hall (`altar`, its site's kind
@@ -338,15 +339,16 @@ stays solid rock with a `[GRUG-SEVERE]` report (key `nether:layout`).
   cavern k · r (half wall, a third roof; its floor as above), the altar's long hall 15 k in its walls
   (two thirds round the pool's wall, a third along the corridor's sides, rows 1 to 5 over the
   rim) and 10 k in its vault, never in its floor, path or shelves (Round 91 PLACES, HALL's
-  review M2; `raster.lua` `arena_glow`), and in its plateau's floor a fixed set of 13
-  (`N.HALL.FLOOR_GLOW`, the user's word of 2026-12-01: the crown's centre, four on its edge,
-  four on the middle ring's diagonals, four on the rim between the spokes, each on level ground
+  review M2; `raster.lua` `arena_glow`), and in its plateau's floor a fixed set of 17
+  (`N.HALL.FLOOR_GLOW`, the user's word of 2026-12-01: the crown's centre, four round it,
+  four on the middle ring's diagonals, four on the rim between the spokes; since Round 91.1's
+  plateau of radius 16 four more on the middle ring's axes, 13 before; each on level ground
   of its terrace, none on the altar's cell or beside it; they hurt as any glowing floor does), per way out 1 (thin, one side), 2
   (middle) or 4 (dense), a way one every 16 / k nodes, a stairwell's legs every 8 / k. On
   seed 12345 record 0: thin 3,396, middle 6,814, dense 13,362 nodes (37, 69, 130 of them a
   player can stand on); since fix round 1's floor rule thin 3,821, middle 7,395, dense 14,241
   (394, 470, 532 a player can stand on: at dense 453 in ordinary caverns, 66 the places' own,
-  13 the plateau's; about 66 a floor, 143 before on the same layout). **Its light:** `R.light` spreads each glowing node within its reach of the
+  13 the plateau's (17 since Round 91.1); about 66 a floor, 143 before on the same layout). **Its light:** `R.light` spreads each glowing node within its reach of the
   window in the box of that reach (a source of `N.GLOW_LIGHT` that passes no light, as the engine
   spreads an opaque source at runtime, `voxelalgorithms.cpp`; its own param1 stays 0) and
   the window takes the larger of that and the lava's; `mapgen.lua` hands it the nodes just
@@ -359,7 +361,7 @@ stays solid rock with a `[GRUG-SEVERE]` report (key `nether:layout`).
   place's key spot reads about light 5. **The glow check** (`tools/r90_gen/glow_check.lua`,
   the fixtures' and the seed check's): no glowing node a player can stand on where one must
   stand, "must" decided by its class (the arrival hall, the altar's hall but the plateau's
-  13, a way's floor, a way's mouth band, a stairwell or its connector, a bridge or a gallery's
+  17, a way's floor, a way's mouth band, a stairwell or its connector, a bridge or a gallery's
   deck, a lake cavern's floor, within 2 of a creature's, a mini-boss's or a place's spot, and
   for a place's own the cells its proofs need: an interactable's node and front cell, the
   counter's line, a refuge, an audit's, a vent's or a sac's spot, a statue, a creature's spot,
@@ -437,6 +439,15 @@ check): 40 of 40 built, 38 at the first attempt (the retries from a pack's walk-
 empty poison lake), the proofs median 8.0 s (worst 16.4 s), the payload 1.124 MB; no glowing node
 where one must stand, the hall's shape as before on all 40, a strongroom in each (23 one, 17
 two); nests (the layouts as accepted, two of them at a second attempt) field 103, wall 57, pit 1.
+Since Round 91.1 YOKE-HALL (the plateau at radius 16; its seed check on the round's arm64
+machine, whose level for a seed differs from x64's, so its times compare only with its own):
+40 of 40 built, 38 at the first attempt (the retries from a pack's walk-round and an empty poison
+lake, none from the hall), the proofs median 14.1 s (worst 27.6 s), the payload 1.135 MB; the hall
+98 to 101 by 53 to 59 nodes, its shape as required on all 40, no glowing node where one must
+stand, a strongroom in each. On 12345/0, the same machine before and after: the proofs 15.2 s
+against 13.6 s, the payload 1.155 against 1.169 MB; `tools/r91_hall/gen_cost.lua` the hall's
+chunks 53.6 ms each (2) against 41.0 to 42.6 (4: the longer hall crosses a chunk border), every
+fifth chunk 47.9 ms against 43.7 to 49.3 (two runs beside other lanes' runs).
 
 ## The altar's long hall
 
@@ -449,17 +460,21 @@ its site's height y (the rim's feet row; the lava two below at y − 3, as every
 
 | Part | Where (u, v; level over y) | Notes |
 |---|---|---|
-| **beach** | the site's cavern, radius 13 stretched across the axis (1 ∓ 0.2: about 21 deep and 31 wide), its centre at u −58 | a channel cavern (the lava's trench ends in its pool); its outline is clipped at 47 from P (`clip`, `R.dome_column`); its floor at 0 from its centre to the path (a hard zone) and its tilt halved; no stalagmites, no creature; its return point at u −52 |
-| **corridor** | u −47 .. −12, each wall 9 to 13 from the axis (v; natural, below) | lava one row deep; its roof 11 to 16 rows over y in its middle, falling to 2 to 5 at its walls; no walking cell; its mouth opens into the beach's roof (below) |
-| **path** | u −47 .. −14, v −1 .. 1, at 0 | three wide, 34 long, two over the lava; its last row (u −13) meets the rim three wide beside the plateau's one cell there |
-| **pool** | its wall 20.5 to 26 from P (natural, below) | its vault about 16.5 to 21 rows over y at the centre, 12.5 to 16 at 17.5 from P, falling to 2 to 6 at the wall |
-| **plateau** | radius 13: the rim (9.5 .. 13) at 0, the middle ring (5.5 .. 9.5) at +1, the crown at +2 | 529 cells, 528 of them walking cells (the altar's holds its node), 13 of those over glowing rock (`altar.glow`); every rise a stair (`shape_for`); 12 rows or more of air over the crown; nothing on it but the altar |
-| **altar's cell** | u 11, v 0 at 0 | its eight neighbours level full floor; the generator writes the altar's node there (Round 91 PLACES, HALL's review L2: the writer's kind `altar`, `grug_nether:tithe_altar` where ALTAR's node is registered, air where not; its front toward the beach; its `light_source` a source of the band's light, `R.light`), never placed at runtime |
-| **landing** | u 13 .. 16, v −2 .. 2 (0 degrees) | a stair from the lava to the rim, five wide (u 13 beside the plateau's one cell there) |
-| **shelves** | beside the path at u −43, −33, −23 (a step at v ±2, a shelf in the lava's row at v ±3); round the plateau at 45, 90, 135, 225, 270 and 315 degrees (1.2 a level from the rim out) | the ways out of the lava (proofs.lua exits); the Bailiffs climb out at 90 and 270 |
-| **column** | u 18 .. 20, v −1 .. 1, rows y − 2 .. y + 7 | air over the pool for the summoning's column |
+| **beach** | the site's cavern, radius 13 stretched across the axis (1 ∓ 0.2: about 21 deep and 31 wide), its centre at u −61 | a channel cavern (the lava's trench ends in its pool); its outline is clipped at 50 from P (`clip`, REACH + R, `R.dome_column`); its floor at 0 from its centre to the path (a hard zone) and its tilt halved; no stalagmites, no creature; its return point at u −55 |
+| **corridor** | u −50 .. −15, each wall 9 to 13 from the axis (v; natural, below), at least 9 rising by 0.34 a node over its last 14 nodes | lava one row deep; its roof 11 to 16 rows over y in its middle, falling to 2 to 5 at its walls; no walking cell; its mouth opens into the beach's roof (below) |
+| **path** | u −50 .. −17, v −1 .. 1, at 0 | three wide, 34 long, two over the lava; its last row (u −16) meets the rim three wide beside the plateau's one cell there |
+| **pool** | its wall 23.5 to 29 from P (natural, below) | its vault about 16.5 to 21 rows over y at the centre, 12.5 to 16 at 20.5 from P, falling to 2 to 6 at the wall |
+| **plateau** | radius 16: the rim (11.5 .. 16) at 0, the middle ring (6.5 .. 11.5) at +1, the crown at +2 (Round 91.1, the user's ruling 11: radius 13, 9.5 and 5.5 before, 528 walking cells) | 797 cells, 796 of them walking cells (the altar's holds its node; rim 375, middle ring 284, crown 137), 17 of those over glowing rock (`altar.glow`); every rise a stair (`shape_for`); 12 rows or more of air over the crown; nothing on it but the altar |
+| **altar's cell** | u 14, v 0 at 0 | its eight neighbours level full floor; the generator writes the altar's node there (Round 91 PLACES, HALL's review L2: the writer's kind `altar`, `grug_nether:tithe_altar` where ALTAR's node is registered, air where not; its front toward the beach; its `light_source` a source of the band's light, `R.light`), never placed at runtime |
+| **landing** | u 16 .. 19, v −2 .. 2 (0 degrees) | a stair from the lava to the rim, five wide (u 16 beside the plateau's one cell there) |
+| **shelves** | beside the path at u −46, −36, −26 (a step at v ±2, a shelf in the lava's row at v ±3); round the plateau at 45, 90, 135, 225, 270 and 315 degrees (1.2 a level from the rim out, `N.HALL.LEDGE`: to 3.7 past it; the way out its cell in the lava's row nearest the ray) | the ways out of the lava (proofs.lua exits); the Bailiffs climb out at 90 and 270 |
+| **column** | u 21 .. 23, v −1 .. 1, rows y − 2 .. y + 7 | air over the pool for the summoning's column |
 
-The footprint was **90 × 43 nodes** (the beach's back at u −68 to the pool's wall at 21;
+Every number of the table past the plateau is measured from `N.HALL.R` (Round 91.1: the plateau
+grew from 13 to 16 and everything round it moved out with its edge, the beach's side by 3 too,
+so the path stays 34 long; `layout.lua` derives them from R).
+
+Since Round 91.1 (radius 16) it is 99 × 59 nodes on 12345/0 (the seed check: below). The footprint was **90 × 43 nodes** (the beach's back at u −68 to the pool's wall at 21;
 the pool and the beach about as wide) on every layout of the seed check (92 to 95 by 47 to 53
 since Round 91 SHAPE's natural walls: the pool's far wall at u 24 to 27), against the
 design's 82 × 42 drawn for COMPACT's lattice (the beach 21 deep instead of 14: a channel
@@ -467,10 +482,10 @@ cavern needs a narrowest radius of 10 for its pool, trench and crossing). PACK's
 places it in its first step, while the last floor holds only the lava's course: its beach
 at a free port of a cavern of the course (`altar_hall`, at a channel's distance), the
 hall running on along that port, so it never had to shrink. The growth stores the beach's
-circle, the corridor's box, a circle of `REACH + R − 2` (45) round P over the floor's rows
-and one of `ABOVE_R` (35) over the floor above's (its walking cells lie 25 rows or more
-over the plateau's: 23 across is enough there), so no cavern or way of anything else
-comes within 34 of a plateau cell; on the floor above that leaves a hole of about 37
+circle, the corridor's box, a circle of `REACH + R − 2` (48; 45 at radius 13) round P over the
+floor's rows and one of `ABOVE_R` (R + 22: 38) over the floor above's (its walking cells lie 25
+rows or more over the plateau's: 23 across is enough there), so no cavern or way of anything
+else comes within 34 of a plateau cell; on the floor above that leaves a hole of about 40
 round P. The beach's port toward the corridor is closed; on the last floor its two side
 ports are tried first (four caverns each), so one or two more ways than the lava's channel
 arrive at the beach (over 40 layouts: 3 ways in 22 of them, 2 in 13, 1 in 5). The path is
@@ -482,10 +497,13 @@ its notice and one of it, no worm within 25, no mini-boss within 21, and a statu
 the walls and the vault like the caverns', no rocks in the lava, the plateau's rim as it is;
 `N.HALL.ROUGH`, `raster.lua` `arena_geo`, once per shape). Per column of the footprint its top
 air row: the pool's outline at the lava's surface varies by direction as a cavern's does (the
-two noises on a circle round P that `R.dome_column` uses), 20.5 to 26 from P and at least 23
-toward the landing (the column and the landing stay well inside); each corridor wall 9 to 13
-from the axis by two noises along it. The roof is a dome over the plateau (16.5 to 19 over y at
-P, 12.5 to 14.5 at 17.5, 21 toward the landing) that falls straight past it to the wall's top
+two noises on a circle round P that `R.dome_column` uses), 23.5 to 29 from P and at least 26
+toward the landing (the column and the landing stay well inside; 20.5 to 26 and 23 at radius
+13); each corridor wall 9 to 13 from the axis by two noises along it, its least rising by 0.34 a
+node over the corridor's last 14 nodes (`flare_from`, `flare_slope`, Round 91.1: the plateau's
+far rim, 16 across, stays in sight from the beach's return point where the pool is still
+narrow; at 9 two sight lines of 12345/0 met the wall). The roof is a dome over the plateau
+(16.5 to 19 over y at P, 12.5 to 14.5 at 20.5, 24 toward the landing) that falls straight past it to the wall's top
 at the outline (2 to 6 over y; the corridor's crown 11 to 13 falling by the square to 2 to 5 at
 its walls): the walls rise from the lava and lean in. A bump of up to 1.5 rows by position and
 ledges of two rows (a step noise) make the vault uneven, never over 21 rows over y (16 in the
@@ -493,7 +511,7 @@ corridor). Teeth hang over the lava only, one at most in each 4 × 4 cell at a p
 (three to eight rows at the tip, two less a node out), never lower than y + 6 (over every sight
 line from the beach and along the path, eyes at y + 1.5 to y + 3.5) and never within two nodes
 of the hall's own cells or the column. Over the own cells and the column the roof is never
-under the design's (`POOL_TOP` 16 at P to `POOL_WALL` 10 at 21, the corridor's 10 in its middle:
+under the design's (`POOL_TOP` 16 at P to `POOL_WALL` 10 at `POOL`, 24, the corridor's 10 in its middle:
 today's whatever its noise); on the seed check's 40 layouts no column needed raising to it.
 Every column is air from its floor or the lava up to its top, one run, so no ledge, tooth or
 wall foot is a cell anyone stands on (`proofs.lua` arena *ways* and *reach* read the footprint
@@ -516,13 +534,17 @@ plateau cell and along the path, LAVA's grid.
 
 **Light.** The hall is lit by its lake (light 13), the altar's node where it gives light, and
 since Round 91 PLACES glowing rock in its walls and vault (above, HALL's review M2; never its
-path or shelves) and the plateau's 13 glowing floor nodes; the beach's walls and roof glow as
+path or shelves) and the plateau's 17 glowing floor nodes (13 before Round 91.1); the beach's walls and roof glow as
 any channel cavern's (no floor node). The plateau's feet cells on 12345/0 (`tools/r91_places`,
 `R.light` at `GLOW_LIGHT` 8): before the floor nodes the crown read 0, the middle ring 0 to 5
 (2.6 on the mean), the rim 4 to 9, 186 cells under 3; with them every cell 3 or more, the crown 3
 to 7 (4.8 on the mean, its middle 7), the middle ring 3 to 7 (4.4), the rim unchanged; the
 same on 1/1 and 987654321/7 (the engine's census on 12345: the centre 7, the middle ring 5,
-the rim 8). Before them (Round 91 HALL, `tools/r91_hall/dump.lua`) the path's feet cells
+the rim 8). Round 91.1's plateau of radius 16 with the 13 moved out left 56 cells under 3 (the
+middle ring's axes, the crown's diagonals); with four more on the middle ring's axes every cell
+reads 3 or more: the rim 3 to 9 (7.0 on the mean), the middle ring 3 to 7 (4.2), the crown 3 to
+7 (4.4) (`tools/r911_yoke_hall`, 12345/0 and 987654321/7 alike, `R.light` without the altar's
+node). Before them (Round 91 HALL, `tools/r91_hall/dump.lua`) the path's feet cells
 read light 6 to 9, the rim up to 9, the middle ring about 4 and the crown 0: the lake's
 light does not reach the plateau's middle, and the altar's node (light 9) lights only its
 own corner of the rim.
@@ -631,7 +653,7 @@ every walking cell of the cavern inside its place lies in its box (`leash`).
 |---|---|
 | `ready`, `level`, `record` | whether a layout reached the world; its level and Nether record. **When `ready` is false** (every attempt rejected, the band solid rock) `layout` and `hall` are nil, `placements` holds empty lists and every function answers nil (`links()` an empty list, `expected` 0): ENTRY refuses entry, MOBS places nothing |
 | `layout`, `hall`, `placements` | the plain layout (read only), the hall (`centre`, `arrival`, `box`, `portal`, `waystone`), the placements |
-| `altar` | the altar's long hall, the encounter's data for ALTAR and BOSS (Round 91 HALL; a copy of `layout.arena` since Round 91 PLACES, so a consumer that changes it changes no layout; `N.arena_data`; nil when `ready` is false). Positions are node positions; a cell is a feet cell (its floor node one below). `site` (the beach's site id, also `layout.altar`); `axis` `{x, z}` from the beach toward the plateau; `centre` the plateau's centre column, `y` the rim's feet row (y below); `radius` 13, `middle` 9.5, `crown` 5.5, `pool` 21 (the design's radius; the lake's natural outline runs 20.5 to 26 from P since Round 91 SHAPE), `pool_hi` 26 (that outline's bound, `N.HALL.POOL_HI`: the altar's arena reaches it and a margin), `reach` 34; `node` the altar's cell (u 11 on the rim, feet row y; its eight neighbours level full floor; the generator writes the altar's node in it, Round 91 PLACES), `facing` `{x, z}` toward the beach; `beach` the return point (a walking cell of the beach at u −52 on the axis, level 0: where a joiner on the plateau or the path during a fight is moved); `plateau` its 528 feet cells (y, y + 1, y + 2 by terrace; the altar's own cell is not among them since Round 91 PLACES); `glow` the 13 of them whose floor node glows (a glowing floor hurts a player standing on it; Round 91 PLACES); `path` its 104 feet cells (34 rows three wide from the beach and the two beside the plateau's edge cell), at y; `shelves` the twelve ways out of the lava, each `{kind = "path" \| "plateau", deg (the plateau's: 45 .. 315), cells (feet cells at y, y − 1, y − 2), out}`, `out` its cell in the lava's row where one climbs out (feet y − 2); `bailiffs` the indices in `shelves` of the two the Bailiffs climb out of (90 and 270 degrees); `landing` its 19 feet cells (y .. y − 2, 0 degrees); `column` the 90 cells of the summoning's column (u 18 .. 20, v −1 .. 1, rows y − 2 .. y + 7, air over the pool); `box` `{min, max}` LAVA's session box (`grug_nether.demonic_lava` `open`, `read_heights`): every cell above, rows y − 3 (the lava's row, so the height scan finds no floor over the lake) to y + 7. Over the box `read_heights` gives each of the hall's cells its floor and the lake none (the fixture runs LAVA's own scan on the generator's nodes); a column of rock in the box (outside the hall's footprint) reads its roof at the box's top as a floor, which no flow climbs to |
+| `altar` | the altar's long hall, the encounter's data for ALTAR and BOSS (Round 91 HALL; a copy of `layout.arena` since Round 91 PLACES, so a consumer that changes it changes no layout; `N.arena_data`; nil when `ready` is false). Positions are node positions; a cell is a feet cell (its floor node one below). `site` (the beach's site id, also `layout.altar`); `axis` `{x, z}` from the beach toward the plateau; `centre` the plateau's centre column, `y` the rim's feet row (y below); `radius` 16, `middle` 11.5, `crown` 6.5, `pool` 24 (the design's radius; the lake's natural outline runs 23.5 to 29 from P; 13, 9.5, 5.5, 21 and 20.5 to 26 before Round 91.1), `pool_hi` 29 (that outline's bound, `N.HALL.POOL_HI`: the altar's arena reaches it and a margin), `reach` 34; `node` the altar's cell (u 14 on the rim, feet row y; its eight neighbours level full floor; the generator writes the altar's node in it, Round 91 PLACES), `facing` `{x, z}` toward the beach; `beach` the return point (a walking cell of the beach at u −55 on the axis (−52 before Round 91.1), level 0: where a joiner on the plateau or the path during a fight is moved); `plateau` its 796 feet cells (y, y + 1, y + 2 by terrace; the altar's own cell is not among them since Round 91 PLACES); `glow` the 17 of them whose floor node glows (a glowing floor hurts a player standing on it; Round 91 PLACES); `path` its 104 feet cells (34 rows three wide from the beach and the two beside the plateau's edge cell), at y; `shelves` the twelve ways out of the lava, each `{kind = "path" \| "plateau", deg (the plateau's: 45 .. 315), cells (feet cells at y, y − 1, y − 2), out}`, `out` its cell in the lava's row where one climbs out (feet y − 2); `bailiffs` the indices in `shelves` of the two the Bailiffs climb out of (90 and 270 degrees); `landing` its 19 feet cells (y .. y − 2, 0 degrees); `column` the 90 cells of the summoning's column (u 21 .. 23, v −1 .. 1, rows y − 2 .. y + 7, air over the pool); `box` `{min, max}` LAVA's session box (`grug_nether.demonic_lava` `open`, `read_heights`): every cell above, rows y − 3 (the lava's row, so the height scan finds no floor over the lake) to y + 7. Over the box `read_heights` gives each of the hall's cells its floor and the lake none (the fixture runs LAVA's own scan on the generator's nodes); a column of rock in the box (outside the hall's footprint) reads its roof at the box's top as a floor, which no flow climbs to |
 | `hall.portal` | ENTRY's gate in the hall, `{x, y, z, axis, side}` as `grug_nether_portal` rules.lua reads a gate: `x, y, z` the foot cell (the veil's bottom-centre, in the feet row, the floor one below), `axis` the direction the gate's plane runs in (`"z"`), `side` the way its front faces along the other axis (`-1`: toward −x). The gate's back is to the hall's wall, its front toward the hall; `hall.arrival` is exactly the second cell straight in front of the foot cell (rules.lua `FRONT` = 2), so a trip arrives where it did. Proved per layout (`proofs.lua` `portal`): the gate's 5 × 4 × 1 cells are air inside the hall's box, the floor under its five columns is a full node, the two cells before it (and one each side of them) are level floor with three rows of air, and with the gate standing the 2 × 3 body walks from the arrival to every way out of the hall. The ground there is a relief keep zone, so it stays level. The generator leaves the gate's cells and the waystone's cell air: `grug_nether_portal` writes both at runtime, the first time the game takes a player into the band (a trip down, a respawn in the hall through grug_home's teleport, a join in the band, the hall's waystone); a raw `set_pos` into the band (an admin's or a test probe's teleport) passes none of those and must call `grug_nether_portal.ensure_hall_portal()` (Round 91 SHAPE, the user's finding 7) |
 | `hall.waystone` | ENTRY's waystone in the hall, `{x, y, z}`: the feet cell of a one-node stone (up to two high) on level full floor, with level walking cells (three rows of air) on its four sides, a few nodes from the arrival (within 6, in front of the gate where the channels leave room, else beside the arrival), never the arrival, the gate's or its front cells or beside the gate, clear of the pool and its ways out and of every channel's lanes (`layout.lua` `N.waystone_spot`). Its ground is a relief keep zone (radius 2.5). Proved with the portal: the spot and its four neighbours as described, and with the gate and the stone standing the body walks from the arrival to every way out of the hall |
 | `site(id)`, `site_at(pos)` | a site's record; the site whose space holds `pos` |
@@ -959,7 +981,7 @@ without proving it again, PACK fix round 1) and one
 `kept:<bx>,<by>,<bz>` per map block in which a kept node was built (under
 "The band").
 
-**A changed generator needs a Nether reset** ([upgrade contract §6.2](upgrade-contract.md#62-the-world-part)); such a change raises `N.SCHEMA`, which enters the digest and so the proof cache. The fixture pins what the generator writes (`tools/r90_gen/output_pin.txt`: a checksum of every node of the shipped level for seed 12345, record 0, and of its placements, beside the SCHEMA): a change of the output under the same SCHEMA fails it, so a release cannot change the band without the bump. The pin's nodes tell the
+**A changed generator needs a Nether reset** ([upgrade contract §6.2](upgrade-contract.md#62-the-world-part)); such a change raises `N.SCHEMA`, which enters the digest and so the proof cache. The fixture pins what the generator writes (`tools/r90_gen/output_pin.txt`: a checksum of every node of the shipped level for seed 12345, record 0, and of its placements, beside the SCHEMA; one line per architecture, keyed by LuaJIT's `jit.arch`, since Round 91.1: the same seed builds another level on arm64 than on x64, each machine pins its own and a server proves the level it builds); no stored number is a signed zero (`layout.lua` `nz`: LuaJIT on arm64 holds a −0 as a double or an integer depending on the run, so its text, "-0" or "0", varied; it keyed the altar's and a place's decor param2 and entered the digests) and every digest's text writes a zero as "0" (Round 91.1): a change of the output under the same SCHEMA fails it, so a release cannot change the band without the bump. The pin's nodes tell the
 glowing rock from brimstone (GEN2). The layout is a function of the
 code as well as the seed and the record: a release that changes what any file
 here produces for an existing record leaves seams between the band already

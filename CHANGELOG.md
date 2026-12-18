@@ -13,6 +13,87 @@ The development record behind each round (lanes, reviews, tests) is in its
 round plan, section "Completion", linked from the
 [project status](docs/STATUS.md).
 
+## 0.91.1 — fixes after the Nether's release (2026-12-17)
+
+**Nether reset** needed: the Nether's generator changed, so its band is emptied and
+generated anew; the overworld map stays and characters keep everything but what the
+Nether itself holds (last points). Yokehorn's hall is larger (his plateau grows), and the
+places' decor and the Tithe Altar now face the way they were built to: some of them stood
+turned before, through a fault in how the generator wrote their facing. The other changes
+answer players' reports after 0.91.0.
+
+- **The portal says how to get in.** When it refuses you for Isquarre the Tithe-Eater, the
+  hint now adds that he appears at the rift only for players who have reached the finale
+  of their faction's story questline, and then always, about five minutes after each
+  defeat. A third line names your own next step: "Your next story quest: ‹quest› –
+  ‹giver›, ‹settlement› (x, z).", "Continue your story quest: ‹quest›." while one is in
+  your quest log, or "Your next story quest opens at level N: …" below that level, N being
+  the level at which that quest's giver offers it (40 for each story's first quest); a
+  character who already holds the finale gets no such line. Each sentence has a line of
+  its own and stays 15 seconds instead of 2.5. The second line is about 150 characters
+  long and is not wrapped, so in a narrow window it may run past the screen's edge.
+- **Tall crops say how tall they grow:** the seeds of sugar cane (4 blocks), corn and
+  bamboo (3 blocks each) gain a tooltip line: "Grows N blocks tall: needs that much room
+  above the soil to ripen." Nothing else about them changes: a crop under a lower ceiling
+  stays unripe until the ceiling is gone.
+- **The Rift Spawn's burst hurts.** It used to be one ordinary swing; now a normal Rift
+  Spawn's burst costs a Mage or Priest without armour of its level 70 % of their health
+  (1,156 at level 52, 1,510 at level 60), a rare one's 1.4 times that and an elite's 1.8
+  times, which can kill an unarmoured Mage. Armour lowers it and a dodge avoids it, as for
+  a boss's skill. It hurts **players only**, each once: creatures and NPCs beside it take
+  nothing. Its radius and fuse are unchanged. It no longer knocks you back, and a death
+  from it now says the Rift Spawn killed you.
+- **The Rift Spawn's loot:** an Abyssal Crystal (1 in 2) and a Rough Diamond (1 in 10),
+  rolled separately; it no longer drops Slime Gel. A Rift Spawn that bursts still drops
+  nothing and gives no experience, and the coin bag is as before.
+- **Birds and other fliers keep out of water** (and out of lava): they never spawn in a
+  liquid or right above one, stop a node above the surface instead of descending into it,
+  whether they wander, attack or flee, and one that ends up under the surface rises
+  straight to the air above; one that finds no air within 32 nodes, or is still under
+  after 10 seconds, disappears. A flier gives you up once your head has been under water
+  for two seconds: it turns to someone else it is fighting, or flies back healed. A
+  swimmer at the surface is still a target. Bosses and packs keep their own rules. A
+  stunned flier now hangs in the air where it is instead of sinking, anywhere.
+- **Locked chests in a claim:**
+  - inside an **account claim** whose stone stands, fuelled or not, a locked chest opens
+    for every member of the claim and for nobody else, whoever placed it, for opening,
+    taking, sorting, its label, its upgrade and digging it. Once the stone is gone, each
+    chest answers the character that placed it again. Its hover text still names that
+    character;
+  - inside an **active personal claim**, a locked chest whose owner has no permission in
+    the claim becomes the claim owner's the first time the claim owner uses it (its hover
+    text changes with it). A chest of a player with the claim's "interact" or "everything"
+    permission stays theirs, until that permission is taken away. A draft or a claim
+    without fuel takes nothing over. So a locked chest in the open world becomes the
+    property of whoever claims that ground and uses it.
+- **Yokehorn:**
+  - his **plateau** is larger: 796 standing cells instead of 528 (radius 16 instead of 13,
+    each terrace one node wider), with seventeen glowing floor nodes instead of thirteen
+    so that it is still lit everywhere; the hall and its lake grew with it, and his
+    breach from the lake comes up on the rim as before;
+  - **the pour** is smaller and shorter: 13 cells on flat ground (5 across) instead of 25,
+    at most 24 cells, and each cell lives 8 seconds instead of 12, so a pool is gone before
+    the next pour lands; in the last phase he marks at most **three** players, not
+    everyone;
+  - **the altar stays reachable:** no pour, furrow or flood writes lava within two nodes
+    of the altar, so you can always stand there and pay; at nine minutes the lake still
+    takes everything. A marked player standing there pours no lava (the splash still hits);
+  - **his lava adds no debt** any more; it still costs 20 % of your health a second.
+- **For the server's host:** a Nether reset as in 0.90.0 and 0.91.0 (the band's map blocks
+  deleted, `grug_reset_nether` raised). It is the first on a realm whose Nether is played:
+  a character standing in the Nether at the next join is moved home, the Ember Waystones
+  must be found again, the places' strongboxes and packs and the mini-bosses' items come
+  once more, and an offering open at the altar is refunded at the next join. A world on
+  0.91.0 takes the Nether reset alone; one on 0.89.1 to 0.90.0 takes it once for all those
+  versions; one on 0.89.0 first the migration step of 0.89.1, one on 0.88.0 or older first
+  the steps of 0.89.0 and 0.89.1.
+- Internal: the feed takes a line's own life (`grug_core.feed`), the death line an actor
+  field for a hit without a puncher (`grug_core.death_message`), the locked chest one
+  ownership question (`default.containers.locked_access`, `grug_housing.locked_chest_rule`),
+  the flight code its liquid rules (`grug_mobs/flight.lua`), the demonic lava's flow its
+  own numbers and kept columns (`L.flow`); the generator's `N.SCHEMA` v17
+  ([the generator](docs/technical/nether-generator.md)).
+
 ## 0.91.0 — the Nether's places, creatures and boss (2026-12-01)
 
 **Nether reset** needed again: the Nether's generator changed (the boss's hall and the

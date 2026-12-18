@@ -248,9 +248,9 @@ through migration steps.
   arrival hall, the hazards, the zone's rules and three creatures; Round 91 the
   other three creature families and three mini-bosses, the places of interest
   (four a floor, eight kinds), the Tithe Altar and the boss Yokehorn with his
-  demonic lava. Next: the user's test of both, then Round 92, the demonic material
-  and armour. The Nether goes to the production realm only once all three rounds are
-  finished and accepted by the user. The Fire Dragon and the Nether reserve from
+  demonic lava; Round 91.1 the fixes after its release. The production realm has run
+  the Nether since 0.91.0 (2026-12-16). Next: Round 92, the demonic material and
+  armour. The Fire Dragon and the Nether reserve from
   the mob plan remain reserve content.
 - [ ] WP42 bounded war-front encounters (scripted NPC battles, after V1).
 - [ ] Player trading, later through an auction house (the user, 2026-11-16).

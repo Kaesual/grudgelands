@@ -23,13 +23,15 @@ toward the path and the beach. Nothing places it at runtime (the probe does, for
 test only).
 
 **Light:** `light_source` 9, about 8 beside it. The hall is lit by its lake, and the
-plateau's crown reads 0 from the lake alone (Round 91 HALL). Measured on the real hall
-(seed 12345, the engine probe), without → with the node: beside the altar 4 → **8**, the
+plateau's crown reads 0 from the lake alone (Round 91 HALL). Measured on the real hall of
+radius 13 (seed 12345, the engine probe, Round 91), without → with the node: beside the altar 4 → **8**, the
 crown's edge toward it (5 from the centre) 0 → **1**, the crown's middle **0 → 0**, the
 middle ring on the beach side 1 → 1, the rim there 7 → 7 (the lake). So the altar lights
 its own corner of the rim and nothing of the crown. The user's answer (2026-12-01) was
-light from the floor: since Round 91 PLACES thirteen glowing floor nodes on the plateau
-(`altar.glow`) bring every plateau cell to light 3 or more, the crown's middle to 7
+light from the floor: since Round 91 PLACES glowing floor nodes on the plateau
+(`altar.glow`, `N.HALL.FLOOR_GLOW`; seventeen since Round 91.1's plateau of radius 16,
+thirteen before) bring every plateau cell to light 3 or more (at radius 16 the rim 3 to 9,
+the middle ring and the crown 3 to 7; `tools/r911_yoke_hall`)
 ([the generator](nether-generator.md#the-altars-long-hall)).
 
 ## The state
@@ -47,8 +49,8 @@ it is saved but the open offering (below); every start is idle.
 
 "The arena" (`A.inside`) is the fight's space: within `A.inside_r()` of the plateau's
 centre, the bound of the pool's natural outline the generator publishes (the altar data's
-`pool_hi`, 26: the outline runs 20.5 to 26 from the centre since Round 91 SHAPE) and
-`INSIDE_MARGIN` (2), so 28, from 6 rows under the rim to 14 over it, or on or over the
+`pool_hi`, 29: the outline runs 23.5 to 29 from the centre since Round 91.1, 20.5 to 26
+before) and `INSIDE_MARGIN` (2), so 31 (28 before), from 6 rows under the rim to 14 over it, or on or over the
 path. So the whole lake round the plateau is the arena: a roster player wading it stays on
 the roster, an outsider wading it is moved to the beach; the corridor's lava beyond that
 circle and the beach are outside. "On or over a cell" is from 1.5 under its feet row to 14

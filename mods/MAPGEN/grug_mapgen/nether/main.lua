@@ -86,7 +86,8 @@ return function(core, grug_core, modpath)
 	local function ser(v, out)
 		local t = type(v)
 		if t == "number" then
-			out[#out + 1] = v == math.floor(v) and tostring(v) or ("%.17g"):format(v)
+			-- (a zero as "0" whatever its sign: layout.lua nz, Round 91.1)
+			out[#out + 1] = v == 0 and "0" or (v == math.floor(v) and tostring(v) or ("%.17g"):format(v))
 		elseif t == "string" then
 			out[#out + 1] = ("%q"):format(v)
 		elseif t == "boolean" then

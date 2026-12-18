@@ -8,8 +8,11 @@
 --       - falling() bails out for fly mobs (api.lua) and nothing else
 --         writes acceleration, so the bird hovers instead of sinking;
 --       - flight_check() compares self.standing_in against fly_in
---         (api.lua flight_check); for a bird that node is "air" wherever it is, so it
---         never enters the "flop" state;
+--         (api.lua flight_check); in the air that node is "air", but in a
+--         liquid it is not, and with no air within one node mobs_redo would
+--         "flop" the bird and sink it. flight.lua keeps air fliers out of
+--         liquids, lifts a submerged one out and makes its flop a hover
+--         (Round 91.1 BIRDS);
 --       - fear_height defaults to 0 for fly defs (api.lua mobs:register_mob) and do_jump
 --         returns early (api.lua do_jump) — no cliff stops, no jumping.
 --   * ATTACK: `dogfight`, NOT dogshoot. In the dogfight branch mobs_redo

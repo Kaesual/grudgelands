@@ -20,6 +20,7 @@ work is found, delete it when it is done; no per-round sections, no acceptance s
 - [Mobs and NPCs](#mobs-and-npcs)
 - [Classes and combat](#classes-and-combat)
 - [Items, crafting and economy](#items-crafting-and-economy)
+- [Housing and claims](#housing-and-claims)
 - [Quests and story](#quests-and-story)
 - [Expeditions](#expeditions)
 - [UI, map and HUD](#ui-map-and-hud): the UI review follow-ups, first-look defaults.
@@ -285,9 +286,10 @@ Not planned yet.
 
 The first version's rules: [world.md §10](docs/design/world.md#10-the-nether); its open
 design questions: [TODO-design-nether.md](TODO-design-nether.md). Round 92 completes it
-([ROADMAP](ROADMAP.md#phase-2--expansion)). Leftovers of Rounds 90 and 91, each with its
-context in [Round 90](docs/planning/round90-plan.md#carry-overs) and
-[Round 91](docs/planning/round91-plan.md#carry-overs):
+([ROADMAP](ROADMAP.md#phase-2--expansion)). Leftovers of Rounds 90, 91 and 91.1, each with its
+context in [Round 90](docs/planning/round90-plan.md#carry-overs),
+[Round 91](docs/planning/round91-plan.md#carry-overs) and
+[Round 91.1](docs/planning/round91.1-plan.md#carry-overs):
 
 - **Start cost:** every start builds the cast's walk grids in the main thread (0.1 s a floor since PACK, the places read in 1.0 s); build them in `core.after` steps or at a floor's first entry if it grows again.
 - **A record's first start** runs the proofs (6.4 s in the engine on seed 12345; offline median 7.4 s, worst 22 s); eight rejected attempts would hold it for minutes (never seen).
@@ -301,6 +303,8 @@ context in [Round 90](docs/planning/round90-plan.md#carry-overs) and
 - **The Plumb Collector's stand:** a stand over the Bone Bridge's islet needs a generator lane, if the user wants his weight to fall from it.
 - **Yokehorn on the web client** and in the balance model: not checked on the web client; his swings on the tank, the healing they cost and his walk over the terraces are not in the model.
 - **The demonic lava after a crash:** a joiner standing in lying lava may take one or two ticks before his block's sweep; a block loaded but never activated keeps saved lava.
+- **The level on x86_64:** `tools/r90_gen/output_pin.txt` holds only the arm64 line; write the x86_64 line on the workstation and see whether both architectures now build the same level (the signed zero may have been the whole difference; `math.sin`, `cos` and `atan2` remain possible).
+- **The altar's kept columns:** a marked player standing in them pours no lava, and the payment reads the exact position while the lava reads the rounded column.
 - **Debt by step:** a heal in the same step can hide a landed swing's debt and another hit can make a dodged one count; an exact `register_on_player_hpchange` would fix both.
 - **Statues in ordinary galleries** are brimstone pillars, so a Latchstone beside them can be told apart; only a cathedral's statues hide one.
 - **The Lintel Wardens' half kill** pays nothing, and one Warden unloaded mid-fight leaves the other's kill unpaid.
@@ -309,6 +313,15 @@ context in [Round 90](docs/planning/round90-plan.md#carry-overs) and
 
 ## Mobs and NPCs
 
+- **The Rift Spawn:** its loot is worth about 60c a kill against about 250c for its band's
+  other families (accepted for now; to look at after the user's test of 0.91.1); its burst
+  no longer knocks back, ignores `grug_mob_damage_scale` and still hits a truce's
+  bystanders ([Round 91.1](docs/planning/round91.1-plan.md#carry-overs)).
+- **Fliers and liquid, the edges:** a reach-2 flier hovers out of reach over a swimmer
+  resting at the surface; a taunt's window resets a bird giving up a diver although other
+  threat is left; a bird in another invisible node hovers; the rise removes a flier at an
+  unloaded column or under an overhang; an Expedition pack respawns a removed member
+  ([Round 91.1](docs/planning/round91.1-plan.md#carry-overs)).
 - **The kings' volley fires without a line-of-sight check** (`grug_mobs/bosses.lua`, kit
   `volley`; the user 2026-10-15: backlog, a balance question)
   ([Round 49](docs/planning/round49-plan.md#carry-overs)).
@@ -351,6 +364,9 @@ context in [Round 90](docs/planning/round90-plan.md#carry-overs) and
   move mobs through `grug_mobs.displace_mob`, which checks only the destination, so a long
   push could cross a narrow gap; the user worries about mobs pushed into lava in
   Expeditions ([Round 88](docs/planning/round88-plan.md#carry-overs)).
+- **Hits without a puncher:** the Expedition traps and Yokehorn print the fallback death
+  line and run the modifier on an immortal player; give them the Rift Spawn's
+  `grug_actor` and its early return ([Round 91.1](docs/planning/round91.1-plan.md#carry-overs)).
 - **Heal out of range says "full health":** Heal aimed at a hurt ally beyond its 15 m
   falls back to the caster and, at full health, answers "Target is at full health."
   (Hearten beyond 6 m alike); a range message would be clearer
@@ -378,6 +394,18 @@ context in [Round 90](docs/planning/round90-plan.md#carry-overs) and
 - Crafting and Cooking variety: see the
   [player experience follow-up](#crafting-and-cooking-variety). The open fuel and
   fishing-rod questions are [below](#audit-2026-10-open-questions).
+
+## Housing and claims
+
+- **A locked chest's owner is a character name:** a new character of that name inherits
+  it (Round 91.1 ruling 13, [Round 91.1](docs/planning/round91.1-plan.md#carry-overs)).
+- **Item frames on a claim's edge** (Round 91.1 ruling 13, [Round 91.1](docs/planning/round91.1-plan.md#carry-overs)).
+- **Nothing is claimed below y −100** (Round 91.1 ruling 13, [Round 91.1](docs/planning/round91.1-plan.md#carry-overs)).
+- **Locked chests in claims, the edges:** an open form keeps showing the contents after
+  access is lost; the hover text in an account claim names the placer, not the home; an
+  account claim without members locks its chests until the stone is gone; a former owner
+  gets no notice of a takeover; the takeover lapses when the claim stops being active
+  before the claim owner's first access ([Round 91.1](docs/planning/round91.1-plan.md#carry-overs)).
 
 ## Quests and story
 
@@ -429,6 +457,9 @@ Rules: [expeditions.md](docs/design/expeditions.md).
 
 ## UI, map and HUD
 
+- **Long feed lines are not wrapped:** the Nether portal's second line is about 150
+  characters on one HUD line; a wrap in the feed would fix it for every long line
+  ([Round 91.1](docs/planning/round91.1-plan.md#carry-overs)).
 - **`box[]` colours without alpha** are drawn at alpha 140 (an engine default): the
   Account page writes its alpha now, the other pages and `UI.input_background` do not
   ([Round 86](docs/planning/round86-plan.md#carry-overs)).
@@ -563,6 +594,8 @@ Every new sound goes through a listening page ([sound.md](docs/design/sound.md) 
   `grug_mapgen/world_nodes.lua` ([Round 89](docs/planning/round89-plan.md#carry-overs)).
 - **`tools/r89_bubble/gen_bubble.py --check`** compares PNG bytes, so it depends on the
   Pillow version (12.3.0) ([Round 89](docs/planning/round89-plan.md#carry-overs)).
+- **`docs/planning/round28/items/existing.json`** (an engine dump) still lists the Rift
+  Spawn's Slime Gel row; regenerate with `dump_items.sh` ([Round 91.1](docs/planning/round91.1-plan.md#carry-overs)).
 - **`tools/building_templates/nodes.json`** is stale for older rounds' nodes (the claim and
   account stones, Expedition decor, aliases) ([Round 89](docs/planning/round89-plan.md#carry-overs)).
 
@@ -732,8 +765,9 @@ the plans with longer names for
 [38](docs/planning/round38-mob-names-plan.md#carry-overs),
 [39](docs/planning/round39-web-data-plan.md#carry-overs),
 [0.53.1](docs/planning/round53-fix-plan.md#carry-overs),
-[80.1](docs/planning/round80.1-plan.md#carry-overs) and
-[89.2](docs/planning/round89.2-plan.md#carry-overs). Rounds 50, 63, 64, 75, 75.2 and 75.5
+[80.1](docs/planning/round80.1-plan.md#carry-overs),
+[89.2](docs/planning/round89.2-plan.md#carry-overs) and
+[91.1](docs/planning/round91.1-plan.md#carry-overs). Rounds 50, 63, 64, 75, 75.2 and 75.5
 left none. Releases without a plan (0.66.1, the UI modernization 0.60.1 and the UI dialogs
 0.61.1) keep theirs in the
 [archive](docs/archive/backlog-through-round-79.md#0661--performance-log-lines-carry-overs).

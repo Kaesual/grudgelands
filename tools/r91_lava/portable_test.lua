@@ -10,7 +10,7 @@
 --      late step shifts nothing, a cell joined keeps the later vanish
 --   F  the flow: rings on the clock, a torch blocks, never climbs, only down
 --      where it can, the cap of 48, the shapes on the stand
---   B  the bound: 900 live, the latest due cut
+--   B  the bound: MAX_LIVE (1,050) live, the latest due cut
 --   D  the drain and the close; sessions: overlap refused, disjoint independent
 --   S  the sweep: orphans to air, live kept, an unloaded vanish left to it, a
 --      restart's empty live set clears all
@@ -375,7 +375,7 @@ do
 	fresh()
 	local S = build_stand({x = 24, y = P, z = 8})
 	-- H: the height grid read from the world is the stand's.
-	set(24 + 11, P + 1, 8 + 3, "default:torch")
+	set(24 + 14, P + 1, 8 + 3, "default:torch")
 	local grid = L.scan_heights(S.minp, S.maxp, name_at)
 	local same, total = true, 0
 	for x = S.minp.x, S.maxp.x do
@@ -386,16 +386,18 @@ do
 	end
 	check(same, "H the scanned grid is the stand's (a torch on the rim looked through)")
 	print(("H the stand: %d floor columns, plateau %d"):format(total, #stand_mod.plateau_cells(S)))
-	set(24 + 11, P + 1, 8 + 3, "air")
+	set(24 + 14, P + 1, 8 + 3, "air")
 
 	local s = assert(L.open({minp = S.minp, maxp = S.maxp, heights = grid}))
 	local cases = {
-		{"rim, outer edge", 24 + 13, 8},
-		{"rim, one in from the edge", 24 + 12, 8},
-		{"rim, middle of the ring", 24 + 11, 8 + 2},
-		{"middle ring", 24 + 8, 8},
-		{"middle ring, inner edge", 24 + 6, 8 + 1},
-		{"crown, edge", 24 + 5, 8},
+		-- (the stand's plateau at radius 16 since Round 91.1: rim 11.5 .. 16, middle ring
+		-- 6.5 .. 11.5, crown 6.5)
+		{"rim, outer edge", 24 + 16, 8},
+		{"rim, one in from the edge", 24 + 15, 8},
+		{"rim, middle of the ring", 24 + 14, 8 + 2},
+		{"middle ring", 24 + 9, 8},
+		{"middle ring, inner edge", 24 + 7, 8 + 1},
+		{"crown, edge", 24 + 6, 8},
 		{"crown, centre", 24, 8},
 		{"path", 24 - 30, 8},
 	}
@@ -440,7 +442,7 @@ do
 	local diag = L.furrow_cells(s, {x = 14, y = 0, z = 0}, {x = 34, y = 0, z = 16})
 	check(#diag > 0, "H a diagonal line has cells (" .. #diag .. ")")
 
-	-- B: the bound. Plateau, path, beach and column: more than 900 cells.
+	-- B: the bound. Plateau, path, beach and column: more than MAX_LIVE cells.
 	local all = {}
 	for _, list in ipairs({stand_mod.plateau_cells(S), stand_mod.path_cells(S),
 			stand_mod.column_cells(S), stand_mod.beach_cells(S)}) do
@@ -459,10 +461,10 @@ do
 		L.step(t + steps * 0.05)
 		steps = steps + 1
 	end
-	eq(lava_count(), L.MAX_LIVE, "B 900 live at once")
+	eq(lava_count(), L.MAX_LIVE, "B MAX_LIVE live at once")
 	eq(results.cut, #all - L.MAX_LIVE, "B the rest cut")
 	check(all_report.written == L.MAX_LIVE and #all_report.skipped == #all - L.MAX_LIVE and
-		all_report.skipped[1].why == "cut", "B the report: 900 written, the rest skipped as cut")
+		all_report.skipped[1].why == "cut", "B the report: MAX_LIVE written, the rest skipped as cut")
 	eq(steps, math.ceil(#all / L.MAX_PER_STEP), "B at MAX_PER_STEP a step")
 	check(is_lava(all[L.MAX_LIVE].x, all[L.MAX_LIVE].y, all[L.MAX_LIVE].z) and
 		not is_lava(all[L.MAX_LIVE + 1].x, all[L.MAX_LIVE + 1].y, all[L.MAX_LIVE + 1].z),
@@ -472,14 +474,14 @@ do
 	-- D: the drain with a filter (the plateau first), then the rest 10 s
 	-- later; then nothing is left.
 	local cx = 24
-	local function on_plateau(r) return r.x >= cx - 13 end
+	local function on_plateau(r) return r.x >= cx - stand_mod.PLATEAU_R end
 	local now = t + 5
 	L.drain(s, now, on_plateau)
 	L.drain(s, now + 10, function(r) return not on_plateau(r) end)
 	run(now, now + 1, 0.05)
 	local left = lava_cells()
 	local plateau_left = 0
-	for _, c in ipairs(left) do if c.x >= cx - 13 then plateau_left = plateau_left + 1 end end
+	for _, c in ipairs(left) do if c.x >= cx - stand_mod.PLATEAU_R then plateau_left = plateau_left + 1 end end
 	eq(plateau_left, 0, "D the plateau's cells drained first")
 	check(#left > 0, "D the path's and the beach's still lie (" .. #left .. ")")
 	run(now + 1, now + 9.9, 0.05)

@@ -29,7 +29,9 @@ local NODE = "grug_nether:demonic_lava"
 L.NODE = NODE
 
 -- The design's first numbers (section 4), named so a measurement can move one.
-L.MAX_LIVE = 900        -- live cells a session at once (section 4.3)
+L.MAX_LIVE = 1050       -- live cells a session at once (section 4.3; Round 91.1: Yokehorn's
+                        -- plateau at radius 16 holds at most 1,026 at once, the foreclosure's
+                        -- 886 stand columns and the path's 140: 758 at radius 13)
 L.MAX_PER_STEP = 128    -- appear and vanish events a server step (4.2 had 64)
 L.FLOW_TICK = 0.25      -- a flow's front grows one ring this often (4.4)
 L.FLOW_BUDGET = 3       -- level steps a source, or a cell reached by pouring down, may still spread
@@ -311,18 +313,23 @@ end
 -- one. It never climbs, nor leaves the box. At most FLOW_MAX_CELLS cells; each lives `life`
 -- (FLOW_LIFE) from its due arrival, so it drains in the order it came. The
 -- spread is decided as each cell is written, against the world as it is then.
+-- A caller may give the flow its own numbers: `budget` (FLOW_BUDGET), `max_cells`
+-- (FLOW_MAX_CELLS) and `keep(x, z)`, true for a column the flow never enters (a
+-- wall to it; a source there writes nothing). Each left out takes the default.
 -- Returns the flow, a report (above) with `planned` (cells it set out to
 -- cover; a neighbour that is not open is never planned, so skipped lists only
--- cells that closed between plan and write), or nil over the lake or outside.
-function L.flow(s, pos, at, life)
+-- cells that closed between plan and write), or nil over the lake, outside or
+-- in a kept column.
+function L.flow(s, pos, at, life, budget, max_cells, keep)
 	if s.closed or not finite(at) then return nil end
 	local feet = L.feet(s, pos.x, pos.z)
-	if not feet then return nil end
+	if not feet or (keep and keep(feet.x, feet.z)) then return nil end
 	life = life or L.FLOW_LIFE
 	local flow = new_report()
 	flow.t0, flow.life, flow.planned, flow.taken = at, life, 1, 1
+	flow.budget, flow.max_cells, flow.keep = budget or L.FLOW_BUDGET, max_cells or L.FLOW_MAX_CELLS, keep
 	flow.visited = {[hash(feet.x, feet.y, feet.z)] = true}
-	add_record(s, feet.x, feet.y, feet.z, at, at + life, flow, flow, 0, L.FLOW_BUDGET)
+	add_record(s, feet.x, feet.y, feet.z, at, at + life, flow, flow, 0, flow.budget)
 	return flow
 end
 
@@ -433,15 +440,16 @@ local DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}
 
 local function spread(r)
 	local s, flow = r.s, r.flow
-	if flow.planned >= L.FLOW_MAX_CELLS then return end
+	if flow.planned >= flow.max_cells then return end
 	local h = r.y - 1
 	local a, b = s.minp, s.maxp
+	local keep = flow.keep
 	local lower, downs, levels = false, {}, {}
 	for _, dir in ipairs(DIRS) do
 		local nx, nz = r.x + dir[1], r.z + dir[2]
 		local nh = L.height(s, nx, nz)
-		if nx < a.x or nx > b.x or nz < a.z or nz > b.z then
-			-- Beyond the box: a wall, never a way.
+		if nx < a.x or nx > b.x or nz < a.z or nz > b.z or (keep and keep(nx, nz)) then
+			-- Beyond the box or a kept column: a wall, never a way.
 		elseif nh == nil then
 			lower = true -- the lake: it pours away there, nothing is written
 		elseif nh < h then
@@ -454,10 +462,10 @@ local function spread(r)
 		end
 	end
 	local children, budget = levels, r.budget - 1
-	if lower then children, budget = downs, L.FLOW_BUDGET end
+	if lower then children, budget = downs, flow.budget end
 	local due = flow.t0 + (r.ring + 1) * L.FLOW_TICK
 	for _, c in ipairs(children) do
-		if flow.planned >= L.FLOW_MAX_CELLS then break end
+		if flow.planned >= flow.max_cells then break end
 		flow.visited[hash(c[1], c[2], c[3])] = true
 		flow.planned = flow.planned + 1
 		flow.taken = flow.taken + 1

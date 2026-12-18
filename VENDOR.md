@@ -965,6 +965,27 @@ update:
   wooden one from pass 3's wood set B, the user's pick); an
   upstream update must not bring the old ones back.
 
+## Round 91.1 CHEST — one ownership question for locked chests (2026-12-17)
+
+Locked chests in claims (round91.1-plan.md rulings 8-10; housing.md §6.3):
+an account claim's members share them, a personal claim's owner takes
+over a chest whose owner holds no permission there. Reapply after an
+upstream update:
+
+- `default/containers.lua` (two markers): `default.containers.locked_access(pos,
+  player)` is the one ownership question of a locked chest. It asks
+  `grug_housing.locked_chest_rule(pos, owner, name)` first (looked up with
+  `rawget` at run time, as `grug_text` is; nil where no claim decides), on
+  a takeover rewrites the meta `owner`, calls `update_infotext` and logs
+  one action line, lets `protection_bypass` pass, and otherwise answers
+  `default.can_interact_with_node` as before. `owner_only` (Sort, the label,
+  the upgrade) asks it instead of comparing the owner field.
+- `default/chests.lua` (one marker): the locked chest's `can_dig`, its three
+  `allow_metadata_inventory_*` and `on_rightclick` (the `_open` variant
+  copies them) ask `locked_access` instead of `can_interact_with_node`.
+  `on_skeleton_key_use` is unchanged (no key item is reachable).
+  `default.can_interact_with_node` itself is unchanged (the doors use it).
+
 ## Round 70 PLANTS — brown and orange coral drop themselves (2026-11-07)
 
 Round 70 plan §2.3: these two no longer break down to Coral Skeleton, like

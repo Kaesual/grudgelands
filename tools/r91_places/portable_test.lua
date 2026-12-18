@@ -206,9 +206,10 @@ do
 	end
 	-- its light: the altar a source of its level that passes light (its own cell lit too), as
 	-- a plain spread from it over the hall's nodes
+	-- (the window reaches the crown: the altar lies 14 from it since Round 91.1, 11 before)
 	local q = A.node
-	local e0 = {x = q.x - 12, y = q.y - 6, z = q.z - 12}
-	local e1 = {x = q.x + 12, y = q.y + 8, z = q.z + 12}
+	local e0 = {x = q.x - 15, y = q.y - 6, z = q.z - 15}
+	local e1 = {x = q.x + 15, y = q.y + 8, z = q.z + 15}
 	local light, base = {}, {}
 	R.light(c, 13, e0, e1, light, e0, e1, N.GLOW_LIGHT, nil, lv_with)
 	R.light(c, 13, e0, e1, base, e0, e1, N.GLOW_LIGHT)

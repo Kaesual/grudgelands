@@ -146,6 +146,10 @@ function default.chest.register_chest(prefixed_name, d)
 		open = name .. "_open", refresh = default.containers.update_infotext})
 
 	if def.protected then
+		-- GRUG PATCH (Round 91.1 CHEST): digging, the three inventory
+		-- callbacks and the right-click (the open variant copies them) ask
+		-- the one ownership question, default.containers.locked_access
+		-- (a claim's rule first, then can_interact_with_node as before).
 		def.on_construct = function(pos)
 			local meta = minetest.get_meta(pos)
 			meta:set_string("infotext", def.description)
@@ -162,29 +166,29 @@ function default.chest.register_chest(prefixed_name, d)
 			local meta = minetest.get_meta(pos);
 			local inv = meta:get_inventory()
 			return inv:is_empty("main") and
-					default.can_interact_with_node(player, pos)
+					default.containers.locked_access(pos, player)
 		end
 		def.allow_metadata_inventory_move = function(pos, from_list, from_index,
 				to_list, to_index, count, player)
-			if not default.can_interact_with_node(player, pos) then
+			if not default.containers.locked_access(pos, player) then
 				return 0
 			end
 			return count
 		end
 		def.allow_metadata_inventory_put = function(pos, listname, index, stack, player)
-			if not default.can_interact_with_node(player, pos) then
+			if not default.containers.locked_access(pos, player) then
 				return 0
 			end
 			return stack:get_count()
 		end
 		def.allow_metadata_inventory_take = function(pos, listname, index, stack, player)
-			if not default.can_interact_with_node(player, pos) then
+			if not default.containers.locked_access(pos, player) then
 				return 0
 			end
 			return stack:get_count()
 		end
 		def.on_rightclick = function(pos, node, clicker, itemstack, pointed_thing)
-			if not default.can_interact_with_node(clicker, pos) then
+			if not default.containers.locked_access(pos, clicker) then
 				return itemstack
 			end
 

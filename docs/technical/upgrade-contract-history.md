@@ -1,7 +1,7 @@
 # Upgrade contract: the declared releases
 
 The per-release case history of the [upgrade contract](upgrade-contract.md) §2 (the
-declaration): why each release from 0.41.0 to 0.91.0 declared its map reset, step,
+declaration): why each release from 0.41.0 to 0.91.1 declared its map reset, step,
 Nether reset or neither. Section numbers (§) refer to the upgrade contract. The rules are in the
 contract; this file only records the cases.
 
@@ -230,3 +230,16 @@ contract; this file only records the cases.
   reset loses nothing. A world on 0.90.0 crosses this Nether reset alone; one
   on 0.89.1 or 0.89.2 crosses 0.90.0 and 0.91.0, one Nether reset; one on
   0.88.0 or older also the steps 0.89.0 and 0.89.1.
+- 0.91.1 (Round 91.1, fixes after the Nether's release) declares a Nether reset,
+  `nether_reset: ["0.90.0", "0.91.0", "0.91.1"]`: the generator's output changed
+  (`N.SCHEMA` v17: Yokehorn's plateau grows from radius 13 to 16 and the hall round it
+  with it, and a place's decor and the altar no longer face the wrong way where a
+  facing's zero carried a minus sign). Everything else is compatible: texts, numbers,
+  unsaved runtime state and the Rift Spawn's drop rows; a locked chest's takeover in a
+  claim rewrites its existing `owner` node meta in the same format. It is the first
+  Nether reset of a realm whose Nether is played (production runs 0.91.0): characters
+  standing in the band are moved home and the Nether-bound state of §6.2 and §6.3 is
+  cleared as declared there. A world on 0.91.0 crosses this Nether reset alone; one on
+  0.89.1, 0.89.2 or 0.90.0 crosses several entries and takes one Nether reset; one on
+  0.89.0 also the step 0.89.1 first; one on 0.88.0 or older also the steps 0.89.0 and
+  0.89.1 first.

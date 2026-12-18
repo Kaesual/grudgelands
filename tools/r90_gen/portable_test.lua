@@ -31,7 +31,9 @@ end
 local function ser(v, out)
 	local t = type(v)
 	if t == "number" then
-		out[#out + 1] = v == math.floor(v) and tostring(v) or ("%.17g"):format(v)
+		-- (a zero as "0" whatever its sign: LuaJIT on arm64 prints a double -0 as "-0", an integer
+		-- zero as "0", and which one a value is can vary from run to run; Round 91.1)
+		out[#out + 1] = v == 0 and "0" or (v == math.floor(v) and tostring(v) or ("%.17g"):format(v))
 	elseif t == "string" then
 		out[#out + 1] = ("%q"):format(v)
 	elseif t == "boolean" then
@@ -931,7 +933,10 @@ end
 -- tools/r90_gen/output_pin.txt. A change of what the generator produces changes them; with
 -- the same SCHEMA that is a release that would leave seams without a Nether reset (upgrade
 -- contract 6.2): raise N.SCHEMA (its proof cache and nether:changed follow it) and write
--- the new line into the pin.
+-- the new line into the pin. One line per architecture, keyed by LuaJIT's jit.arch (Round
+-- 91.1): the same seed builds another level on arm64 than on x64 (found by the round's
+-- baseline run; cause not established), so each machine pins its own; a line is written on
+-- its own architecture.
 do
 	local M31 = 2147483647
 	local LP = N.build(p, N.seed_text("12345", 0, 1), (accepting()))
@@ -956,16 +961,24 @@ do
 	local ph = 7
 	local text = text_of(LP.placements) .. text_of(LP.hall)
 	for i = 1, #text do ph = (ph * 31 + text:byte(i)) % M31 end
-	local line = ("SCHEMA %s NODES %d PLACEMENTS %d"):format(N.SCHEMA, h, ph)
+	local arch = jit and jit.arch or "lua"
+	local line = ("%s SCHEMA %s NODES %d PLACEMENTS %d"):format(arch, N.SCHEMA, h, ph)
+	local pin = ""
 	local f = io.open(repo .. "/tools/r90_gen/output_pin.txt", "r")
-	local pin = f and f:read("*l") or ""
-	if f then f:close() end
-	local pin_schema = pin:match("^SCHEMA (%S+)")
+	if f then
+		for l in f:lines() do
+			if l:sub(1, #arch + 1) == arch .. " " then pin = l end
+		end
+		f:close()
+	end
+	local pin_schema = pin:match("^%S+ SCHEMA (%S+)")
 	if pin == line then
-		check(true, "the generator's output matches its pin for " .. N.SCHEMA)
+		check(true, "the generator's output matches its pin for " .. N.SCHEMA .. " on " .. arch)
 	elseif pin_schema == N.SCHEMA then
 		check(false, "the generator's output changed under the same N.SCHEMA: raise N.SCHEMA " ..
 			"(a Nether reset) and pin: " .. line)
+	elseif pin == "" then
+		check(false, "no pin line for " .. arch .. " yet: add " .. line .. " to tools/r90_gen/output_pin.txt")
 	else
 		check(false, "N.SCHEMA changed: write the new pin into tools/r90_gen/output_pin.txt: " .. line)
 	end

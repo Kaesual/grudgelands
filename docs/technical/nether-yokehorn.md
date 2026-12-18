@@ -5,7 +5,9 @@ arena ([nether-altar.md](nether-altar.md)) with the scripted demonic lava
 ([nether-demonic-lava.md](nether-demonic-lava.md)). The design is the boss design
 [round91-yokehorn-design.md](../planning/round91-yokehorn-design.md) §1, with the
 user's rulings of [round91-plan.md](../planning/round91-plan.md) §2.3 and §2.6 and the
-coordinator's default §2.5. Code: `mods/ENTITIES/grug_mobs/yokehorn.lua` (the fight, the
+coordinator's default §2.5; tuned by Round 91.1 YOKE-TUNE
+([round91.1-plan.md](../planning/round91.1-plan.md) ruling 11: the pour's smaller flow, at
+most three marks, the altar's kept columns, no debt for the lava). Code: `mods/ENTITIES/grug_mobs/yokehorn.lua` (the fight, the
 Bailiff, the pour's ring) and `yokehorn_rules.lua` (every number and the pure rules, `Y`),
 two extensions in `boss_kit.lua`, four statuses in `grug_core/status_icons.lua`, six effects
 in `grug_core/particle_effects.lua`. The body is Astra's (`tools/r91_model/HANDOVER.md`):
@@ -42,17 +44,18 @@ phases need nothing new of the kit.
 | Skill | When | Warning | Hit and effect | Debt |
 |---|---|---|---|---|
 | **Sweep** | every 10 s, only with a roster player within 5 of his centre in his front 120° | 30 motes on the floor along the arc (`yokehorn_sweep_arc`), clip `sweep_windup` 1.5 s | every roster player in the arc within 5 (and in sight, `grug_mobs.nether_sees`): **45 %** | +2 |
-| **The Pour** | P1 every 16 s from 8 s on 2 players, P2 every 14 s on 3, P3 every 12 s on every roster player; none after the foreclosure | line "Yokehorn points the axe at …", a crimson ring attached to each carrier, the status "The Pour" counting down the variant's time (**3 s** by default), clip `point` | at the carrier's feet: everyone within 2 nodes takes **30 %**; the carrier who still stands with another roster player in his splash takes **80 %** (the ignored mark; the variants below); a player in two splashes is hit once, with the higher share; then a flow of demonic lava from that column (LAVA's `flow`: 12 s a cell, down the relief); clip `pour` | +2 each |
-| **The Yoke** | P1 and P2, every 25 s from 15 s | line "Yokehorn lowers the yoke toward …", the kit's rails, clip `yoke_lower` 1.5 s | the kit's charge toward the farthest roster player on the plateau, 3 wide, 10 nodes a second, on the plateau's cells only (`room`, `floor`), then dazed 1.5 s (`yoke_stagger`); a passed player takes **50 %** and is carried **3 nodes** aside; the furrow: the cells under his body turn to lava as he passes and live **8 s**; motes along it for its life (its tell, below) | +2 |
+| **The Pour** | P1 every 16 s from 8 s on 2 players, P2 every 14 s on 3, P3 every 12 s on 3 (`POUR_MARKS`; fewer when fewer stand on the plateau); none after the foreclosure | line "Yokehorn points the axe at …", a crimson ring attached to each carrier, the status "The Pour" counting down the variant's time (**3 s** by default), clip `point` | at the carrier's feet: everyone within 2 nodes takes **30 %**; the carrier who still stands with another roster player in his splash takes **80 %** (the ignored mark; the variants below); a player in two splashes is hit once, with the higher share; then a flow of demonic lava from that column down the relief (LAVA's `flow` with the pour's own numbers: `POUR_FLOW_BUDGET` 2 level steps, 13 cells and 5 across on flat ground; at most `POUR_FLOW_CELLS` 24; `POUR_FLOW_LIFE` 8 s a cell, so every pool is gone before the next pour lands; never into the altar's kept columns, and none from a carrier standing in them); clip `pour` | +2 each |
+| **The Yoke** | P1 and P2, every 25 s from 15 s | line "Yokehorn lowers the yoke toward …", the kit's rails, clip `yoke_lower` 1.5 s | the kit's charge toward the farthest roster player on the plateau, 3 wide, 10 nodes a second, on the plateau's cells only (`room`, `floor`), then dazed 1.5 s (`yoke_stagger`); a passed player takes **50 %** and is carried **3 nodes** aside; the furrow: the cells under his body turn to lava as he passes and live **8 s**, none in the altar's kept columns; motes along it for its life (its tell, below) | +2 |
 | **Collection** | every 30 s from 30 s; P3 every 20 s | line "Yokehorn counts what you owe.", clip `count` 3 s, the brand flickering (the two skins every 0.3 s) | every roster player on the plateau loses debt x **3 %** (P3 **4 %**) of the level-60 pool: a `set_hp` of its own type (`grug_mobs:yokehorn_collection`), so armour does not reduce it, a shield soaks it, no dodge; clip `collect` | — |
-| **Payment, the window** | a roster player with debt beside the altar (within 2 nodes, no lava under the feet) for 2 s pays all of it (status "Paying") | the line "Yokehorn takes the payment and bares the brand." | a payment of **8 stacks** or more, at most one in **20 s**, arms the window (`kit_arm`): 5 s, the lit skin, clip `paid`, he does nothing and takes **x1.5** (the fleshy group the punch reads, set just before it resolves) | clears the payer's |
-| **Into the lake** | at 65 % and at 30 % | line "Yokehorn wades into the lake. The rim will flood.", clip `wade` 2 s | hidden 12 s (invisible, not pointable, no collision, no gravity, his hits refused, the name tag gone); two opposite quarters of the rim flood 10 s (the first dive quarters 1 and 3, the second 2 and 4, by angle from the axis); a wave of Bailiffs; at 10 s the lake heaves beside the rim point toward the most indebted roster player on the plateau (40 motes, line "The lake heaves beside …"); at 12 s he **breaches** there (11.5 from the centre, on the rim, turned along the rim when that lies within 2.5 of the altar's node; clip `breach`): **45 %** within 6 and in sight, each carried **4 nodes** away | +2 |
+| **Payment, the window** | a roster player with debt beside the altar (within 2 nodes, no lava under the feet) for 2 s pays all of it (status "Paying"); the altar's kept columns, every column whose centre lies within `PAY_RADIUS` 2 of the altar's node (`Y.altar_keep`), never take a pour's, the furrow's or a flood's lava, so the altar is reachable in every phase until the foreclosure | the line "Yokehorn takes the payment and bares the brand." | a payment of **8 stacks** or more, at most one in **20 s**, arms the window (`kit_arm`): 5 s, the lit skin, clip `paid`, he does nothing and takes **x1.5** (the fleshy group the punch reads, set just before it resolves) | clears the payer's |
+| **Into the lake** | at 65 % and at 30 % | line "Yokehorn wades into the lake. The rim will flood.", clip `wade` 2 s | hidden 12 s (invisible, not pointable, no collision, no gravity, his hits refused, the name tag gone); two opposite quarters of the rim flood 10 s (the first dive quarters 1 and 3, the second 2 and 4, by angle from the axis; the altar's kept columns stay dry); a wave of Bailiffs; at 10 s the lake heaves beside the rim point toward the most indebted roster player on the plateau (40 motes, line "The lake heaves beside …"); at 12 s he **breaches** there (`BREACH_IN` 1.5 inside the plateau's edge: 14.5 from the centre, 11.5 before Round 91.1; on the rim, turned along the rim when that lies within 2.5 of the altar's node; clip `breach`): **45 %** within 6 and in sight, each carried **4 nodes** away | +2 |
 | **Bailiffs** | a wave at each dive and every 40 s after the first, in P2 and P3 | line "Bailiffs climb out of the lake.", 12 motes at the shelf | a wave is one per two roster players as taken at the closure, at least one (1 to 3 players: 1; 4, 5: 2; 6, 7: 3; 8 and more: 4), never more than **4** alive (ruling 2.6.5); they come up on the two Bailiff shelves (`altar.bailiffs`) in turn; each goes for the roster player on the plateau with the most debt, once a second | +1 a hit; its death takes 4 stacks from every roster player within 4 |
-| **Foreclosure** | at **9:00** of fight | line "Yokehorn forecloses. The lake climbs the plateau.", clip `foreclose`, 3 s | the rim floods, the middle ring 10 s later, the crown with the plateau's six shelves, the landing and the cell over the altar (its table top is one jump over the rim) 10 s after that (every cell of the roster's ground), each "until drained"; the pours stop | — |
+| **Foreclosure** | at **9:00** of fight | line "Yokehorn forecloses. The lake climbs the plateau.", clip `foreclose`, 3 s | the rim floods, the middle ring 10 s later, the crown with the plateau's six shelves, the landing and the cell over the altar (its table top is one jump over the rim) 10 s after that (every cell of the roster's ground, the altar's kept columns too), each "until drained"; the pours stop | — |
 
 **Debt** is a count per roster player: the status "Debt" (`nether_debt`, untimed) shows it as
 its caption. +2 a skill's hit, +1 each of his swings and each Bailiff hit
-(`core.register_on_punchplayer`, counted a step later), +1 each second in his lava; a hit
+(`core.register_on_punchplayer`, counted a step later); his lava brings none (`DEBT_LAVA` 0
+since Round 91.1, its 20 % of the pool a second stays); a hit
 counts only when it landed (the player's health or shield went down): a dodge brings no debt; it goes by payment or by a
 dying Bailiff, and with the player when he leaves the roster (any reason) or at the
 attempt's end.
@@ -71,7 +74,7 @@ something already is not carried. The kit's charge takes this through its new `p
 instead of `grug_core.push_player`.
 
 **What the edge of the plateau gives.** ALTAR's roster ground is the plateau, its six shelves
-(r 13 to 16.7, levels 0 to -2) and the landing. A player who waits on a shelf through a whole
+(r 16 to 19.7, levels 0 to -2; 13 to 16.7 before Round 91.1) and the landing. A player who waits on a shelf through a whole
 fight: the pours mark him and their splashes and flows reach him there (a shelf is on the
 plateau for the marks), the Bailiffs walk to him, collection takes him, the yoke may pick him
 (its line stops at the plateau's edge), the sweep and breach reach him when Yokehorn stands
@@ -129,10 +132,10 @@ heave 40, the breach 24, a Bailiff's climb 12, a pour's fall 10; with the kit's 
 (about 88 across the plateau) the worst overlap the fixture plays is 226, under 250.
 
 The boss's own step carries the fight's pass (no globalstep): the marks each step, the
-payment four times a second, the lava debt and the Bailiffs' clock once a second, over the
-roster.
+payment four times a second, the Bailiffs' clock once a second (and the lava debt, skipped
+while `DEBT_LAVA` is 0), over the roster.
 
-**Measured on the real arena** (seed 12345, two real clients, `capture.sh`, Round 91 BOSS):
+**Measured on the real arena** (seed 12345, two real clients, `capture.sh`, Round 91 BOSS; the plateau of radius 13):
 
 | Window | the writer's step (LAVA's `L.step`), p50 / max | the boss's step, p50 / max |
 |---|---|---|
@@ -143,7 +146,14 @@ roster.
 | the foreclosure (529 cells in three waves) | 0.001 / 0.52 ms | 0.017 / 0.31 ms |
 | the lit variant (light 7): the closure / the foreclosure / the drain | 0.001 / 0.63, 0.63, 1.19 ms | |
 
-**The lit variant** (light 7, an override for that boot only) adds the engine's lighting
+Measured on the plateau of radius 13. On Round 91.1's plateau of radius 16 (not measured in
+the engine; the counts from the level's data) a dive floods 179 or 184 cells (118 before: two
+rim quarters of about 94, less the altar's kept columns) and the foreclosure 886 (the rim 375,
+the middle ring 284, then the crown's 137 with the shelves', the landing's and the altar's top
+90), so at LAVA's 128 events a step a wave takes up to three steps (0.27 s) where it took two;
+a step's cost stays the cap's.
+
+**The lit variant** (light 7, an override for that boot only; measured at radius 13) adds the engine's lighting
 update to each swap: the writer's worst step rose from 0.60 to 0.63 ms at the closure and
 from 0.58 to 1.19 ms at the drain, and the light changed in 2 map blocks (21 cells) for the
 path and in 4 map blocks (2,373 cells) for the foreclosure, blocks that hold the lava and
@@ -153,7 +163,7 @@ coordinator's default after the user's lit floor).
 
 **The client scan** (the design's 4.6; `analyze.py`, which counts a sighting only while the
 server held the cell: between its write and its vanish, 0.5 s of latency allowed; Round 91
-BOSS fix round 1, second capture). The client on the beach facing the plateau held every
+BOSS fix round 1, second capture, at radius 13). The client on the beach facing the plateau held every
 cell of every burst within 100 to 330 ms. The client on the plateau held what lay in his
 view within 35 to 150 ms (the pour, a flood, the foreclosure's waves, the wipe's path); the
 path's 104 watched cells behind him (the closure) arrived only when he turned, 78 to 80 s
@@ -194,6 +204,21 @@ heave, breach and the phases; the Bailiffs by roster from 1 to 10, their target,
 payment; the foreclosure; the kill's settle; a wipe in each phase and attempts in a row
 leaving nothing; the boss lost and the ending flag; a roster player who leaves mid-mark; the
 damage check and the particle peak.
+
+**The plateau at radius 16** (Round 91.1 YOKE-HALL, the user's ruling 11): the roster's ground
+grew from 528 plateau cells to 796 (the rim 375, the middle ring 284, the crown 137; with the
+six shelves, the landing and the altar's top 886 cells, 618 before). A pour's pool on flat ground
+(13 cells) is 1.6 % of the plateau (2.5 % before); phase 3's worst case, three pools of at most
+24, is 72 cells, 9.0 % (13.6 % before). The breach point lies `BREACH_IN` inside the edge, so it
+stays on the rim at any radius; the altar's 13 kept columns (`PAY_RADIUS` 2 round its node at u
+14) are all rim cells, none over the lake (`tools/r911_yoke_hall`).
+
+`tools/r911_yoke_tune/portable_test.lua` (Round 91.1, on the same fake engine and arena,
+cut from the BOSS fixture): the pour's flow on flat ground and down a slope, every pour on
+the real plateau (at most 24 cells, none in the altar's kept columns, the longest pool 9.25 s
+against 12 s between pours in phase 3), the marks by phase, the kept columns against a pour,
+a furrow and a flood with a payment while it runs, the foreclosure taking them, no debt in
+the lava.
 
 `tools/r91_boss/capture.sh OUT_DIR` (`XVFB=`, three queue slots; `OCCLUSION=off`) with
 `grug_probe_r91_boss` and the client mod `bossscan`: two real clients on the real arena (seed

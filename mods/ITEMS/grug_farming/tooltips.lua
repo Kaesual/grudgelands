@@ -1,5 +1,6 @@
 -- Plant tooltips (Round 48, plant-growth-plan.md §4.1): every plant item and
--- harvest says in one line how it grows or where it comes from. One pass
+-- harvest says in one line how it grows or where it comes from (a tall
+-- crop's seed in a second line how tall it grows, Round 91.1). One pass
 -- after every other description writer (grug_food appends its own lines when
 -- it registers a food), idempotent like grug_materials'
 -- apply_tool_level_tooltips: a description that already carries its line is
@@ -16,6 +17,9 @@ local LINES = {
 	salt_pan = "Place on any ground near water. Collects salt crust.",
 	wild = "Found in the wild only.",
 	herb = "Gathered in the wild by alchemists.",
+	-- A tall crop's seed (Round 91.1 ruling 7): the nodes of its last stage,
+	-- from its profile's `heights`; a ceiling lower than that keeps it unripe.
+	tall = "Grows %d blocks tall: needs that much room above the soil to ripen.",
 }
 
 local WILD = {"grug_gathering:wild_cocoa", "grug_gathering:rock_salt",
@@ -29,6 +33,10 @@ return function(crops)
 		local row = crops[index]
 		line_for[row.harvest_item] = row.profile.dark and LINES.dark_harvest or LINES.harvest
 		line_for[row.seed] = row.profile.dark and LINES.spores or LINES.seeds
+		local heights = row.profile.heights
+		if heights then
+			line_for[row.seed] = line_for[row.seed] .. "\n" .. LINES.tall:format(math.max(unpack(heights)))
+		end
 	end
 	line_for["default:papyrus"] = LINES.papyrus
 	line_for["default:cactus"] = LINES.cactus

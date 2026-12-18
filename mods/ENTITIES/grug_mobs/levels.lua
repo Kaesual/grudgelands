@@ -141,6 +141,12 @@ function grug_mobs.stats_for(level, tier)
 		t.xp_flat or grug_xp.mob_xp(level) * t.xp
 end
 
+-- A tier's damage factor, for a hit that is a share of the pool instead of
+-- the mob's swing (the Rift Spawn's burst, rift_spawn.lua).
+function grug_mobs.tier_damage_factor(tier)
+	return tier_def(tier).dmg
+end
+
 --
 -- Nametag (combat_stats.md section 6): neutral white, per viewer through the
 -- observer-managed child entity in grug_core/tag_carrier.lua. Con colors stay

@@ -759,7 +759,10 @@ hand count), WP38 (native swing capability/pointability bridge), WP39
     label, owner and facing stay, the list grows. An open chest stays open,
     and its lid closes on the new tier for every viewer. The same right as
     the label.
-  - **Locked chests:** only the owner may label, sort or upgrade one.
+  - **Locked chests:** only the owner may label, sort or upgrade one; in
+    an account claim its members, and in an active personal claim the
+    claim's owner takes over a chest whose owner holds no permission there
+    ([housing](housing.md) §6.3).
 - **Bag content lists follow their bag:** the bags' join callback sizes
   each equipped bag's content list up from its bag (8 / 12 / 16 / 20),
   keeping its items, and never shrinks a list over items (`set_size` would
@@ -979,7 +982,9 @@ them.
   at larger GUI scaling (`grug_core.hud_layout.feed_line_offset`).
 - **Lines:** at most 3, newest at the bottom; each lives 2.5 s and is drawn
   at 45 % brightness for its last 0.5 s (HUD text has no alpha fade on every
-  client). Colours by kind: loot white, XP purple (`#aa66ff`), quest yellow
+  client). A line is never wrapped; a caller may give a line a longer life
+  (since Round 91.1 only the Nether portal's refusal: its requirement, when
+  Isquarre rises and the next story quest, one line each, 15 s). Colours by kind: loot white, XP purple (`#aa66ff`), quest yellow
   (`#ffe080`, also talent points), fishing light blue, combat notices grey
   (`#aaaaaa`), other notices and refusals the neutral notice colour
   (`#f0e6c8`).

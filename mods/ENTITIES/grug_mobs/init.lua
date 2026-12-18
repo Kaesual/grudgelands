@@ -402,6 +402,11 @@ function mobs:spawn_abm_check(pos, node, name)
 	if grug_mobs.spawn_room_refused(name, pos) then
 		return true
 	end
+	-- Round 91.1 BIRDS (flight.lua): an air flier's body is never in a
+	-- liquid nor right over one; mobs:can_spawn asks the same.
+	if grug_mobs.flier_spawn_refused(name, {x = pos.x, y = pos.y + 1, z = pos.z}) then
+		return true
+	end
 end
 
 --
@@ -480,7 +485,10 @@ function grug_mobs.stun(ent, duration)
 	ent.temp.grug_telegraph = nil
 	if ent.update_tag then ent:update_tag() end
 	local velocity = ent.object:get_velocity()
-	if velocity then ent.object:set_velocity(vector.new(0, velocity.y, 0)) end
+	-- An air flier stops descending (flight.lua, Round 91.1 BIRDS).
+	if velocity then
+		ent.object:set_velocity(vector.new(0, grug_mobs.stun_vertical(ent, velocity.y), 0))
+	end
 	grug_core.emit_stun_particles(ent.object, duration)
 	return true
 end

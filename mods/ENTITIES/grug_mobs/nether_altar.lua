@@ -98,8 +98,8 @@ A.OPEN_KEY = "yokehorn_open"
 A.REFUND_KEY = "yokehorn_refund:"
 -- The space of the fight round the plateau: the whole lake a player can wade, the bound of
 -- the pool's natural outline the generator publishes (the altar data's `pool_hi`,
--- N.HALL.POOL_HI: the outline runs 20.5 .. 26 from the centre since Round 91 SHAPE) and
--- this margin (a body in the outermost cell stands up to 0.5 past its centre), rows below
+-- N.HALL.POOL_HI: the outline runs 23.5 .. 29 from the centre since Round 91.1, 20.5 .. 26
+-- before) and this margin (a body in the outermost cell stands up to 0.5 past its centre), rows below
 -- the rim and over it (the column's top, a jump).
 A.INSIDE_MARGIN = 2
 A.INSIDE_DOWN, A.INSIDE_UP = 6, 14

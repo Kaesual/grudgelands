@@ -50,7 +50,15 @@ Y.POUR_RADIUS = 2       -- nodes round the carrier's feet
 Y.POUR_WINDUP = 1       -- the clip `point`
 Y.POUR_FIRST = 8
 Y.POUR_EVERY = {16, 14, 12}  -- by phase
-Y.POUR_MARKS = {2, 3}        -- players marked in phases 1 and 2; phase 3 marks everyone
+Y.POUR_MARKS = {2, 3, 3}     -- players marked at most, by phase (Round 91.1 ruling 11)
+-- The pour's own flow (Round 91.1 ruling 11; demonic_lava.lua's shared FLOW_BUDGET 3,
+-- FLOW_MAX_CELLS 48 and FLOW_LIFE 12 stay for any other caller): level steps from the
+-- source and from a cell reached by pouring down (2: a diamond of 13 cells, 5 across, on
+-- flat ground), cells at most, seconds a cell lives. Every pool is gone before the next
+-- pour lands (POUR_EVERY; tools/r911_yoke_tune).
+Y.POUR_FLOW_BUDGET = 2
+Y.POUR_FLOW_CELLS = 24
+Y.POUR_FLOW_LIFE = 8
 
 -- The Yoke: the kit's charge toward the farthest player, a furrow of lava behind him.
 Y.YOKE_FIRST = 15
@@ -72,7 +80,8 @@ Y.COLLECT_SHARE = {0.03, 0.03, 0.04}
 
 -- Payment and the window.
 Y.PAY_TIME = 2          -- seconds beside the altar
-Y.PAY_RADIUS = 2        -- nodes from the altar's node, horizontally
+Y.PAY_RADIUS = 2        -- nodes from the altar's node, horizontally; no pour, furrow or
+                        -- flood writes a column within it (Y.altar_keep), the foreclosure does
 Y.WINDOW_DEBT = 8       -- a payment of at least this many stacks opens the window
 Y.WINDOW_TIME = 5
 Y.WINDOW_FACTOR = 1.5   -- damage he takes in it
@@ -81,7 +90,8 @@ Y.WINDOW_APART = 20     -- at most one window in this many seconds
 -- Debt.
 Y.DEBT_HIT = 2          -- each hit of a skill (sweep, pour, yoke, breach)
 Y.DEBT_SWING = 1        -- each of his swings and a Bailiff's hit on a player
-Y.DEBT_LAVA = 1         -- each second in his lava
+Y.DEBT_LAVA = 0         -- each second in his lava (Round 91.1 ruling 11: none; its 20 % a
+                        -- second of the pool stays)
 Y.BAILIFF_PAYS = 4      -- stacks a dying Bailiff takes from each roster player near it
 Y.BAILIFF_PAY_RADIUS = 4
 
@@ -94,7 +104,8 @@ Y.FLOOD_TIME = 10
 Y.BREACH_SHARE = 0.45
 Y.BREACH_RADIUS = 6
 Y.BREACH_THROW = 4
-Y.BREACH_R = 11.5       -- the breach point's distance from the plateau's centre
+Y.BREACH_IN = 1.5       -- the breach point lies this far in from the plateau's edge (its rim;
+                        -- d.radius less this from the centre: 14.5 at radius 16, 11.5 at 13)
 Y.BREACH_CLIP = 1.5
 
 -- The Bailiffs.
@@ -130,8 +141,7 @@ end
 
 -- Players marked by a pour in `phase` with `alive` roster players on the plateau.
 function Y.pour_count(phase, alive)
-	if phase >= 3 then return alive end
-	return math.min(alive, Y.POUR_MARKS[phase])
+	return math.min(alive, Y.POUR_MARKS[math.min(phase, #Y.POUR_MARKS)])
 end
 
 -- `n` names of `names` (sorted) for the marks, those in `avoid` (his target, the tank)
@@ -236,7 +246,23 @@ end
 -- The two opposite quarters a dive floods: the first dive 1 and 3, the second 2 and 4.
 Y.FLOODS = {{1, 3}, {2, 4}}
 
--- The breach point: on the ray from the plateau's centre toward `pos`, BREACH_R out, on
+-- The altar's kept columns (Round 91.1 ruling 11, the altar stays reachable): a function
+-- (x, z) -> true for a column whose centre lies within PAY_RADIUS of the altar's node,
+-- horizontally (the payment's own reach), so a player can always stand there and pay. No
+-- pour's flow, furrow or dive flood writes such a column; the foreclosure takes it. Read
+-- from the layout's node alone, whatever the plateau's size. Without a node: nothing kept.
+function Y.altar_keep(d)
+	local node = d and d.node
+	local r2 = Y.PAY_RADIUS * Y.PAY_RADIUS
+	return function(x, z)
+		if not node then return false end
+		local dx, dz = x - node.x, z - node.z
+		return dx * dx + dz * dz <= r2
+	end
+end
+
+-- The breach point: on the ray from the plateau's centre toward `pos`, BREACH_IN inside
+-- the plateau's edge (d.radius), on
 -- the rim's feet row; the axis's end beyond the altar when pos is the centre. Never on or
 -- within BREACH_ALTAR of the altar's node: such a point is turned along the rim, away
 -- from the altar on the side `pos` lies, until it is clear.
@@ -246,9 +272,10 @@ function Y.breach_point(d, pos)
 	local len = sqrt(dx * dx + dz * dz)
 	if len < 0.5 then dx, dz, len = d.axis.x, d.axis.z, 1 end
 	local a = atan2(dz, dx)
+	local r = d.radius - Y.BREACH_IN
 	local function point(angle)
-		return {x = d.centre.x + math.cos(angle) * Y.BREACH_R, y = d.centre.y - 0.5,
-			z = d.centre.z + math.sin(angle) * Y.BREACH_R}
+		return {x = d.centre.x + math.cos(angle) * r, y = d.centre.y - 0.5,
+			z = d.centre.z + math.sin(angle) * r}
 	end
 	local p = point(a)
 	local node = d.node

@@ -1,8 +1,16 @@
--- Rift Spawn: two-second visual fuse, entity damage only. The custom burst is
+-- Rift Spawn: two-second visual fuse, no node damage. The custom burst is
 -- terminal because mobs_redo promotes a zero node radius near water or inside
 -- protection and its fallback boom would otherwise punch nearby objects again.
+--
+-- The burst (Round 91.1 ruling 5) hurts players only, each once: BURST_SHARE of
+-- the class-neutral pool at the Rift Spawn's level (70 % of the 0.80 class
+-- pool of a Mage or Priest) times its tier's damage factor, as a boss skill's
+-- hit goes: armour at its level here, then the central modifier's dodge and
+-- absorb (grug_core.ARMOR_APPLIED_CUSTOM_TYPE, no puncher, so the mob-swing
+-- pressure fit never sees it). Mobs and NPCs in the radius take nothing.
 
 local RIFT_RADIUS = 3.5
+local BURST_SHARE = 0.70 * 0.80
 
 local function reset_fuse(self)
 	self.v_start = false
@@ -39,6 +47,29 @@ local function valid_burst_target(self, pos)
 	return true
 end
 
+-- The burst's amount before mitigation, rounded once.
+local function burst_amount(self, level)
+	return math.floor(BURST_SHARE * grug_core.base_pool(level) *
+		grug_mobs.tier_damage_factor(self._grug_tier) + 0.5)
+end
+
+-- Armour at the Rift Spawn's level here, then the central modifier: dodge,
+-- absorb, death (the Expedition traps' and Yokehorn's path). A player the
+-- engine never damages (player_sao.cpp setHP, `immortal`) is left alone: no
+-- dodge line, no absorb spent. `grug_actor` names the Rift Spawn in the death
+-- line, since the hit carries no puncher (death_messages.lua).
+local function hurt(self, player, amount, level)
+	local hp = player:get_hp()
+	if hp <= 0 then return end
+	local groups = player:get_armor_groups()
+	if groups and (groups.immortal or 0) > 0 then return end
+	local applied = grug_core.apply_player_armor(player, amount, level)
+	if applied < 1 then return end
+	player:set_hp(hp - applied, {type = "punch",
+		custom_type = grug_core.ARMOR_APPLIED_CUSTOM_TYPE,
+		grug_actor = self.description})
+end
+
 local function burst_due(self, dtime)
 	if not self.v_start or self._grug_rift_burst then return end
 	-- mobs_redo advances this timer once in on_step and once in its explode
@@ -48,14 +79,11 @@ local function burst_due(self, dtime)
 	if not pos then return false end
 	if not valid_burst_target(self, pos) then return false end
 	self._grug_rift_burst = true
+	local level, amount = self._grug_level or 1, nil
 	for _, object in ipairs(core.get_objects_inside_radius(pos, RIFT_RADIUS)) do
-		local ent = object:get_luaentity()
-		if object ~= self.object and (core.is_player(object) or
-				(ent and ent._cmi_is_mob)) then
-			object:punch(self.object, 1.0, {
-				full_punch_interval = 1.0,
-				damage_groups = {fleshy = self.damage or 1},
-			}, pos)
+		if core.is_player(object) then
+			amount = amount or burst_amount(self, level)
+			hurt(self, object, amount, level)
 		end
 	end
 	grug_core.particles.play("rift_spawn_burst", {caster = pos})
@@ -90,7 +118,13 @@ local rift = {
 		run_start = 24, run_end = 49, run_speed = 60,
 		fuse_start = 49, fuse_end = 80, fuse_speed = 30,
 	},
-	drops = {{name = "grug_mobs:slime_gel", chance = 2, min = 1, max = 1}},
+	-- Its loot (Round 91.1, the user's pick): two independent rolls, one item
+	-- each. Static rows like its peers of the deep (Bedrock Sentinel, Ember
+	-- Wisp), so the recipe details page names it; the chances live only here.
+	drops = {
+		{name = "grug_materials:abyssal_crystal", chance = 2, min = 1, max = 1},
+		{name = "grug_materials:rough_diamond", chance = 10, min = 1, max = 1},
+	},
 	water_damage = 0, lava_damage = 4, light_damage = 0,
 }
 

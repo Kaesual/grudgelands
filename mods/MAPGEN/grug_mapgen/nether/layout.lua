@@ -33,7 +33,7 @@ local N = {}
 -- The generator's version: it enters the layout's digest (main.lua), so a change of
 -- what layout.lua or raster.lua produce must raise it (upgrade contract 6.2: such a
 -- release declares a Nether reset, and a start that missed it reports nether:changed).
-N.SCHEMA = "grug_nether_layout_v16"
+N.SCHEMA = "grug_nether_layout_v17"
 N.HEAD = 4
 -- The irregularity of the cave (raster.lua): a round cavern's outline by direction (share of
 -- its radius: the hall's; the others' are drawn, `lobes`; the altar's beach N.HALL); a way's bend (nodes either side), its widening (lanes per side) and its
@@ -43,6 +43,12 @@ N.AMP, N.BEND, N.WIDEN, N.ROOF, N.BUMP = 0.2, 4, 3, 3, 2
 -- torch within the cube of half-size ceil(r + REACH) comes off; REACH is 1 there).
 N.GAS_RADIUS, N.GAS_REACH = 4, 1
 local floor, max, min, abs, sqrt = math.floor, math.max, math.min, math.abs, math.sqrt
+-- A zero without its sign (Round 91.1): a product or a negation of a zero axis component is
+-- -0 as a double, and whether LuaJIT holds it as a double (-0, "-0" as text) or as an integer
+-- (0, "0") depends on the architecture and on whether the code ran compiled, so a stored
+-- direction must never hold one (its text keys a param2, the layout's digest serialises it).
+local function nz(a) if a == 0 then return 0 end return a end
+N.nz = nz
 
 -- The level's size and its shares. `level_top` and `level_bottom` come from
 -- grug_core.nether (the band in nodes); everything else is the layout's own.
@@ -458,41 +464,54 @@ end
 -- pool. Its own axis u runs from the beach toward the plateau along the lava's inflow, v
 -- across it (v = u turned a quarter toward +z from +x); u = 0 at the plateau's centre P,
 -- the rows by the site's height y (the rim's feet row; the lava two below, at y - 3, as
--- every lava lake's). The numbers are the design's first numbers (section 2.2):
---   plateau  radius 13: the rim (9.5 .. 13) at 0, the middle ring (5.5 .. 9.5) at +1,
+-- every lava lake's). The numbers are the design's first numbers (section 2.2), the plateau
+-- grown from radius 13 to 16 since Round 91.1 (the user's ruling 11: each terrace a node
+-- wider; everything measured from the plateau follows from R, the beach's side moved out
+-- with it so the path stays 34 long):
+--   plateau  radius 16: the rim (11.5 .. 16) at 0, the middle ring (6.5 .. 11.5) at +1,
 --            the crown at +2, every rise a stair; nothing on it but the altar's cell
---   pool     radius 21 round it, lava one row deep
---   path     u -47 .. -14, v -1 .. 1, at 0: three wide and 34 long, two over the lava (its
---            row at -13 beside the plateau's one cell there meets the rim three wide)
---   corridor u -47 .. -12, v -10 .. 10: the lava between the beach and the pool
---   shelves  ways out of the lava (proofs.lua exits): beside the path at u -43, -33, -23
+--   pool     radius 24 round it, lava one row deep
+--   path     u -50 .. -17, v -1 .. 1, at 0: three wide and 34 long, two over the lava (its
+--            row at -16 beside the plateau's one cell there meets the rim three wide)
+--   corridor u -50 .. -15, v -10 .. 10: the lava between the beach and the pool
+--   shelves  ways out of the lava (proofs.lua exits): beside the path at u -46, -36, -26
 --            (a step at v +-2, a shelf in the lava's row at v +-3), and round the plateau
 --            at 45, 90, 135, 225, 270 and 315 degrees from +u (the Bailiffs climb out at 90
 --            and 270), each a stair from the lava up to the rim
---   landing  u 14 .. 16, v -2 .. 2 (0 degrees): the stair Yokehorn climbs out by (and its
---            cells at 13 beside the plateau's one there: five wide onto the rim)
---   column   u 18 .. 20, v -1 .. 1, the rows y - 2 .. y + 7 over the pool (the summoning's)
---   altar    its cell at u 11, v 0 on the rim, its eight neighbours level rim
+--   landing  u 17 .. 19, v -2 .. 2 (0 degrees): the stair Yokehorn climbs out by (and its
+--            cells at 16 beside the plateau's one there: five wide onto the rim)
+--   column   u 21 .. 23, v -1 .. 1, the rows y - 2 .. y + 7 over the pool (the summoning's)
+--   altar    its cell at u 14, v 0 on the rim, its eight neighbours level rim
 --   beach    the site's cavern, centred at u BEACH_U, its outline clipped to REACH + R from
 --            P: every walking cell that is not the hall's own lies at least REACH (34)
 --            nodes from every plateau cell (the longest reach of a player's skill is 31:
 --            the design's section 2.1), its front at the path's first cell
 -- The hall writes no node of the world but its own footprint (raster.lua writers.arena);
 -- the growth keeps everything else out of reach (grow: hall_room).
+-- (the plateau's radius, Round 91.1: what lies round it is measured from it)
+local HALL_R = 16
 N.HALL = {
-	R = 13, MIDDLE = 9.5, CROWN = 5.5, POOL = 21, HALF = 10,
-	PATH_FROM = -47, PATH_TO = -14, CORRIDOR_TO = -12,
+	R = HALL_R, MIDDLE = 11.5, CROWN = 6.5, POOL = HALL_R + 8, HALF = 10,
+	-- (the path 34 long from the beach to the rim's edge; the corridor's lava to past it)
+	PATH_FROM = -HALL_R - 34, PATH_TO = -HALL_R - 1, CORRIDOR_TO = -HALL_R + 1,
 	REACH = 34,
 	-- the beach: a cavern of radius 13 stretched across the axis (its outline 1 - 0.2 along
-	-- the axis, 1 + 0.2 across it: about 21 deep and 31 wide), lobes held small
-	BEACH_R = 13, BEACH_EL = 0.2, BEACH_AMP = 0.03, BEACH_U = -58,
+	-- the axis, 1 + 0.2 across it: about 21 deep and 31 wide), lobes held small; its centre
+	-- 11 behind the path's first cell
+	BEACH_R = 13, BEACH_EL = 0.2, BEACH_AMP = 0.03, BEACH_U = -HALL_R - 45,
 	-- the beach's return point (the boundary's relocation: a joiner on the plateau or the
-	-- path while a fight runs is moved here)
-	RETURN_U = -52,
-	SHELF_U = {-43, -33, -23},
+	-- path while a fight runs is moved here), 5 behind the path's first cell
+	RETURN_U = -HALL_R - 39,
+	SHELF_U = {-HALL_R - 30, -HALL_R - 20, -HALL_R - 10},
 	SPOKES = {45, 90, 135, 225, 270, 315},
 	BAILIFFS = {90, 270},
-	ALTAR_U = 11, LANDING_U = 14, COLUMN_U = 18, COLUMN_ROWS = 10,
+	-- (the altar on the rim two in from its edge, the landing from the edge out, the column
+	-- past the landing's foot)
+	ALTAR_U = HALL_R - 2, LANDING_U = HALL_R + 1, COLUMN_U = HALL_R + 5, COLUMN_ROWS = 10,
+	-- the ways out round the plateau: their levels 0, -1 and -2 (the shelf in the lava's row)
+	-- in bands of 1.2 from the rim's edge out (an orthogonal step changes the radius by one at
+	-- most, so no level is skipped)
+	LEDGE = {1.3, 2.5, 3.7},
 	-- the roofs the design drew (over y): the pool's vault (its top at the centre and at its
 	-- wall of radius POOL), the corridor's (over its middle, lower toward its walls); since
 	-- SHAPE the least roof over the hall's own cells and the column (raster.lua arena_geo:
@@ -509,7 +528,9 @@ N.HALL = {
 	-- the landing), by the square of the distance's share; past it the walls lean in, the roof
 	-- falling straight to the wall's top pool_wall .. + pool_wall_amp rows over y at the
 	-- outline. The corridor's walls each half +- half_amp (within half_lo .. HALF_HI) from the
-	-- axis by two noises along it, their tops cor_wall .. + cor_wall_amp, its crown cor_top ..
+	-- axis by two noises along it (Round 91.1: the least half rising by flare_slope a node over
+	-- the last flare_from nodes to CORRIDOR_TO, so a sight line from the beach's return point
+	-- to the plateau's far rim, 16 across, passes where the pool is still narrow), their tops cor_wall .. + cor_wall_amp, its crown cor_top ..
 	-- + cor_top_amp, between them by the square. Over both a bump of up to `bump` rows by
 	-- position and ledges of `ledge` rows (a step noise), never over cap_pool (cap_corridor in
 	-- the corridor) rows over y. Teeth hang from it, one on a cell of `tooth_grid` nodes at a
@@ -519,31 +540,35 @@ N.HALL = {
 	-- and never within tooth_keep nodes (Chebyshev) of the hall's own cells or the column.
 	-- Every column of the footprint is air from its floor (or the lava) to its top: no ledge,
 	-- no tooth a player could stand on.
-	ROUGH = {pool = 23, pool_amp = 6, pool_lo = 20.5, pool_keep = 23, keep_cos = 0.9,
-		inner = 17.5, inner_keep = 21, pool_top = 16.5, pool_top_amp = 2.5, pool_mid = 12.5,
+	-- (the outline's radii from R: its least 7.5 past the plateau's edge, 3.8 past the ledges')
+	ROUGH = {pool = HALL_R + 10, pool_amp = 6, pool_lo = HALL_R + 7.5, pool_keep = HALL_R + 10, keep_cos = 0.9,
+		inner = HALL_R + 4.5, inner_keep = HALL_R + 8, pool_top = 16.5, pool_top_amp = 2.5, pool_mid = 12.5,
 		pool_mid_amp = 2, pool_wall = 2, pool_wall_amp = 4,
-		half = 11, half_amp = 6, half_lo = 9, cor_wall = 2, cor_wall_amp = 3, cor_top = 11,
+		half = 11, half_amp = 6, half_lo = 9, flare_from = 14, flare_slope = 0.34, cor_wall = 2, cor_wall_amp = 3, cor_top = 11,
 		cor_top_amp = 2, bump = 1.5, ledge = 2, cap_pool = 21, cap_corridor = 16,
 		tooth_grid = 4, tooth_at = 0.35, tooth_len = 3, tooth_span = 5, tooth_low = 6, tooth_keep = 2},
 	-- the footprint's bounds (the outlines' largest: the pool's radius, the corridor's half)
-	POOL_HI = 26, HALF_HI = 13,
+	POOL_HI = HALL_R + 13, HALF_HI = 13,
 	-- the corridor's mouth into the beach (raster.lua writers.arena): the beach's roof over its
 	-- last n columns before the path rises toward the corridor's, `fall` rows lower a node back
 	MOUTH = {n = 4, fall = 2.5},
 	-- the growth's reach over the floor above (grow, altar_hall): from ABOVE_ROW rows over the
 	-- rim a piece's walking cells lie 25 rows or more over the plateau's (a piece's feet lie a
 	-- row over its lowest row at least, the store keeps rows 2 apart), so 23.1 nodes from the
-	-- plateau's edge across suffice for REACH: a circle of ABOVE_R (cells 37 from P)
-	ABOVE_ROW = 24, ABOVE_R = 35,
+	-- plateau's edge across suffice for REACH: a circle of ABOVE_R (cells R + 24 from P)
+	ABOVE_ROW = 24, ABOVE_R = HALL_R + 22,
 	-- glowing rock in the plateau's floor (the user, 2026-12-01: the crown read light 0; a
 	-- glowing floor hurts as it does everywhere): a fixed symmetric set of cells (u, v), each
 	-- on level ground of its terrace (its floor node a full node), none on the altar's cell or
 	-- beside it, none where the path meets the rim (raster.lua arena_glow; `altar.glow`): the
-	-- crown's centre, four on its edge, four on the middle ring's diagonals, four on the rim
+	-- crown's centre, four round it, four on the middle ring's diagonals, four on the rim
 	-- between the spokes; every plateau cell then reads light 3 or more, the crown's middle 7
-	-- (it read 0, the middle ring 2.6 on the mean, at GLOW_LIGHT 8; tools/r91_places)
-	FLOOR_GLOW = {{0, 0}, {4, 0}, {-4, 0}, {0, 4}, {0, -4}, {5, 5}, {5, -5}, {-5, 5}, {-5, -5},
-		{4, 10}, {-4, 10}, {4, -10}, {-4, -10}},
+	-- (it read 0, the middle ring 2.6 on the mean, at GLOW_LIGHT 8; tools/r91_places). Round
+	-- 91.1 (the plateau at radius 16, the middle ring 6.5 .. 11.5): four more on the middle
+	-- ring's axes, the diagonals' and the rim's moved out with their terraces (13 left 56
+	-- cells of the middle ring's axes and the crown's diagonals under 3; tools/r911_yoke_hall)
+	FLOOR_GLOW = {{0, 0}, {4, 0}, {-4, 0}, {0, 4}, {0, -4}, {6, 6}, {6, -6}, {-6, 6}, {-6, -6},
+		{9, 0}, {-9, 0}, {0, 9}, {0, -9}, {5, 13}, {-5, 13}, {5, -13}, {-5, -13}},
 }
 -- World x, z of hall coordinates (u, v) for a hall at P along (ax, az); and back.
 function N.hall_xz(h, u, v) return h.x + u * h.ax - v * h.az, h.z + u * h.az + v * h.ax end
@@ -562,7 +587,7 @@ function N.hall_level(u, v)
 		if d2 <= H.MIDDLE * H.MIDDLE then return 1, "plateau" end
 		return 0, "plateau"
 	end
-	-- (the path's last row meets the rim beside the plateau's one cell there, -13 0: three
+	-- (the path's last row meets the rim beside the plateau's one cell there, -R 0: three
 	-- wide onto it)
 	if v >= -1 and v <= 1 and u >= H.PATH_FROM and u <= H.PATH_TO + 1 then return 0, "path" end
 	if u >= H.PATH_FROM and u <= H.PATH_TO then
@@ -574,12 +599,11 @@ function N.hall_level(u, v)
 		end
 		return nil
 	end
-	-- the spokes round the plateau: a band of 1.2 per level (an orthogonal step changes the
-	-- radius by one at most, so no level is skipped), a ray's cells within 1.5 of it (the
-	-- landing within 2.5: five wide)
-	local d = sqrt(d2)
-	if d > 16.7 then return nil end
-	local level = d <= 14.3 and 0 or (d <= 15.5 and -1 or -2)
+	-- the spokes round the plateau: a band of 1.2 per level past the rim's edge (LEDGE), a
+	-- ray's cells within 1.5 of it (the landing within 2.5: five wide)
+	local e = sqrt(d2) - H.R
+	if e > H.LEDGE[3] then return nil end
+	local level = e <= H.LEDGE[1] and 0 or (e <= H.LEDGE[2] and -1 or -2)
 	-- (the landing from the rim's edge, five wide onto it)
 	if v >= -2 and v <= 2 and u >= H.LANDING_U - 1 and u <= H.LANDING_U + 2 then
 		return level, "landing"
@@ -616,7 +640,7 @@ function N.arena_data(h, s)
 		-- (the pool's natural outline lies within pool_hi of P: the lake a player can wade,
 		-- the arena's bound; Round 91 fix round)
 		pool_hi = H.POOL_HI,
-		node = at(H.ALTAR_U, 0, 0), facing = {x = -h.ax, z = -h.az}, beach = at(H.RETURN_U, 0, 0),
+		node = at(H.ALTAR_U, 0, 0), facing = {x = nz(-h.ax), z = nz(-h.az)}, beach = at(H.RETURN_U, 0, 0),
 		plateau = {}, path = {}, shelves = {}, bailiffs = {}, landing = {}, column = {}, glow = {}}
 	-- (the plateau's cells whose floor node glows, Round 91 PLACES)
 	for _, q in ipairs(H.FLOOR_GLOW) do
@@ -638,7 +662,8 @@ function N.arena_data(h, s)
 	end
 	-- the ways out of the lava: beside the path (from the beach on, the -v side first), then
 	-- round the plateau by angle; each with its cells (levels 0, -1, -2) and `out`, the
-	-- shelf's middle cell in the lava's row, where one climbs out
+	-- shelf's middle cell in the lava's row, where one climbs out (round the plateau its cell
+	-- in the lava's row nearest the ray, the first in u, v order of those as near)
 	for _, u0 in ipairs(H.SHELF_U) do
 		for _, sg in ipairs({-1, 1}) do
 			local sh = {kind = "path", cells = {}, out = at(u0, 3 * sg, -2)}
@@ -652,16 +677,17 @@ function N.arena_data(h, s)
 		local a = deg * math.pi / 180
 		local cu, cv = math.cos(a), math.sin(a)
 		local sh = {kind = "plateau", deg = deg, cells = {}}
-		for u = -17, 17 do
-			for v = -17, 17 do
+		local o, best = floor(H.R + H.LEDGE[3]) + 1, math.huge
+		for u = -o, o do
+			for v = -o, o do
 				local l, kind = N.hall_level(u, v)
 				local along, across = u * cu + v * cv, v * cu - u * cv
 				if kind == "shelf" and u * u + v * v > H.R * H.R and along > 0 and abs(across) <= 1.5 then
 					sh.cells[#sh.cells + 1] = at(u, v, l)
+					if l == -2 and abs(across) < best - 1e-9 then best, sh.out = abs(across), at(u, v, l) end
 				end
 			end
 		end
-		sh.out = at(floor(16 * cu + 0.5), floor(16 * cv + 0.5), -2)
 		d.shelves[#d.shelves + 1] = sh
 		for _, b in ipairs(H.BAILIFFS) do
 			if b == deg then d.bailiffs[#d.bailiffs + 1] = #d.shelves end
@@ -914,7 +940,7 @@ N.FAMILY_ROWS = {latchstone = 3, stillvoice = 3, bankbreaker = 4}
 -- (u, v) of a place at (cx, cz) along (ax, az) in world x, z
 local function place_xz(q, u, v) return q.x + u * q.ax - v * q.az, q.z + u * q.az + v * q.ax end
 -- a direction (du, dv) in world x, z
-local function place_dir(q, du, dv) return du * q.ax - dv * q.az, du * q.az + dv * q.ax end
+local function place_dir(q, du, dv) return nz(du * q.ax - dv * q.az), nz(du * q.az + dv * q.ax) end
 N.place_xz, N.place_dir = place_xz, place_dir
 -- param2 of a decor node facing (fx, fz) (its front, the -z face at facedir 0), and of a
 -- statue's mesh (forward +z at facedir 0)
@@ -1260,9 +1286,9 @@ end
 -- and its mirror and keeps the one that keeps the most of its plan (plan_places try)
 local function mirror(pl)
 	local function m(q)
-		if q.v then q.v = -q.v end
-		if q.v1 then q.v1, q.v2 = -q.v1, -q.v2 end
-		if q.face then q.face = {q.face[1], -q.face[2]} end
+		if q.v then q.v = nz(-q.v) end
+		if q.v1 then q.v1, q.v2 = nz(-q.v1), nz(-q.v2) end
+		if q.face then q.face = {q.face[1], nz(-q.face[2])} end
 		if q.front then m(q.front) end
 	end
 	for _, list in ipairs({pl.zones, pl.cells, pl.packs, pl.families, pl.vents, pl.sacs, pl.statues, pl.audit,
@@ -2735,6 +2761,7 @@ local function build_shapes(p, r, g)
 					pool = H.POOL, pool_top = H.POOL_TOP, pool_wall = H.POOL_WALL, crown = H.CROWN,
 					middle = H.MIDDLE, corridor_top = H.CORRIDOR_TOP, cells = cells, rough = H.ROUGH,
 					pool_hi = H.POOL_HI, half_hi = H.HALF_HI, column = {u = H.COLUMN_U, rows = H.COLUMN_ROWS},
+					radius = H.R,
 					mouth = H.MOUTH,
 					altar = {u = H.ALTAR_U, v = 0},
 					lights = {{x = nx, y = s.y, z = nz, kind = "altar"}},

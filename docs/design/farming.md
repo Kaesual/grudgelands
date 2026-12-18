@@ -58,8 +58,10 @@ must be replanted. Yield is deterministic and remains one ingredient.
 | annual vertical | Corn | remove the whole mature stalk and replant |
 
 Corn grows to three nodes at maturity. Sugar Cane reaches four nodes including
-its root; Bamboo reaches three. The bottom node exclusively owns stage, timer,
-metadata and drops. Upper nodes are hidden helpers. Digging any segment removes
+its root; Bamboo reaches three. A vertical crop ripens only with that many free
+nodes above its soil: one held lower by a ceiling stays unripe while the ceiling
+stands, and its seed's tooltip says how many blocks tall it grows (Round 91.1).
+The bottom node exclusively owns stage, timer, metadata and drops. Upper nodes are hidden helpers. Digging any segment removes
 the complete organism once, Sugar Cane and Bamboo included. The
 root-preserving harvest of a mature Sugar Cane or Bamboo is the right-click
 harvest below: it takes the upper growth and resets the root. A root that goes

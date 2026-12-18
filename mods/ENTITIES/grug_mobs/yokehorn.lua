@@ -15,13 +15,13 @@
 --              reach, at most every SWEEP_EVERY: a mote arc on the floor and the drawn
 --              axe for SWEEP_WINDUP; every roster player in the arc then takes
 --              SWEEP_SHARE.
---   the pour   marks players (two, three, then everyone by phase) with a ring attached
+--   the pour   marks players (two, then three by phase) with a ring attached
 --              to each and the status "nether_pour" counting down POUR_MARK; then a lava
 --              source falls at each carrier's feet: everyone in its splash
 --              (POUR_RADIUS) takes POUR_SHARE, the carrier who still stands with another
 --              roster player POUR_CROWD_SHARE (the ignored mark; the variants of
 --              Y.POUR_VARIANTS), and its lava flows down the plateau's relief
---              (grug_nether.demonic_lava flow).
+--              (grug_nether.demonic_lava flow, with the pour's own POUR_FLOW_* numbers).
 --   the yoke   (phases 1 and 2) the kit's charge toward the farthest roster player, 3
 --              wide: a passed player takes YOKE_SHARE and is carried YOKE_THROW aside by
 --              CAST's carrier, never off the plateau; his hooves leave a furrow of lava
@@ -42,10 +42,12 @@
 --
 -- DEBT, the fight's resource: a count per roster player, the status "nether_debt" with
 -- its count as the caption. +DEBT_HIT for each hit of a skill, +DEBT_SWING for each of his
--- swings and each Bailiff hit that landed (a dodge is no hit), +DEBT_LAVA each second in
--- his lava. It goes by payment (a
+-- swings and each Bailiff hit that landed (a dodge is no hit), +DEBT_LAVA (0 since Round
+-- 91.1) each second in his lava. It goes by payment (a
 -- roster player beside the altar, PAY_RADIUS, for PAY_TIME with no lava under him: all of
--- it, the status "nether_paying" counts down) or by a Bailiff's death (BAILIFF_PAYS
+-- it, the status "nether_paying" counts down; no pour, furrow or flood writes a column
+-- within PAY_RADIUS of the altar, Y.altar_keep, only the foreclosure) or by a Bailiff's
+-- death (BAILIFF_PAYS
 -- stacks from each roster player within BAILIFF_PAY_RADIUS); it ends with the attempt or
 -- when the player leaves the roster.
 --
@@ -70,7 +72,8 @@
 -- static, debt is a runtime status.
 --
 -- COST: the boss's own step (no globalstep): the marks a step, the payment four times a
--- second, the lava debt and the Bailiff clock once a second, each over the roster.
+-- second, the lava debt (none while DEBT_LAVA is 0) and the Bailiff clock once a second,
+-- each over the roster.
 local modpath = core.get_modpath("grug_mobs")
 local Y = dofile(modpath .. "/yokehorn_rules.lua")
 local A = grug_mobs.nether_altar
@@ -166,7 +169,7 @@ local function geo()
 		if best then spots[#spots + 1] = best end
 	end
 	G = {d = d, rim = t.rim, middle = t.middle, crown = t.crown, quarters = t.quarters, edge = t.edge,
-		stand = stand, height = Y.height_fn(stand), cells = cells, room = room,
+		keep = Y.altar_keep(d), stand = stand, height = Y.height_fn(stand), cells = cells, room = room,
 		foot = n > 0 and {x = cx / n, y = cy, z = cz / n} or nil,
 		landing = landing or {x = d.centre.x, y = d.centre.y, z = d.centre.z}, spots = spots}
 	return G
@@ -506,7 +509,10 @@ local function land(self, due, t)
 				if not best[k] then order[#order + 1] = other end
 				if not best[k] or share > best[k].share then best[k] = {share = share, use = m.use} end
 			end
-			if s then L.flow(s, feet, t, L.FLOW_LIFE) end
+			local g = geo()
+			if s and g then
+				L.flow(s, feet, t, Y.POUR_FLOW_LIFE, Y.POUR_FLOW_BUDGET, Y.POUR_FLOW_CELLS, g.keep)
+			end
 			F.poured = (F.poured or 0) + 1
 		end
 	end
@@ -573,15 +579,21 @@ local yoke = grug_mobs.kit_charge({
 		local pp = player:get_pos()
 		if pp then throw(player, {x = pp.x - from.x, z = pp.z - from.z}, Y.YOKE_THROW) end
 	end,
-	-- the furrow: each stretch the body covered, as it goes
+	-- the furrow: each stretch the body covered, as it goes (LAVA's furrow cells laid at
+	-- once, as L.furrow at an infinite speed, but none in the altar's kept columns)
 	trail = function(self, s, d0, d1)
-		local session = A.session()
-		if not session then return end
+		local session, g = A.session(), geo()
+		if not (session and g) then return end
 		local line = s.line
 		local a = {x = line.start.x + line.dir.x * d0, z = line.start.z + line.dir.z * d0}
 		local b = {x = line.start.x + line.dir.x * d1, z = line.start.z + line.dir.z * d1}
-		local _, report = L.furrow(session, a, b, now(), math.huge, Y.FURROW_LIFE, Y.YOKE_WIDTH)
-		F.furrow = (F.furrow or 0) + report.taken
+		local t, taken = now(), 0
+		for _, cell in ipairs(L.furrow_cells(session, a, b, Y.YOKE_WIDTH)) do
+			if not g.keep(cell.x, cell.z) and L.schedule(session, cell, t, t + Y.FURROW_LIFE) then
+				taken = taken + 1
+			end
+		end
+		F.furrow = (F.furrow or 0) + taken
 		-- the furrow's tell, independent of its map blocks reaching a client (design 4.6
 		-- point 2): motes along it for its life, played at its end and twice again
 		if d1 >= line.length and line.length > 0 then
@@ -710,7 +722,9 @@ local function dive(at)
 			if g and session then
 				local cells = {}
 				for _, q in ipairs(pair) do
-					for _, c in ipairs(g.quarters[q]) do cells[#cells + 1] = c end
+					for _, c in ipairs(g.quarters[q]) do
+						if not g.keep(c.x, c.z) then cells[#cells + 1] = c end
+					end
 				end
 				local _, report = L.fill(session, cells, t, t + Y.FLOOD_TIME)
 				F.flooded = (F.flooded or 0) + report.taken
@@ -854,8 +868,10 @@ local function pass(self, t)
 	end
 	if t >= F.slow_at then
 		F.slow_at = t + SLOW_TICK
-		for _, player in ipairs(A.players()) do
-			if in_lava(player:get_pos()) then add_debt(player:get_player_name(), Y.DEBT_LAVA) end
+		if Y.DEBT_LAVA > 0 then
+			for _, player in ipairs(A.players()) do
+				if in_lava(player:get_pos()) then add_debt(player:get_player_name(), Y.DEBT_LAVA) end
+			end
 		end
 		local ft = fight_time()
 		if ft and F.next_bailiffs and ft >= F.next_bailiffs and not F.hidden then

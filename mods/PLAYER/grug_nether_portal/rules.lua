@@ -25,6 +25,10 @@ local M = {}
 M.DEFEATS = "boss:rift"
 M.QUESTS = {"accord_main_collector", "throng_main_finale"}
 M.LEVEL = 60
+-- Each faction's finale, whose chain of prerequisites is its story: the
+-- refusal for Isquarre names the character's next quest of it (Round 91.1
+-- ruling 4, grug_quests story.lua).
+M.FINALE = {accord = "accord_main_collector", throng = "throng_main_finale"}
 
 -- The movement hold of a trip (grug_core's movement aggregator).
 M.HOLD = "grug_nether_portal:trip"
@@ -143,14 +147,26 @@ function M.gate(level, defeats, held)
 	return not (missing.level or missing.boss), missing
 end
 
--- The hint that names what is missing; `boss` is Isquarre's name.
+-- The hint that names what is missing, one feed line each (`boss` is
+-- Isquarre's name): the requirement, and where he is missing a second line
+-- saying when he rises (Round 91.1 ruling 3; grug_mobs rift_core.lua
+-- `eligible` and `may_spawn`). A feed line is one unwrapped HUD text, so the
+-- sentences go on lines of their own, each under its key in HINT_KEYS and
+-- living NOTICE_LIFE seconds (the feed's default 2.5 s is too short to read
+-- them), the next story quest's line (grug_quests story.lua) the third.
+M.BOSS_TAIL = "He appears at the rift only for players who have reached the finale of " ..
+	"their faction's story questline, and then always, about five minutes after each defeat."
+M.NOTICE_LIFE = 15
+M.HINT_KEYS = {"nether_portal", "nether_portal_tail"}
+M.STORY_KEY = "nether_portal_story"
 function M.hint(missing, boss)
 	if missing.level and missing.boss then
-		return ("The portal does not open for you: reach level %d and defeat %s."):format(M.LEVEL, boss)
+		return {("The portal does not open for you: reach level %d and defeat %s."):format(M.LEVEL, boss),
+			M.BOSS_TAIL}
 	elseif missing.level then
-		return ("The portal does not open for you: reach level %d."):format(M.LEVEL)
+		return {("The portal does not open for you: reach level %d."):format(M.LEVEL)}
 	end
-	return "The portal does not open for you: defeat " .. boss .. " first."
+	return {"The portal does not open for you: defeat " .. boss .. " first.", M.BOSS_TAIL}
 end
 
 -- The rift's candidate gates round the anchor, in a fixed order: the rings

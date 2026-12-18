@@ -304,6 +304,16 @@ local function close_chest(player)
 	submit(player, "default:chest", {quit = "true"})
 	run_afters()
 end
+-- Round 91.1 CHEST: opening, Sort, the label and the upgrade ask one
+-- ownership question (containers.lua locked_access), so a locked chest's
+-- non-owner cannot open it (no "key holder" stub any more): its form is
+-- built and its session held directly, as if opened before.
+local function hold_form(pos, player)
+	near(player, pos)
+	default.chest.open_chests[player:get_player_name()] = {pos = pos,
+		swap = core.get_node(pos).name, sound = "", context = {}}
+	return default.chest.get_chest_formspec(pos, player, {})
+end
 local function stacks(pos, list)
 	local out = {}
 	for i, stack in ipairs(meta_at(pos):get_inventory():get_list(list)) do
@@ -482,8 +492,8 @@ do
 	local linv = meta_at(locked):get_inventory()
 	linv:set_stack("main", 5, ItemStack("s:bar 1"))
 	now_us = now_us + 10000000
-	default.can_interact_with_node = function() return true end -- a key holder
-	local fs = open_chest(locked, other).formspec
+	check(open_chest(locked, other) == nil, "S a locked chest's non-owner opens nothing")
+	local fs = hold_form(locked, other)
 	check(not has(fs, F.sort), "S no Sort for a locked chest's non-owner")
 	submit(other, "default:chest", {[F.sort] = "Sort"})
 	eq(stacks(locked, "main")[5], "s:bar 1 0", "S ...and its field changes nothing")
@@ -542,9 +552,17 @@ do
 
 	local lockowner = new_player("lockowner2")
 	local locked = placed_by("default:chest_locked", lockowner, {x = 7000, y = 0, z = 0})
-	default.can_interact_with_node = function() return true end
 	try("L a locked chest's owner", lockowner, locked, true)
-	try("L a locked chest's non-owner (a key holder)", stranger, locked, false)
+	local held = hold_form(locked, stranger)
+	check(not has(held, "field[") and not has(held, F.upgrade),
+		"L a locked chest's non-owner: no label field, no Upgrade")
+	-- The owner's try leaves its last label ("Enter"); the Save and Enter keep it.
+	local before = meta_at(locked):get_string(C.LABEL_KEY)
+	submit(stranger, "default:chest", {[F.label] = "Mine", [F.save] = "Save"})
+	eq(meta_at(locked):get_string(C.LABEL_KEY), before, "L ...and its Save changes nothing")
+	submit(stranger, "default:chest", {[F.label] = "Mine", key_enter_field = F.label})
+	eq(meta_at(locked):get_string(C.LABEL_KEY), before, "L ...nor its Enter")
+	close_chest(stranger)
 
 	-- The hover text: the chest's name only; the label shows on the front
 	-- (Round 68, the user 2026-10-31: no label in the hover text).
@@ -565,7 +583,7 @@ do
 		"L ...also with a label")
 	close_chest(lockowner)
 	-- A label shows as text to whoever may not edit it.
-	fs = open_chest(lpos, stranger).formspec
+	fs = hold_form(lpos, stranger)
 	check(has(fs, "label[") and has(fs, "Gold") and not has(fs, "field["),
 		"L the label as text for a non-owner")
 	close_chest(stranger)
@@ -651,11 +669,10 @@ do
 	-- A locked chest: the owner only, the owner kept.
 	local owner, other = new_player("upowner"), new_player("upother")
 	local locked = placed_by("default:chest_locked", owner)
-	default.can_interact_with_node = function() return true end
 	give(other, "main", 9, "grug_materials:steel_bar 8")
-	open_chest(locked, other)
+	hold_form(locked, other)
 	submit(other, "default:chest", {[UP2] = ""})
-	eq(core.get_node(locked).name, "default:chest_locked_open", "U a non-owner cannot upgrade")
+	eq(core.get_node(locked).name, "default:chest_locked", "U a non-owner cannot upgrade")
 	eq(count(other, "grug_materials:steel_bar"), 8, "U ...and pays nothing")
 	close_chest(other)
 	give(owner, "main", 9, "grug_materials:steel_bar 8")

@@ -1381,8 +1381,8 @@ pairs); the questions still open live in `TODO-design-nether.md`.
   entrance, so following lava upstream always leads back to the arrival hall. The lava
   springs in the hall's pool and branches down to several lava lakes: one course runs to
   the deepest lava lake, the altar's long hall (Round 91: a beach every way into it
-  arrives at, a path three wide and 34 long over a corridor of lava, a plateau of radius 13
-  on three terraces in a pool, the altar on its far rim, its walls and vault natural rock
+  arrives at, a path three wide and 34 long over a corridor of lava, a plateau of radius 16
+  (13 until Round 91.1) on three terraces in a pool, the altar on its far rim, its walls and vault natural rock
   like the caverns' with no rock in its lava; no creature in it, nothing else
   within 34 of the plateau), so a player who follows that course down gets there (proved);
   the others end at other lava lakes.
@@ -1395,7 +1395,15 @@ pairs); the questions still open live in `TODO-design-nether.md`.
 - **Getting in:** the gated portal at the rift (§4b). Its gate asks level 60 and Isquarre
   the Tithe-Eater defeated at least once (the user's ruling of 2026-12-02; the kill the
   boss ledger credits, so every member of the group; a turned-in quest against him passes
-  too), else it names what is missing; the
+  too), else it names what is missing (in the message feed, one line per sentence,
+  each shown 15 s). Where Isquarre is missing, a second line says when he
+  rises: only for players who have reached the finale of their faction's story questline,
+  and then always, about five minutes after each defeat (Round 91.1). A third line then
+  names the character's next story quest, the first quest of the finale's chain of
+  prerequisites not yet turned in: with its giver, the giver's settlement and its
+  coordinates when it may be taken ("Your next story quest: …"), with the level it opens
+  at when the character is below it, as "Continue your story quest: …" when one is in
+  the log, and nothing once the finale is held; the
   trip lands in the **arrival hall**, the highest cavern, with three or four exits. The ways out
   are the hall's portal up to the rift, the hall's waystone once discovered (§6) and
   Return Home under its standing rules ([home_travel.md](home_travel.md)). Each refuses
@@ -1420,7 +1428,8 @@ pairs); the questions still open live in `TODO-design-nether.md`.
   stairwells, so a room's shape shows from points of light and the rock round them; since
   Round 91 (the user's word of 2026-12-01, "a sensible lighting of the scenes") also in
   the floor of every dry cavern, two beside each place of interest's key spots (about light
-  5 there) and thirteen on the altar's plateau: about 62 a floor that a player can stand on
+  5 there) and seventeen on the altar's plateau (thirteen until Round 91.1's wider
+  plateau): about 62 a floor that a player can stand on
   (light 8: about half the walking cells stay dark, and no glowing node lights a cell as a
   torch does; the lava's and a torch's light stay the strong ones). A glowing node in a floor
   hurts a player standing on it (5 % of maximum health a second), never a creature; none

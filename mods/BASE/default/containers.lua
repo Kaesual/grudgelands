@@ -94,24 +94,58 @@ end
 -- enough: its items could be moved by hand); the label and the upgrade
 -- follow core.is_protected, as writing a sign does (a claim's "everything",
 -- inactive and draft claims protect nothing). A locked chest answers only
--- its owner for all three.
+-- its owner for all three (GRUG PATCH, Round 91.1 CHEST: as locked_access
+-- answers it).
 --
 
-local function owner_only(pos, entry, name)
-	return entry.kind == "locked" and core.get_meta(pos):get_string("owner") ~= name
+-- GRUG PATCH (Round 91.1 CHEST, round91.1-plan.md rulings 8-10): THE
+-- ownership question of a locked chest, asked by every access to one
+-- (chests.lua: the right-click, the three inventory callbacks and digging,
+-- for the open variant too; here: Sort, the label and the upgrade):
+-- whether `player` may use the locked chest at `pos`. A claim answers
+-- first (grug_housing.locked_chest_rule, looked up with rawget at run
+-- time, as grug_text is): inside an activated account claim its members and nobody
+-- else; inside an active personal claim a chest whose owner holds no
+-- permission there is the claim owner's, and at that owner's first access
+-- its owner field becomes the claim owner's (the takeover: the hover text
+-- follows, one action line). Where no claim decides, the rule of before
+-- (default.can_interact_with_node: the owner, protection_bypass).
+function api.locked_access(pos, player)
+	if not (player and player:is_player()) then return false end
+	local housing = rawget(_G, "grug_housing")
+	local rule = housing and housing.locked_chest_rule
+	if rule then
+		local name = player:get_player_name()
+		local meta = core.get_meta(pos)
+		local owner = meta:get_string("owner")
+		local allowed, takeover = rule(pos, owner, name)
+		if takeover then
+			meta:set_string("owner", name)
+			api.update_infotext(pos)
+			core.log("action", ("%s takes over the locked chest of %s at %s (claim)"):format(
+				name, owner ~= "" and owner or "nobody", core.pos_to_string(pos)))
+		end
+		if allowed ~= nil then
+			return allowed or core.check_player_privs(player, "protection_bypass")
+		end
+	end
+	return default.can_interact_with_node(player, pos)
+end
+
+local function owner_only(pos, entry, player)
+	return entry.kind == "locked" and not api.locked_access(pos, player)
 end
 
 function api.may_sort(pos, player, entry)
 	local name = player:get_player_name()
-	if entry.kind == "shelf" or owner_only(pos, entry, name) then return false end
+	if entry.kind == "shelf" or owner_only(pos, entry, player) then return false end
 	return not grug_core.interaction_guarded(pos, name)
 end
 
 function api.may_edit(pos, player, entry)
-	local name = player:get_player_name()
-	if owner_only(pos, entry, name) then return false end
+	if owner_only(pos, entry, player) then return false end
 	if entry.kind == "locked" then return true end
-	return not core.is_protected(pos, name)
+	return not core.is_protected(pos, player:get_player_name())
 end
 
 --

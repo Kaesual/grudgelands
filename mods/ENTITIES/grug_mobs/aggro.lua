@@ -976,6 +976,33 @@ function grug_mobs.gave_up_on(self, player)
 end
 
 --
+-- THE DIVER (Round 91.1 BIRDS, round91.1-plan.md ruling 12). An air flier
+-- never enters a liquid (flight.lua), so a player whose head stays in one for
+-- about two seconds is out of its reach; flight.lua's dive check calls this.
+-- The diver goes off the threat list and out of the fight with this mob, and
+-- acquisition ignores them as after any give-up (mark_gave_up: 8 nodes or
+-- 15 s). The mob takes the next valid target of its threat list (grug_core's
+-- own switch, forced); with none it gives up as for any unreachable target
+-- (give_up_target: the ordinary leash reset, or the reset a reach-reset mob
+-- has).
+function grug_mobs.give_up_diver(self, player)
+	grug_mobs.mark_gave_up(self, player)
+	local threat = self.temp and self.temp.grug_threat
+	if threat then
+		threat[player:get_player_name()] = nil
+	end
+	grug_core.disengage_target(self, player)
+	if threat and next(threat) ~= nil then
+		self.temp.grug_switch_pending = true
+		grug_core.recheck_switch(self)
+		if self.attack ~= nil and self.attack ~= player then
+			return
+		end
+	end
+	grug_mobs.give_up_target(self)
+end
+
+--
 -- Roam cap: the SOFT half of place binding (world.md §4a)
 --
 -- "Place-bound NPCs are bound to their anchor: after losing aggro they return

@@ -158,6 +158,10 @@ function grug_core.death_message(player_name, reason)
 		actor, actor_kind = actor_name(reason.object)
 		if actor_kind then
 			category = actor_kind
+		elseif not reason.object and readable(reason.grug_actor) then
+			-- A mob's hit dealt without a puncher (so the pressure fit and the
+			-- armour step skip it) names its mob here: the Rift Spawn's burst.
+			actor, category = reason.grug_actor, "mob"
 		end
 	end
 	local choices = TEMPLATES[category]

@@ -44,6 +44,34 @@ end
 
 grug_core.register_interaction_guard(grug_housing.interaction_refused)
 
+-- Round 91.1 CHEST (round91.1-plan.md rulings 8-10): a claim's answer to a
+-- locked chest's ownership question, which default/containers.lua
+-- locked_access asks at every access to one. `owner` is the chest's owner
+-- field, `name` the asking character. Returns nil where no claim decides
+-- (no claim, a draft, an empty personal claim: the chest answers its owner
+-- as before), else whether `name` may use the chest and, second, true when
+-- the chest becomes `name`'s now (the caller rewrites the owner field).
+--   An activated account claim, fuelled or empty: its members and nobody
+--   else, whoever placed the chest. Nothing is stored, so the chest answers
+--   its placer again once the stone is gone.
+--   An active personal claim: a chest whose owner holds no permission there
+--   ("interact" or "everything") is the claim owner's, who takes it over at
+--   the first access (the takeover); a permitted player's chest stays
+--   theirs until the permission is taken away. Nobody else takes over.
+-- The interaction guard above still asks first inside an active claim.
+function grug_housing.locked_chest_rule(pos, owner, name)
+	local claim = grug_housing.claim_at(pos)
+	if not claim or grug_housing.is_draft(claim) then return nil end
+	if claim.kind == "account" then
+		return grug_housing.is_owner(claim, name), false
+	end
+	if not grug_housing.is_active(claim) or grug_housing.permission(claim, owner) then
+		return nil
+	end
+	local mine = grug_housing.is_owner(claim, name)
+	return mine, mine
+end
+
 -- The claim reason for the protection hint. It answers only where the claim
 -- itself refuses edits: an active claim and neither the owner nor an
 -- "everything" permission. The world reason wins over it (grug_core).

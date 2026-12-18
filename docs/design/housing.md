@@ -289,7 +289,9 @@ Round 86 ([housing rework concept](../planning/housing-rework-concept.md)
   crumbles." Both refusals live in the claim registry. Joining a home that
   stands gives no stone.
 - **Rights** (ruling 4): every member has full owner rights on the account
-  claim (open the stone, fuel, permissions, pick-up, "Set as home"). A
+  claim (open the stone, fuel, permissions, pick-up, "Set as home"), and
+  every locked chest in its chunk answers the members and nobody else
+  while the stone stands, fuelled or empty (§6.3). A
   character of the same account with a personal stone has none, unless the
   permission list names it; a member's name is refused in the list as the
   owner's is. No character name can be an owner text, so a character named
@@ -433,7 +435,8 @@ The stone burns fuel whether anybody is near it or not (ruling 10).
 - **Empty fuel** (ruling 11): all claim protection ends at once. Anyone the
   ordinary world rules allow may dig, build and open doors and chests there
   (the enemy faction still may not build in home territory; roads stay
-  protected, §9). The claim still blocks other claims until the stone is
+  protected, §9). A locked chest stays locked: it answers its owner, in an
+  account claim its members (§6.3). The claim still blocks other claims until the stone is
   picked up or destroyed. The owner keeps the stone's settings, may still
   pick it up and may refuel it; refuelling makes the claim active again
   (ruling 20).
@@ -501,8 +504,35 @@ only when digging and placing; §6.3 covers the rest.
 - A chest's label and a container's upgrade (Round 67,
   [inventory](inventory_equipment.md) "Storage containers") ask the
   building check, as writing a sign does: the owner and Everything may, a
-  draft or inactive claim protects nothing. A locked chest answers only its
-  owner, inside a claim or not.
+  draft or inactive claim protects nothing.
+- **Locked chests** ([Round 91.1 plan](../planning/round91.1-plan.md)
+  rulings 8–10). A locked chest answers only its owner (the character that
+  placed it) for opening, taking, putting, moving, sorting, the label, the
+  upgrade and digging it empty, outside claims and wherever no rule below
+  applies. One question decides all of them
+  (`default/containers.lua` `locked_access`), asked beside the claim's
+  guard above; `protection_bypass` passes.
+  - **In an account claim** (§3b): while its activated stone stands,
+    fuelled or empty, every locked chest in its chunk answers the claim's
+    members and nobody else, whoever placed it (a member, a permitted
+    stranger, a chest that stood there before). Nothing is stored: the
+    chest answers its placer again once the stone is gone. A draft of an
+    account stone decides nothing.
+  - **The takeover in a personal claim:** inside an active claim (activated
+    and fuelled), a locked chest whose owner holds no permission there
+    (Interact or Everything) belongs to the claim's owner, empty or full,
+    and becomes the owner's at the owner's first access: the chest's owner
+    is rewritten, its hover text follows and the server log records it. A
+    chest of a player with a permission stays theirs; once the permission
+    is taken away it falls to the claim's owner the same way. A player with
+    a permission never takes a chest over, and a draft or a claim without
+    fuel takes nothing over. The owner field is rewritten only at the claim
+    owner's first access; until then the chest's former owner is refused
+    by the claim like any stranger, and if the claim stops being active
+    before the claim owner has touched the chest (the fuel runs out, the
+    stone is picked up), the chest answers its placer again. So a locked chest in the open world is safe
+    until somebody claims its chunk, and a home whose fuel ran out and
+    whose stone was dug loses its locked chests to the next claim there.
 - The protection hint shows the claim reason: the home's name with the
   house icon, **"<home name> – protected"** (Round 86 ruling 9; the owner's
   name stands on the stone).

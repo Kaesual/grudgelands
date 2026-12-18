@@ -138,9 +138,10 @@ do
 	for _, q in ipairs(A.column) do
 		if g.node(q.x, q.y, q.z) == Wk.IDS.air then col_air = col_air + 1 end
 	end
-	-- (528 plateau cells: the altar's own holds its node since Round 91 PLACES)
+	-- (796 plateau cells: the altar's own holds its node since Round 91 PLACES; the plateau's
+	-- radius 16 since Round 91.1, 528 cells at 13)
 	check(nu == H.ALTAR_U and nv == 0 and A.node.y == cy and A.facing.x == -A.axis.x and
-		A.radius == 13 and A.reach == 34 and #A.plateau == 528 and #A.path == 104 and
+		A.radius == 16 and A.reach == 34 and #A.plateau == 796 and #A.path == 104 and
 		g.node(A.node.x, A.node.y, A.node.z) == Wk.DECOR and
 		kinds.path == 6 and kinds.plateau == 6 and #deg == 2 and deg[1] == 90 and deg[2] == 270 and
 		#A.landing == 19 and #A.column == 90 and col_air == 90 and bu == H.RETURN_U and bv == 0 and
@@ -251,7 +252,7 @@ do
 	local function arena_shape(LL)
 		for _, sh in ipairs(LL.shapes) do if sh.t == "arena" then return sh end end
 	end
-	-- a walking cell 29 nodes from the plateau's edge, beside the corridor (a pocket of air
+	-- a walking cell 26 nodes from the plateau's edge (radius 16, Round 91.1), beside the corridor (a pocket of air
 	-- over rock, owned by the beach): the reach proof
 	local B1 = copy(L)
 	local x, z = N.hall_xz(h, -40, 14)
@@ -365,7 +366,8 @@ do
 			end
 		end
 	end
-	check(under == 0 and cells > 1000 and plateau_glow == #A.glow and #A.glow == 13, ("the plateau's %d glowing " ..
+	-- (17 since Round 91.1: the wider middle ring takes four more, layout.lua N.HALL.FLOOR_GLOW)
+	check(under == 0 and cells > 1000 and plateau_glow == #A.glow and #A.glow == 17, ("the plateau's %d glowing " ..
 		"floor nodes under its cells, `altar.glow` (Round 91 PLACES); no other glowing node under any of the %d walking cells of the hall and " ..
 		"its beach (%d do); %d glowing nodes in the beach's and the hall's walls and roofs (Round 91 PLACES: " ..
 		"the hall's own since HALL's review M2; the plateau is lit by its lake and its own glowing floor)"):format(

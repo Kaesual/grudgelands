@@ -5,7 +5,15 @@
 This package changes only Grudgelands mobs registered through
 `grug_mobs.register_mob` whose live mobs_redo fields say `fly = true` and
 `fly_in = "air"`. Water fliers such as the Kraken and every ground mob are
-outside the mechanism.
+outside the mechanism. The same file also holds the liquid rules of Round
+91.1 (lane BIRDS), which cover every air flier, the list form
+(`fly_in = {"air"}`) included, but no boss or `_grug_no_leash` actor: no
+spawn in or right over a liquid, no descent within one node of a liquid
+surface below or ahead, a straight rise out of a liquid with removal when no
+air is found or the flier stays under for 10 s, and a diving player target
+given up after 2 s; the rules and their numbers are in the header of
+`grug_mobs/flight.lua`. They ride on this probe's clock (below) and leave the
+drift's numbers unchanged.
 
 mobs_redo calls `do_custom` before `do_states` on each entity step. Its
 `dogfight` attack branch already tracks the target vertically when the target
@@ -39,8 +47,10 @@ evade, or a Grudgelands root. It does not acquire or replace a target.
   zero. When another steering owner becomes active, a still-recognizable bias
   is removed immediately; an externally replaced Y velocity is preserved.
   Purposeful steering also invalidates the ground cache, because it may carry
-  the mob to another column. Free flight schedules a new staggered probe from
-  the current position before applying any new ground-relative bias.
+  the mob to another column. Free flight measures again from the current
+  position before applying any new ground-relative bias: a new staggered
+  probe, or, for a flier the liquid rules cover, the next probe of the clock
+  that kept running for its liquid probe during the steering.
 - Bias acceleration is limited to 0.8 nodes/second squared. Position is never
   teleported. The controller subtracts its previous additive bias from the
   current velocity before adding the next bias, preserving native horizontal
@@ -55,8 +65,9 @@ format and no migration path.
 
 ## Verification boundary
 
-`tools/wp40/quality/flight_fixture.lua` loads the production controller with a
-stub ObjectRef and covers high hover, low-ground avoidance, a sudden canyon,
-unknown/unloaded nodes, attack ownership, non-air mobs, roots, and fresh
-lifecycle state. It emits one canonical line suitable for WP40's final compact
-PUC/LuaJIT digest pair; development execution remains LuaJIT-only.
+No fixture of WP40's own exists (the `tools/wp40/quality/flight_fixture.lua`
+this document once named was never added). `tools/r911_birds/portable_test.lua`
+loads the production controller with stand-in objects and a node world and
+covers the liquid rules, the flier in free flight, in an attack and on the run
+over land and water, and the probe's node reads per bird and second;
+`tools/r45_pt7` covers the fly clip in the same file.

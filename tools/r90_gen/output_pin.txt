@@ -1,1 +1,2 @@
-SCHEMA grug_nether_layout_v16 NODES 1930770289 PLACEMENTS 209873968
+# one line per architecture (LuaJIT's jit.arch): <arch> SCHEMA <N.SCHEMA> NODES <n> PLACEMENTS <n>; tools/r90_gen/portable_test.lua section 7
+arm64 SCHEMA grug_nether_layout_v17 NODES 1512073713 PLACEMENTS 2127371603

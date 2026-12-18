@@ -19,8 +19,10 @@
 --   * The gate (a right-click on the gate, as on a waystone): down for a level
 --     60 character who has defeated Isquarre at least once (grug_achievements'
 --     count of the kills the boss ledger credited it with) or turned in a
---     faction's quest against him, a hint naming what is missing otherwise;
---     up for anyone. Never in combat (the hall must not
+--     faction's quest against him, a hint naming what is missing otherwise
+--     (where he is missing, also when he rises, and a second line naming the
+--     character's next story quest and its giver: Round 91.1); up for
+--     anyone. Never in combat (the hall must not
 --     become an escape from a fight, nor the portal up one from below). A
 --     mounted player is dismounted first. Each trip goes through grug_home's
 --     one travel path: the destination is emerged first, the arrival judged
@@ -580,7 +582,9 @@ local function arrive_rift()
 	return nil, "The way out of the portal at the rift is blocked."
 end
 
--- Whether `player` may take the trip down now; nil, or the refusal's text.
+-- Whether `player` may take the trip down now; nil, or the refusal's text
+-- and, when the gate refused, what is missing (rules.lua gate) and the
+-- hint's lines (rules.lua hint; the text is the first).
 local no_layout_reported = false -- one report per start
 local function refused_down(player)
 	-- Isquarre's defeats: grug_achievements' counter (rules.lua DEFEATS), read
@@ -589,7 +593,10 @@ local function refused_down(player)
 	local ok, missing = R.gate(grug_xp.get_level(player), defeats, function(id)
 		return grug_quests.quest_held(player, id)
 	end)
-	if not ok then return R.hint(missing, boss_name()) end
+	if not ok then
+		local lines = R.hint(missing, boss_name())
+		return lines[1], missing, lines
+	end
 	if not nether() then
 		if not no_layout_reported then
 			no_layout_reported = true
@@ -748,6 +755,21 @@ do
 end
 P.HALL_STONE = HALL_STONE
 
+-- The gate's refusal (Round 91.1): the hint's lines, then, where Isquarre is
+-- missing, the character's next story quest (ruling 4; nothing for a
+-- character without a faction or holding its finale), each under its own
+-- key (a repeated click replaces them) and living R.NOTICE_LIFE: the
+-- requirement on top, the story line lowest.
+local function gate_notices(player, lines, missing)
+	for i, line in ipairs(lines) do
+		grug_core.feed(player, "notice", line, R.HINT_KEYS[i], R.NOTICE_LIFE)
+	end
+	if not missing.boss then return end
+	local finale = R.FINALE[grug_factions.get_faction(player) or ""]
+	local line = finale and grug_quests.story.player_line(player, finale)
+	if line then grug_core.feed(player, "notice", line, R.STORY_KEY, R.NOTICE_LIFE) end
+end
+
 -- A right-click on the gate.
 function P.use(player, pos)
 	if grug_home.is_pending(player) then return end
@@ -758,7 +780,9 @@ function P.use(player, pos)
 	end
 	local down = not in_band(pos)
 	if down then
-		text = refused_down(player)
+		local missing, lines
+		text, missing, lines = refused_down(player)
+		if lines then return gate_notices(player, lines, missing) end
 		if text then return notice(player, text) end
 	end
 	trip(player, pos, down)

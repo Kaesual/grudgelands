@@ -560,6 +560,21 @@ Sections: [Mobs](#mobs), [Mob sub-types, loot and spawn regions](#mob-sub-types-
   not stand on walkable ground out of water — the rule of do_states' walk
   state and `grug_mobs.walk_animation`. The swing lock still holds those
   requests back while a punch clip runs. Fixture `tools/r45_pt7`.
+- **Air fliers and liquids (Round 91.1 BIRDS):** the rules (design:
+  [biomes_mobs.md](../../design/biomes_mobs.md)) live in
+  `grug_mobs/flight.lua` beside the drift, for `grug_mobs.flier_guarded`
+  (`fly` with "air" in `fly_in`, either form; no `_grug_boss_id`, king or
+  `_grug_no_leash`). The spawn test `flier_spawn_refused` runs in a wrapper
+  of `mobs:can_spawn` (the spawn regions, the lake fish, the depth pulse) and
+  in `mobs:spawn_abm_check` (init.lua; the spawn ABM); the rares' route
+  points refuse liquid themselves. The descent stop and the rise run in the
+  `do_custom` wrapper `install_flight_nudge` (a rising flier's step ends
+  there: no wander, attack or flop), which also installs an `on_flop` that
+  hovers; the liquid probe keeps the drift's 0.75 s clock in every state.
+  `grug_mobs.stun` asks `stun_vertical`. The diving target ends in
+  `aggro.lua` `give_up_diver` (threat entry, engagement, `mark_gave_up`,
+  grug_core's forced switch, else `give_up_target`). Runtime state only in
+  `self.temp`. Fixture `tools/r911_birds`.
 
 ## Mobs in water
 

@@ -13,7 +13,7 @@
 --             on): none;
 --   headroom  over every own cell (plateau, path, shelves, landing) and the column's
 --             footprint the roof never under the design's (today's, whatever its noise:
---             the pool's vault 16 over y at P, 10 at radius 21; the corridor's 10 over its
+--             the pool's vault 16 over y at P, 10 at radius POOL; the corridor's 10 over its
 --             middle, a row lower every two past 6 across);
 --   sight     from the beach's return point (eye 1.5 over the feet) to every plateau cell's
 --             eye, and along the path (its first row's three cells to its last's and to the
@@ -92,7 +92,7 @@ return function(N, R, Wk)
 			local cu, cv = math.cos(a * math.pi / 180), math.sin(a * math.pi / 180)
 			if cu > -0.55 then
 				local last = 0
-				for s = 26, 70 do
+				for s = 2 * H.R, 70 do
 					local u, v = floor(cu * s * 0.5 + 0.5), floor(cv * s * 0.5 + 0.5)
 					if inside(u, v) then last = s * 0.5 end
 				end
@@ -104,7 +104,8 @@ return function(N, R, Wk)
 		local walls = {}
 		for i, sg in ipairs({-1, 1}) do
 			local lo, hi = math.huge, -math.huge
-			for u = H.PATH_FROM + 1, -24 do
+			-- (to 11 short of the plateau's edge: the pool's outline aside, R 16 since Round 91.1)
+			for u = H.PATH_FROM + 1, -H.R - 11 do
 				local v = 0
 				while inside(u, v + sg) and abs(v) < 30 do v = v + sg end
 				lo, hi = min(lo, abs(v)), max(hi, abs(v))

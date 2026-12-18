@@ -37,8 +37,8 @@ restore too.
   its due times; a late server step makes that step late and shifts nothing after it.
 - **At most `MAX_PER_STEP` (128) events a server step** (appearances and vanishes,
   every session together), the rest on the next steps in due order (equal times in
-  the order scheduled): the path (102) and a rim quarter (about 60) each in one
-  step. The design had 64; the probe's cost (below) allowed more, and the boss
+  the order scheduled): the path (140 cells with its shelves) in two steps, a rim
+  quarter (about 94 on the plateau of radius 16, Round 91.1) in one. The design had 64; the probe's cost (below) allowed more, and the boss
   lane's client measurement on the real arena found no reason for 256 (Round 91 BOSS:
   no cell lost on either client). An event a drain
   or a join made stale costs nothing, and when stale events outnumber current ones
@@ -47,8 +47,10 @@ restore too.
 - **"Until drained":** a `vanish_at` of `math.huge` is allowed (the path's closure,
   the foreclosure); once the cell is drained it costs nothing. An `appear_at` must be
   finite.
-- **At most `MAX_LIVE` (900) live cells a session.** A cell that comes due while the
-  session holds 900 is cut; since the writer goes in due order, the latest due (a
+- **At most `MAX_LIVE` (1,050) live cells a session** (900 until Round 91.1: Yokehorn's
+  plateau at radius 16 holds at most 1,026 at once, the foreclosure's 886 stand columns and
+  the closed path's 140; 758 at radius 13; `tools/r911_yoke_hall` counts them). A cell that
+  comes due while the session holds the cap is cut; since the writer goes in due order, the latest due (a
   flow's farthest ring, a list's tail) are the ones cut.
 - **Nothing is saved.** The live set is memory. An LBM run at every block activation
   (`grug_nether:demonic_lava_sweep`, `run_at_every_load`) swaps every demonic lava
@@ -86,7 +88,7 @@ restore too.
 | `height(s, x, z)`, `feet(s, x, z)` | the grid's floor; the feet cell over it (nil off the grid or the box) |
 | `schedule(s, pos, appear_at, vanish_at, report)` | one cell on the clock; false outside the box, for a closed session, an `appear_at` that is not finite or an empty span (`vanish_at` may be `math.huge`). A cell already live in the session when this one comes due keeps the later vanish (a join). With `report` (from `new_report()`) its outcome is counted there |
 | `fill(s, cells, appear_at, vanish_at)` | a list with one span, in list order (the bound cuts its tail); returns the number taken and its report |
-| `flow(s, pos, at, life)` | a flow from the column of `pos` (below); returns the flow, a report with `planned`, or nil over the lake |
+| `flow(s, pos, at, life, budget, max_cells, keep)` | a flow from the column of `pos` (below); `budget`, `max_cells` and `keep(x, z)` (a column it never enters) are optional, each left out takes the shared default; returns the flow, a report with `planned`, or nil over the lake or from a kept column |
 | `furrow_cells(s, from, to, width)` | the feet cells of the columns within `width / 2` (`FURROW_WIDTH` 3) across the line and half a node past its ends, in order along it, each with `d` (its distance from `from`) |
 | `furrow(s, from, to, at, speed, life, width)` | those cells as a body travels the line: each appears at `at + d / speed` (`FURROW_SPEED` 10) and lives `life` (`FURROW_LIFE` 8); returns the number taken and its report |
 | `drain(s, at, filter)` | every cell for which `filter(record)` is true (all without one; a record has `x`, `y`, `z`): a pending one is cancelled, a live one vanishes at `at` (now) unless sooner. A flow whose cells are cancelled spreads no further. The session stays open |
@@ -100,8 +102,9 @@ Round 91 BOSS ([nether-yokehorn.md](nether-yokehorn.md)) ships the node as it is
 the lit variant measured on the real arena, the plateau lit by its glowing floor) and keeps
 the cap of 128. The boss lane's uses, by the design: the path's closure is a `fill` of the path and
 its shelves; the column a `fill` of its 3 × 3 × 10 cells over the pool; a pour a
-`flow`; the yoke's furrow a `furrow` per stretch the body travels (or one call for the
-whole line); the rim floods and the foreclosure `fill`s of the rings built from
+`flow` with its own numbers and the altar's kept columns (Round 91.1, below); the yoke's
+furrow the `furrow_cells` of each stretch the body travels, scheduled at once without the
+altar's kept columns; the rim floods and the foreclosure `fill`s of the rings built from
 `feet` (the path and the foreclosure with `vanish_at = math.huge`, "until drained");
 the attempt's end `drain(s, now, on_plateau)` then `close(s, now + 10)`. The Tithe
 Altar's arena ([nether-altar.md](nether-altar.md), Round 91 ALTAR) opens the session at
@@ -131,15 +134,29 @@ or borders the lake it spreads **only down**, and a cell reached so gets
 `FLOW_BUDGET` (3) level steps; otherwise it spreads level with its budget less one.
 It never climbs and never leaves the box. At most `FLOW_MAX_CELLS` (48) cells; each
 lives `FLOW_LIFE` (12 s) from its due arrival, so it drains in the order it came, the
-source first.
+source first. These three are the shared defaults; a caller may pass its own budget, cap
+and life, and a `keep(x, z)` whose columns are walls to the flow (a source in one writes
+nothing). Yokehorn's pour passes its own since Round 91.1 (ruling 11; `yokehorn_rules.lua`
+`POUR_FLOW_BUDGET` 2, `POUR_FLOW_CELLS` 24, `POUR_FLOW_LIFE` 8 s) and the altar's kept
+columns (`Y.altar_keep`).
 
-On the stand-in plateau (rim 0, middle ring +1, crown +2, radius 13; the fixture's
-printed shapes): a source on the rim's outermost cell writes 1 cell (it borders the
-lake), one cell in from it 12, in the middle of the rim ring 17; on the middle ring
-32 to 36 (half of them run down onto the rim); on the crown's edge 33 (tongues down
-both terraces); in the crown's middle 25 (a puddle of radius 3 that stays on the
-crown); on the path 17. The design's first numbers were 5 to 8, 20 to 30 and a
+On the stand-in plateau (rim 0, middle ring +1, crown +2, radius 16 since Round 91.1 with
+the terraces 11.5 and 6.5, its lake 5 past the rim; the fixture's printed shapes): a source
+on the rim's outermost cell writes 1 cell (it borders the lake), one cell in from it 13, in
+the middle of the rim ring 20; on the middle ring 39 (16 of them run down onto the rim), at
+its inner edge 17; on the crown's edge 17 (16 down on the middle ring); in the crown's middle
+25 (a puddle of radius 3 that stays on the crown); on the path 17. At radius 13: 1, 12, 17,
+32 to 36, 33, 25 and 17. The design's first numbers were 5 to 8, 20 to 30 and a
 puddle of radius 3 to 4.
+
+The pour's numbers on the same stand and sources (`tools/r911_yoke_tune`, Round 91.1, the
+stand at radius 16): the rim's outermost cell 1, one in from it 8, the middle of the rim ring
+12; the middle ring 22 (9 of them down on the rim), its inner edge 9; the crown's edge 10 (9
+down on the middle ring); the crown's middle 13 (a diamond of radius 2, 5 across); the path 11
+(at radius 13: 1, 8, 11, 21, 9, 10, 13, 11). On the real plateau of radius 16 (every feet cell
+of the plateau, its shelves and the landing a source, outside the altar's kept columns): 1 to
+24 cells, 106 of 873 sources at the cap of 24 (12 more in the kept columns pour nothing), the
+longest pool gone 9.25 s after it landed (radius 13: 84 of 605 at the cap).
 
 ## Costs (the probe, stand-in arena)
 

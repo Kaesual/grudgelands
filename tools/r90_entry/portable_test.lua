@@ -85,11 +85,16 @@ check(ok == false and missing.level and missing.boss, "G both missing")
 check(R.gate(60, 0, held({accord_main_final = "completed"})) == false,
 	"G a later quest alone does not stand in for the kill (completed only grows, the kill's id stays)")
 local boss = "Isquarre the Tithe-Eater"
-check(R.hint({level = true}, boss) == "The portal does not open for you: reach level 60.", "G the level hint")
-check(R.hint({boss = true}, boss) == "The portal does not open for you: defeat " .. boss .. " first.",
-	"G the defeat hint names him, not the level, no quest")
+-- Round 91.1: the hint is a list of feed lines; where he is missing, the second says when he
+-- rises (ruling 3, R.BOSS_TAIL)
+local h = R.hint({level = true}, boss)
+check(#h == 1 and h[1] == "The portal does not open for you: reach level 60.", "G the level hint")
+h = R.hint({boss = true}, boss)
+check(#h == 2 and h[1] == "The portal does not open for you: defeat " .. boss .. " first." and
+	h[2] == R.BOSS_TAIL, "G the defeat hint names him, then when he rises, not the level")
 local both = R.hint({level = true, boss = true}, boss)
-check(both:find("level 60", 1, true) and both:find(boss, 1, true) and not both:find("quest"), "G both named")
+check(#both == 2 and both[1] == "The portal does not open for you: reach level 60 and defeat " .. boss .. "." and
+	both[2] == R.BOSS_TAIL, "G both named, then when he rises")
 -- the record the gate reads is counted only while an achievement asks for it
 -- (grug_achievements/init.lua's boss hook): the catalogue's row on it
 do
@@ -209,7 +214,7 @@ local function finish_emerges(action)
 	run_after(0)
 end
 
-local severes, motes, clears, feeds = {}, {}, {}, {}
+local severes, motes, clears, feeds, feedlog = {}, {}, {}, {}, {}
 local stones = {}
 local guards = {}
 local holds = {}
@@ -275,7 +280,15 @@ local function boot(opts)
 		nether = Z,
 		nether_reset = {behind = function(p) return p.behind == true end},
 		map_reset = {clear = function(owner, fn) clears[#clears + 1] = {owner = owner, fn = fn} end},
-		feed = function(p, _, text) feeds[p:get_player_name()] = text end,
+		feed = function(p, _, text, key, life)
+			local name = p:get_player_name()
+			feeds[name] = text
+			-- Round 91.1: the lines shown, oldest first, a key replacing its line
+			local log = feedlog[name] or {}
+			for i = #log, 1, -1 do if key ~= nil and log[i].key == key then table.remove(log, i) end end
+			log[#log + 1] = {text = text, key = key, life = life}
+			feedlog[name] = log
+		end,
 		severe = {report = function(_, _, _, k) severes[#severes + 1] = k end},
 		hold_movement = function(p, name) holds[p:get_player_name() .. "|" .. name] = true end,
 		release_movement = function(p, name) holds[p:get_player_name() .. "|" .. name] = nil end,
@@ -294,7 +307,9 @@ local function boot(opts)
 	rawset(_G, "grug_mounts", {dismount = function(p) p.dismounts = (p.dismounts or 0) + 1;
 		p.dismount_held = holds[p:get_player_name() .. "|" .. R.HOLD] == true end})
 	rawset(_G, "grug_xp", {get_level = function(p) return p.level end})
-	rawset(_G, "grug_quests", {quest_held = function(p, id) return p.quests[id] end})
+	-- Round 91.1: the next story quest's line (tools/r911_texts tests it); here only who is asked
+	rawset(_G, "grug_quests", {quest_held = function(p, id) return p.quests[id] end,
+		story = {player_line = function(p, finale) p.story_asked = finale; return p.story_line end}})
 	-- grug_achievements' own rules over the player's meta (its counter of Isquarre's defeats)
 	rawset(_G, "grug_achievements", {rules = dofile(repo .. "/mods/PLAYER/grug_achievements/core.lua")})
 	local near_fn
@@ -471,20 +486,44 @@ local function front_feet() return vnew(1032, 19.51, 1000) end
 local hall_feet = vnew(6, -5111.49, -6)
 local function try(p, setup)
 	feeds[p.name] = nil
+	if not p.keep_feed then feedlog[p.name] = nil end
+	p.story_asked = nil
 	if setup then setup(p) end
 	core.registered_nodes["grug_nether_portal:pane"].on_rightclick(veil, {name = "grug_nether_portal:pane"}, p)
 end
 
 local p = new_player("ann", {level = 59, quests = {}, pos = front_feet()})
 try(p)
-check(feeds.ann and feeds.ann:find("level 60", 1, true) and feeds.ann:find(boss, 1, true),
-	"D level and quest missing: both named")
+-- Round 91.1: one line per sentence group, each under its key, each living R.NOTICE_LIFE
+local function shown(name)
+	local out = {}
+	for i, l in ipairs(feedlog[name] or {}) do
+		out[i] = l.key .. "|" .. tostring(l.life) .. "|" .. l.text
+	end
+	return table.concat(out, "\n")
+end
+local L = R.NOTICE_LIFE
+check(L == 15, "D the gate's lines live 15 s")
+check(shown("ann") == "nether_portal|15|The portal does not open for you: reach level 60 and defeat " .. boss ..
+	".\nnether_portal_tail|15|" .. R.BOSS_TAIL, "D level and quest missing: both named, then the tail")
 check(#emerges == 0 and not held_trip(p) and near(p.pos, front_feet()), "D refused: no trip, not held, not moved")
 try(p, function(q) q.level = 60; q.quests = {accord_main_collector = "active"} end)
-check(feeds.ann == "The portal does not open for you: defeat " .. boss .. " first.",
-	"D level 60, the quest open, never defeated: he is named")
+check(shown("ann") == "nether_portal|15|The portal does not open for you: defeat " .. boss .. " first.\n" ..
+	"nether_portal_tail|15|" .. R.BOSS_TAIL, "D level 60, the quest open, never defeated: he is named, then the tail")
+check(p.story_asked == "accord_main_collector", "D his refusal asks for the faction's next story quest")
+-- with a story line: the third and lowest; a second click replaces all three, never stacks
+p.story_line = "Your next story quest: T – N, S (1, 2)."
+try(p, function(q) q.level = 60; q.quests = {} end)
+local three = "nether_portal|15|The portal does not open for you: defeat " .. boss .. " first.\n" ..
+	"nether_portal_tail|15|" .. R.BOSS_TAIL .. "\nnether_portal_story|15|Your next story quest: T – N, S (1, 2)."
+check(shown("ann") == three, "D the story line the third, lowest, under its key, 15 s")
+p.keep_feed = true
+try(p)
+check(shown("ann") == three, "D a repeated click replaces the three lines by their keys")
+p.keep_feed, p.story_line = nil, nil
 try(p, function(q) q.level = 59; q.quests = {throng_main_finale = "completed"} end)
-check(feeds.ann == "The portal does not open for you: reach level 60.", "D the level short")
+check(shown("ann") == "nether_portal|15|The portal does not open for you: reach level 60.", "D the level short: one line")
+check(p.story_asked == nil, "D the level alone asks no story quest")
 try(p, function(q) q.level = 60; q.combat = true end)
 check(feeds.ann == "Cannot travel in combat." and #emerges == 0, "D never in combat")
 p.combat = false

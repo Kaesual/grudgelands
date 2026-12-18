@@ -82,7 +82,9 @@ return function(Z)
 	-- facedir -> the direction a stair rises toward (the vendored stairs mod's shape).
 	R.RISE = {[0] = {0, 1}, [1] = {1, 0}, [2] = {0, -1}, [3] = {-1, 0}}
 	local FACEDIR = {["1,0"] = 1, ["-1,0"] = 3, ["0,1"] = 0, ["0,-1"] = 2}
-	function R.facedir(dx, dz) return FACEDIR[dx .. "," .. dz] end
+	-- (a zero without its sign: "-0" would miss the table, layout.lua nz)
+	local function nz(a) if a == 0 then return 0 end return a end
+	function R.facedir(dx, dz) return FACEDIR[nz(dx) .. "," .. nz(dz)] end
 
 	local floor, max, min, sqrt = math.floor, math.max, math.min, math.sqrt
 
@@ -833,7 +835,7 @@ return function(Z)
 				local cu, cv = math.cos(a), math.sin(a)
 				local lu, lv
 				-- (from the plateau's edge out, half a node a step)
-				for step = 26, 2 * (sh.pool_hi + 2) do
+				for step = 2 * sh.radius, 2 * (sh.pool_hi + 2) do
 					local u, v = floor(cu * step * 0.5 + 0.5), floor(cv * step * 0.5 + 0.5)
 					if inside(u, v) then
 						lu, lv = u, v
@@ -1446,7 +1448,10 @@ return function(Z)
 					local av = v < 0 and -v or v
 					local hw = rg.half + rg.half_amp * (0.75 * (2 * noise(seed + 3 + side, u / 6, 3) - 1) +
 						0.25 * (2 * noise(seed + 13 + side, u / 2.5, 7) - 1))
-					hw = min(max(hw, rg.half_lo), sh.half_hi)
+					-- (its least half rising toward the pool, Round 91.1: the plateau's far
+					-- cells stay in sight from the beach past the corridor's end)
+					local lo = rg.half_lo + max(0, u - (sh.to - rg.flare_from)) * rg.flare_slope
+					hw = min(max(hw, lo), sh.half_hi)
 					if av <= hw then
 						local s = av / hw
 						local cw = rg.cor_wall + rg.cor_wall_amp * noise(seed + 5 + side, u / 6, 1)
@@ -1553,7 +1558,7 @@ return function(Z)
 		local alx, alz, alp2
 		if al then
 			alx, alz = sh.x + al.u * ax - al.v * az, sh.z + al.u * az + al.v * ax
-			alp2 = ({["0,-1"] = 0, ["-1,0"] = 1, ["0,1"] = 2, ["1,0"] = 3})[(-ax) .. "," .. (-az)] or 0
+			alp2 = ({["0,-1"] = 0, ["-1,0"] = 1, ["0,1"] = 2, ["1,0"] = 3})[nz(-ax) .. "," .. nz(-az)] or 0
 		end
 		return function(put, w0, w1)
 			local y = sh.y

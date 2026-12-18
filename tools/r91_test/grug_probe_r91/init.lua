@@ -584,7 +584,7 @@ local function boss_spec(what)
 				return list
 			end,
 			line = function(stand)
-				return ("The plateau's crown at %s, facing the Tithe Altar on the rim. Its 13 glowing " ..
+				return ("The plateau's crown at %s, facing the Tithe Altar on the rim. Its " .. #(A.glow or {}) .. " glowing " ..
 					"floor nodes hurt if you stand on them; how dark is the crown?"):format(at(stand))
 			end}
 	elseif what == "altar" then

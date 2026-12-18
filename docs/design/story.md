@@ -28,8 +28,10 @@ or travel. Overworld foreshadowing does not unlock or include that expansion.
   creatures (§2a) foreshadow a connection from below. Scorched breaches and
   twisted vegetation are not built in V1.
   The Nether's first version (Rounds 90–92, [world.md](world.md) §10) opens
-  it through one portal at the rift, behind the finished quest against
-  Isquarre, revealing that **something opened the connections from the
+  it through one portal at the rift, for a level 60 character who has
+  defeated Isquarre once (he rises only for players who have reached their
+  faction's finale; the portal's refusal names the next story quest),
+  revealing that **something opened the connections from the
   other side.**
 
 ## 2. Main questline

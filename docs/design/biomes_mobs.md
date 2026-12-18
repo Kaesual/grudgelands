@@ -811,6 +811,18 @@ ground-relative bias. Purposeful steering removes only an identifiable owned
 bias and clears the terrain cache; existing combat targeting owns pursuit.
 Water fliers and ground mobs are excluded.
 
+Air fliers stay out of liquids (Round 91.1, both `fly_in` forms; bosses and
+bespoke no-leash actors keep their own rules). An air flier never spawns
+with its body in a liquid or right over one. Wandering, in a fight and on
+the run it stops descending one node over a liquid surface below it or ahead
+of it; a stunned air flier stops descending altogether, wherever it is. A flier that is in a liquid anyway rises
+straight up at 3 nodes a second to the first air within 32 nodes and is
+removed when there is none (a roof, deep water) or it is still under after
+10 s. A player whose head stays under a liquid for 2 s is out of a flier's
+reach: the flier takes the next valid target of its threat list, else it
+resets as for any unreachable target; a swimmer at the surface stays a
+target, and an Expedition's pack keeps its own rule.
+
 
 **Savanna extras (grug_savanna):** Hyena (above); Zebra — grazes (**passive prey**, §3.0, exactly like the Stag it
 mirrors), meat ×2 + leather 1/2 `[leather]`, animalworld zebra (Accord
@@ -910,6 +922,21 @@ humanoid mesh with its real keyed shoot (70..90) and die (160..170) clips,
 not the pinned VoxeLibre witch mesh, whose keyed frames lack them
 (`grug_mobs/bog_witch.lua`). Its hex bottle is a homing arrow that poisons
 or slows a player hit (even odds).
+
+**Rift Spawn** (`grug_mobs/rift_spawn.lua`; the burst since Round 91.1, ruling
+5): a night spirit of the four front and island zones' surface row (§4) and
+of the depth pulse below −1000 (§4.1). It closes to 3 nodes, lights a 2 s
+fuse (reset when its target leaves reach or sight) and bursts: every player
+within 3.5 nodes is hit once for 0.70 × 0.80 × the class-neutral pool at its
+level (70 % of a Mage's or Priest's pool; 1,156 at 52, 1,510 at 60) times its
+tier's damage factor (rare 1.4, elite 1.8: an elite's burst may kill an
+unarmoured Mage), as a boss skill's hit: armour at its level, then dodge and
+absorbs. Mobs and NPCs in the radius take nothing. It is gone with the
+burst and then drops nothing and gives no experience. Killed, it drops
+(Round 91.1, the user's pick; static rows in `rift_spawn.lua`, two independent
+rolls) Abyssal Crystal 1 in 2 and Rough Diamond 1 in 10, one each, beside the
+coin bag on the surface (none for a depth-pulse arrival); its Slime Gel row is
+gone.
 
 **Round 8 fixed bosses:** these are authored encounters and have no ambient
 spawn row or palette membership.

@@ -454,6 +454,12 @@ local function giver_position(npc_id)
 	end
 	return giver_pos[npc_id] or nil
 end
+-- For the next story quest's line (story.lua, Round 91.1): a copy, nil
+-- without a socket.
+function Q.giver_position(npc_id)
+	local pos = giver_position(npc_id)
+	return pos and {x = pos.x, z = pos.z} or nil
+end
 
 local function zone_name(zone)
 	local record = grug_zones.get(zone)
